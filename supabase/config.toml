@@ -1,0 +1,11 @@
+[auth]
+site_url = "http://localhost:5173"
+
+[auth.email]
+enable_signup = true
+
+# Disable the email rate limit for local development.
+[auth.rate_limit]
+email_sent = 10000
+
+

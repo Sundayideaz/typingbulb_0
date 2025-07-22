@@ -1,0 +1,6 @@
+GICS_Code,Sector,Industry_Group,Industry,Sub_Industry,Sub_Vertical,Company_1,Company_2,Company_3,Ticker_1,Ticker_2,Ticker_3
+10101010,Energy,Energy,Oil Gas & Consumable Fuels,Oil & Gas Drilling,Offshore Drilling,Transocean,Noble Corp,Diamond Offshore,RIG,NE,DO
+10101020,Energy,Energy,Oil Gas & Consumable Fuels,Oil & Gas Drilling,Onshore Drilling,Helmerich & Payne,Patterson-UTI,Nabors Industries,HP,PTEN,NBR
+20101010,Materials,Materials,Chemicals,Commodity Chemicals,Basic Chemicals,Dow Inc,DuPont,LyondellBasell,DOW,DD,LYB
+20101020,Materials,Materials,Chemicals,Commodity Chemicals,Specialty Chemicals,Sherwin-Williams,PPG Industries,Eastman Chemical,SHW,PPG,EMN
+25101010,Consumer Discretionary,Consumer Discretionary,Automobiles & Components,Automobiles,Electric Vehicles,Tesla,Rivian,Lucid Motors,TSLA,RIVN,LCID

@@ -1,0 +1,221 @@
+import { NetworkState } from '../types';
+
+// Known layer IDs for Hidden Layer 2 and deeper layers
+const HIDDEN_LAYER_2_ID = 'cdb93091-092f-4178-8a3b-9c1689925d34';
+const OUTPUT_LAYER_ID = '0a2f3409-cfcf-4a1f-9310-814f1fe5feb6';
+const LAYER_4_ID = '15c2644e-ea41-414e-809f-df55a4fc336a';
+
+/**
+ * Generates a prompt for an LLM based on the user's query and activated nodes
+ * @param query The user's original query/question
+ * @param networkState The current network state containing activated nodes
+ * @returns A structured prompt that guides the LLM to focus on the activated nodes
+ */
+export const generateLLMPrompt = (query: string, networkState: NetworkState): string => {
+  if (!networkState || !query) {
+    return query;
+  }
+
+  // Get all activated nodes
+  const activatedNodes = networkState.nodes.filter(node => node.activated);
+  
+  if (activatedNodes.length === 0) {
+    // If no nodes are activated, return the original query
+    return query;
+  }
+
+  // Extract sector and peer information from activated nodes
+  let sectorName = '';
+  let peerCompanies = '';
+  let companyName = '';
+  
+  // Find activated nodes with category information
+  const activatedNodesWithCategory = activatedNodes.filter(node => node.activationCategoryName);
+  
+  // Extract sector information from Sectors node
+  const sectorsNode = activatedNodesWithCategory.find(node => node.name === 'Sectors');
+  if (sectorsNode?.activationCategoryName) {
+    sectorName = sectorsNode.activationCategoryName;
+  }
+  
+  // Extract peer companies from Peers node
+  const peersNode = activatedNodesWithCategory.find(node => node.name === 'Peers');
+  if (peersNode?.activationCategoryName) {
+    peerCompanies = peersNode.activationCategoryName;
+  }
+  
+  // Extract company name from Company node
+  const companyNode = activatedNodesWithCategory.find(node => node.name === 'Company');
+  if (companyNode?.activationCategoryName) {
+    companyName = companyNode.activationCategoryName;
+  }
+
+  // Extract relevant information from activated nodes
+  const nodeInfo = activatedNodes.map(node => ({
+    name: node.name,
+    keywords: node.keywords,
+    activationStrength: node.activationStrength,
+    layer: node.layer
+  }));
+
+  // Sort nodes by activation strength (most activated first)
+  nodeInfo.sort((a, b) => b.activationStrength - a.activationStrength);
+
+  // Group nodes by layer for better context organization
+  const nodesByLayer: Record<string, typeof nodeInfo> = {};
+  
+  // We need to determine which nodes are in Hidden Layer 2
+  // In this project, layer can be either a string ID or a number
+  // If it's a number, layer 2 is Hidden Layer 2
+  // If it's a string, we need to check if it's a layer with position 2
+  
+  // For simplicity, we'll just use the node.layer value directly
+  // If it's a number, we'll use it as is
+  // If it's a string, we'll use it as a unique identifier
+  nodeInfo.forEach(node => {
+    // Convert layer to a string key for grouping
+    const layerKey = String(node.layer);
+    
+    if (!nodesByLayer[layerKey]) {
+      nodesByLayer[layerKey] = [];
+    }
+    nodesByLayer[layerKey].push(node);
+  });
+
+  // Generate a structured prompt that guides the LLM
+  let prompt = `Question: ${query}\n\n`;
+  
+  // Add sector and peer context to the prompt if available
+  if (sectorName || peerCompanies || companyName) {
+    prompt += '=== CONTEXTUAL INFORMATION ===\n';
+    
+    if (companyName) {
+      prompt += `Focus Company: ${companyName}\n`;
+    }
+    
+    if (sectorName) {
+      prompt += `Sector Context: ${sectorName} sector\n`;
+      prompt += `\n🚨 MANDATORY: You are REQUIRED to include a dedicated section analyzing recent developments, trends, and key insights in the ${sectorName} sector. DO NOT skip this section under any circumstances.\n`;
+    }
+    
+    if (peerCompanies) {
+      prompt += `Peer Companies: ${peerCompanies}\n`;
+      prompt += `\n🚨 MANDATORY: You are REQUIRED to include a comprehensive comparative analysis section comparing performance, strategy, and market position with these peer companies: ${peerCompanies}. DO NOT skip this section under any circumstances.\n`;
+    }
+    
+    prompt += '=== END CONTEXTUAL INFORMATION ===\n\n';
+  }
+
+  // Debug: Log all layer keys to understand what we're working with
+  console.log('Available layers:', Object.keys(nodesByLayer));
+  console.log('Nodes by layer:', nodesByLayer);
+  
+  // Identify which layers are Hidden Layer 2 or deeper
+  // For numeric layers, it's straightforward (layer >= 2)
+  // For string IDs, we need to check if they match "Hidden Layer 2" or similar naming patterns
+  // We also check against known layer IDs from the logs
+  const relevantLayers = Object.keys(nodesByLayer).filter(layerKey => {
+    // Check against known layer IDs first (most reliable)
+    if (layerKey === HIDDEN_LAYER_2_ID || layerKey === OUTPUT_LAYER_ID || layerKey === LAYER_4_ID) {
+      console.log(`Layer ${layerKey} matches a known layer ID for Hidden Layer 2 or deeper`);
+      return true;
+    }
+    
+    // If it's a numeric layer
+    if (!isNaN(Number(layerKey))) {
+      const layerNum = Number(layerKey);
+      const isRelevant = layerNum >= 2;
+      console.log(`Layer ${layerKey} is numeric with value ${layerNum}, isRelevant: ${isRelevant}`);
+      return isRelevant;
+    }
+    
+    // If it's a string ID, check if it contains "Hidden Layer 2" or similar patterns
+    const layerName = layerKey.toLowerCase();
+    
+    // Check for Hidden Layer 2 in various formats
+    const isHiddenLayer2 = 
+      layerName.includes('hidden layer 2') || 
+      layerName.includes('hidden_layer_2') ||
+      layerName.includes('layer2') ||
+      layerName.includes('layer_2') ||
+      layerName.includes('hidden2') ||
+      layerName.includes('hidden 2') ||
+      // Add more specific checks for the actual layer ID format
+      layerName === 'hidden layer 2' ||
+      // Check for exact match with the format in the screenshot
+      layerKey === 'Hidden Layer 2' ||
+      // Check if it's exactly "2" as a string
+      layerKey === '2';
+    
+    console.log(`Layer ${layerKey} is string with name ${layerName}, isHiddenLayer2: ${isHiddenLayer2}`);
+    return isHiddenLayer2;
+  });
+  
+  // Strictly only include Hidden Layer 2 and deeper layers, with no fallback
+  const layersToInclude = relevantLayers;
+  
+  // Debug: Log relevant layers
+  console.log('Relevant layers (Hidden Layer 2+):', relevantLayers);
+  
+  // Collect all keywords from relevant layers
+  const allKeywords = new Set<string>();
+  
+  // Process each relevant layer
+  layersToInclude.forEach(layerKey => {
+    const layerNodes = nodesByLayer[layerKey];
+    console.log(`Processing layer ${layerKey} with ${layerNodes.length} nodes`);
+    
+    // Add all keywords from this layer's nodes to our set
+    layerNodes.forEach(node => {
+      if (node.keywords && Array.isArray(node.keywords)) {
+        node.keywords.forEach(keyword => {
+          if (keyword && typeof keyword === 'string') {
+            allKeywords.add(keyword.trim());
+          }
+        });
+      }
+    });
+  });
+  
+  // Convert the Set to an Array and join with commas
+  const keywordsList = Array.from(allKeywords).join(', ');
+  
+  // Add the keywords to the prompt in a clean format
+  if (allKeywords.size > 0) {
+    prompt += `When answering this question, please focus on the following key concepts as applicable: ${keywordsList}\n\n`;
+  }
+  
+  // If no relevant layers were found, add a note but still include the original query
+  if (relevantLayers.length === 0) {
+    prompt += "When answering this question, please note that no relevant concepts from Hidden Layer 2 or deeper layers were activated.\n\n";
+  }
+  
+  // No additional guidance text - keeping the prompt clean and simple
+  
+  return prompt;
+}
+
+/**
+ * Extracts a summary of activated nodes for display to the user
+ * @param networkState The current network state containing activated nodes
+ * @returns A brief summary of which nodes were activated
+ */
+export const getActivatedNodesSummary = (networkState: NetworkState): string => {
+  if (!networkState) {
+    return "No network state available";
+  }
+
+  const activatedNodes = networkState.nodes.filter(node => node.activated);
+  
+  if (activatedNodes.length === 0) {
+    return "No nodes activated";
+  }
+
+  // Sort by activation strength
+  activatedNodes.sort((a, b) => b.activationStrength - a.activationStrength);
+  
+  // Take top 5 most activated nodes
+  const topNodes = activatedNodes.slice(0, 5);
+  
+  return `Activated ${activatedNodes.length} nodes, including: ${topNodes.map(n => n.name).join(', ')}${activatedNodes.length > 5 ? '...' : ''}`;
+}

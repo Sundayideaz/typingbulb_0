@@ -1,0 +1,22 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:5173",
+      "localStorage": [
+        {
+          "name": "sb-lfnvrdosmydrfhkihytp-auth-token",
+          "value": "{\"access_token\":\"eyJhbGciOiJIUzI1NiIsImtpZCI6ImFGMFc4TWdNWStmREhVNW0iLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2xmbnZyZG9zbXlkcmZoa2loeXRwLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiJhYTNiZDZhYi0wNDAxLTRiMTYtOTc1ZS04ODI4OTRiZWM5MmEiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzUxMTI4ODkzLCJpYXQiOjE3NTExMjUyOTMsImVtYWlsIjoic3VuaWxyYWpnb3BhbEB5YWhvby5jb20iLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsIjoic3VuaWxyYWpnb3BhbEB5YWhvby5jb20iLCJlbWFpbF92ZXJpZmllZCI6dHJ1ZSwiZmlyc3RfbmFtZSI6IlN1bmlsIiwibGFzdF9uYW1lIjoiUmFqZ29wYWwiLCJwaG9uZV92ZXJpZmllZCI6ZmFsc2UsInN1YiI6ImFhM2JkNmFiLTA0MDEtNGIxNi05NzVlLTg4Mjg5NGJlYzkyYSJ9LCJyb2xlIjoiYXV0aGVudGljYXRlZCIsImFhbCI6ImFhbDEiLCJhbXIiOlt7Im1ldGhvZCI6InBhc3N3b3JkIiwidGltZXN0YW1wIjoxNzUxMTI1MjkzfV0sInNlc3Npb25faWQiOiIzMzQ1YjJmZi1lMmIxLTQ2YTItYWM3OS1hODdlYTBkNmRkNTciLCJpc19hbm9ueW1vdXMiOmZhbHNlfQ.vMek6FJkppr0wu1YAdwkSfG-adumDT7f-d6jrK9C3vY\",\"token_type\":\"bearer\",\"expires_in\":3600,\"expires_at\":1751128893,\"refresh_token\":\"cbm6svl5lyuf\",\"user\":{\"id\":\"aa3bd6ab-0401-4b16-975e-882894bec92a\",\"aud\":\"authenticated\",\"role\":\"authenticated\",\"email\":\"sunilrajgopal@yahoo.com\",\"email_confirmed_at\":\"2025-06-26T11:58:10.614053Z\",\"phone\":\"\",\"confirmed_at\":\"2025-06-26T11:58:10.614053Z\",\"recovery_sent_at\":\"2025-06-28T01:05:23.229459Z\",\"last_sign_in_at\":\"2025-06-28T15:41:33.882373184Z\",\"app_metadata\":{\"provider\":\"email\",\"providers\":[\"email\"]},\"user_metadata\":{\"email\":\"sunilrajgopal@yahoo.com\",\"email_verified\":true,\"first_name\":\"Sunil\",\"last_name\":\"Rajgopal\",\"phone_verified\":false,\"sub\":\"aa3bd6ab-0401-4b16-975e-882894bec92a\"},\"identities\":[{\"identity_id\":\"0b86ed65-005c-4a71-a5ab-ae1ca51fd391\",\"id\":\"aa3bd6ab-0401-4b16-975e-882894bec92a\",\"user_id\":\"aa3bd6ab-0401-4b16-975e-882894bec92a\",\"identity_data\":{\"email\":\"sunilrajgopal@yahoo.com\",\"email_verified\":false,\"first_name\":\"Sunil\",\"last_name\":\"Rajgopal\",\"phone_verified\":false,\"sub\":\"aa3bd6ab-0401-4b16-975e-882894bec92a\"},\"provider\":\"email\",\"last_sign_in_at\":\"2025-06-26T11:58:10.610716Z\",\"created_at\":\"2025-06-26T11:58:10.610765Z\",\"updated_at\":\"2025-06-26T11:58:10.610765Z\",\"email\":\"sunilrajgopal@yahoo.com\"}],\"created_at\":\"2025-06-26T11:58:10.606042Z\",\"updated_at\":\"2025-06-28T15:41:33.88521Z\",\"is_anonymous\":false}}"
+        },
+        {
+          "name": "typing-bulb-theme",
+          "value": "light"
+        },
+        {
+          "name": "typingbulb_user_profile",
+          "value": "{\"aa3bd6ab-0401-4b16-975e-882894bec92a\":{\"id\":\"aa3bd6ab-0401-4b16-975e-882894bec92a\",\"first_name\":\"sunilrajgopal\",\"last_name\":\"\",\"email\":\"sunilrajgopal@yahoo.com\",\"created_at\":\"2025-06-28T15:41:32.990Z\",\"last_login\":\"2025-06-28T15:41:32.991Z\",\"avatar_url\":null,\"role\":\"user\"}}"
+        }
+      ]
+    }
+  ]
+}
