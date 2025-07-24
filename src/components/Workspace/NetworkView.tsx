@@ -1384,23 +1384,12 @@ const NetworkView: React.FC = () => {
                 </button>
               </div>
               
-              {/* AI Enhancements Panel Toggle - Fullscreen - Hidden for clean UI
-              {useBulbMode && !showAIEnhancementsPanel && (
-                <button
-                  onClick={() => setShowAIEnhancementsPanel(true)}
-                  className="mt-4 w-full text-left px-3 py-2 text-xs text-orange-300 hover:text-orange-200 bg-orange-900/10 hover:bg-orange-900/20 border border-orange-500/20 rounded-lg transition-colors"
-                >
-                  🔥 Show AI Enhancements
-                </button>
-              )}
-              */}
-              
-              {/* AI Enhancements Added Panel - Fullscreen - Hidden to prevent overlay
+              {/* AI Enhancements Panel */}
               {useBulbMode && showAIEnhancementsPanel && (
                 <div className="mt-4 bg-gradient-to-r from-orange-900/20 to-purple-900/20 rounded-lg border border-orange-500/30">
                   <div className="flex items-center justify-between p-3 cursor-pointer" onClick={() => setShowAIEnhancementsPanel(!showAIEnhancementsPanel)}>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-orange-300">🔥 AI Enhancements Added</span>
+                      <span className="text-sm font-medium text-orange-300">🔥 Pepper Panel - AI Enhancements Added</span>
                     </div>
                     <button className="text-orange-300 hover:text-orange-200 transition-colors">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1418,82 +1407,69 @@ const NetworkView: React.FC = () => {
                               ? 'bg-green-500 border-green-500 text-white'
                               : 'border-slate-400 hover:border-green-400'
                           }`}
-                          >
-                            {enhancement.enabled && (
-                              <svg className="w-2 h-2" fill="currentColor" viewBox="0 0 20 20">
-                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                              </svg>
-                            )}
-                          </button>
-                          <span className={`flex-1 transition-colors ${
-                            enhancement.enabled
-                              ? 'text-slate-300'
-                              : 'text-slate-500 line-through'
-                          }`}>
-                            {enhancement.name}
-                          </span>
-                          {enhancement.id.startsWith('custom-') && (
-                            <button
-                              onClick={() => removeEnhancement(enhancement.id)}
-                              className="opacity-0 group-hover:opacity-100 p-1 text-red-400 hover:text-red-300 transition-all"
-                              title="Remove custom enhancement"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
+                        >
+                          {enhancement.enabled && (
+                            <svg className="w-2 h-2" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
                           )}
-                        </div>
-                      ))}
-                      
-                      <div className="flex items-center gap-2 mt-3">
-                        <input
-                          type="text"
-                          value={newEnhancementName}
-                          onChange={(e) => setNewEnhancementName(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              addCustomEnhancement(newEnhancementName);
-                              setNewEnhancementName('');
-                            }
-                          }}
-                          placeholder="Add custom enhancement..."
-                          className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 placeholder-slate-400 focus:ring-1 focus:ring-green-500 focus:border-green-500"
-                        />
-                        <button
-                          onClick={() => {
+                        </button>
+                        <span className={`flex-1 transition-colors ${
+                          enhancement.enabled
+                            ? 'text-slate-300'
+                            : 'text-slate-500 line-through'
+                        }`}>
+                          {enhancement.name}
+                        </span>
+                        {enhancement.id.startsWith('custom-') && (
+                          <button
+                            onClick={() => removeEnhancement(enhancement.id)}
+                            className="opacity-0 group-hover:opacity-100 p-1 text-red-400 hover:text-red-300 transition-all"
+                            title="Remove custom enhancement"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <div className="flex items-center gap-2 mt-3">
+                      <input
+                        type="text"
+                        value={newEnhancementName}
+                        onChange={(e) => setNewEnhancementName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
                             addCustomEnhancement(newEnhancementName);
                             setNewEnhancementName('');
-                          }}
-                          className="px-2 py-1 text-xs bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
-                        >
-                          Add
-                        </button>
-                      </div>
-                      <div className="mt-3 pt-2 border-t border-slate-600 text-xs text-slate-400">
-                        <span className="font-medium">{aiEnhancements.filter(e => e.enabled).length} of {aiEnhancements.length} enhancements active</span>
-                      </div>
+                          }
+                        }}
+                        placeholder="Add custom enhancement..."
+                        className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 placeholder-slate-400 focus:ring-1 focus:ring-green-500 focus:border-green-500"
+                      />
+                      <button
+                        onClick={() => {
+                          addCustomEnhancement(newEnhancementName);
+                          setNewEnhancementName('');
+                        }}
+                        className="px-2 py-1 text-xs bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
+                      >
+                        Add
+                      </button>
+                    </div>
+                    <div className="mt-3 pt-2 border-t border-slate-600 text-xs text-slate-400">
+                      <span className="font-medium">{aiEnhancements.filter(e => e.enabled).length} of {aiEnhancements.length} enhancements active</span>
                     </div>
                   </div>
-                )}
-              
-              {/* Response Structure Panel Toggle - Fullscreen - Hidden for clean UI
-              {useBulbMode && !showResponseStructurePanel && (
-                <button
-                  onClick={() => setShowResponseStructurePanel(true)}
-                  className="mt-4 w-full text-left px-3 py-2 text-xs text-slate-300 hover:text-slate-200 bg-slate-800/30 hover:bg-slate-800/50 border border-slate-600/30 rounded-lg transition-colors"
-                >
-                  📋 Show Response Structure
-                </button>
+                </div>
               )}
-              */}
               
-              {/* Editable Response Structure Panel - Fullscreen - Hidden to prevent overlay */}
-              {/* Temporarily disabled to prevent overlay in fullscreen */}
-              {(process.env.NODE_ENV === 'never') && useBulbMode && showResponseStructurePanel && (
+              {/* Response Structure Panel */}
+              {useBulbMode && showResponseStructurePanel && (
                 <div className="mt-4 bg-slate-800/50 rounded-lg border border-slate-600">
                   <div className="flex items-center justify-between p-3">
                     <div className="flex items-center gap-2 cursor-pointer" onClick={() => setShowResponseStructurePanel(!showResponseStructurePanel)}>
-                      <span className="text-sm font-medium text-slate-300">Response Structure Requirements</span>
+                      <span className="text-sm font-medium text-slate-300">📋 Pickles Panel - Response Structure Requirements</span>
                       <button className="text-slate-400 hover:text-slate-200 transition-colors">
                         {showResponseStructurePanel ? (
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1517,76 +1493,63 @@ const NetworkView: React.FC = () => {
                   </div>
                   {showResponseStructurePanel && (
                     <div className="px-3 pb-3">
-                  
-                  {isEditingStructure ? (
-                    <div className="space-y-2">
-                      {responseStructureItems.map((item, index) => (
-                        <div key={index} className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            value={item}
-                            onChange={(e) => updateStructureItem(index, e.target.value)}
-                            className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                          />
-                          <button
-                            onClick={() => removeStructureItem(index)}
-                            className="p-1 text-red-400 hover:text-red-300 transition-colors"
-                            title="Remove item"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
+                      {isEditingStructure ? (
+                        <div className="space-y-2">
+                          {responseStructureItems.map((item, index) => (
+                            <div key={index} className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                value={item}
+                                onChange={(e) => updateStructureItem(index, e.target.value)}
+                                className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                              />
+                              <button
+                                onClick={() => removeStructureItem(index)}
+                                className="p-1 text-red-400 hover:text-red-300 transition-colors"
+                                title="Remove item"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))}
+                          <div className="flex items-center gap-2 mt-3">
+                            <input
+                              type="text"
+                              value={newStructureItem}
+                              onChange={(e) => setNewStructureItem(e.target.value)}
+                              onKeyPress={(e) => e.key === 'Enter' && addStructureItem()}
+                              placeholder="Add new requirement..."
+                              className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 placeholder-slate-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                            />
+                            <button
+                              onClick={addStructureItem}
+                              className="px-2 py-1 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors"
+                            >
+                              Add
+                            </button>
+                          </div>
                         </div>
-                      ))}
-                      
-                      <div className="flex items-center gap-2 mt-3">
-                        <input
-                          type="text"
-                          value={newStructureItem}
-                          onChange={(e) => setNewStructureItem(e.target.value)}
-                          onKeyPress={(e) => e.key === 'Enter' && addStructureItem()}
-                          placeholder="Add new requirement..."
-                          className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 placeholder-slate-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-                        />
-                        <button
-                          onClick={addStructureItem}
-                          className="px-2 py-1 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors"
-                        >
-                          Add
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-1">
-                      {responseStructureItems.map((item, index) => (
-                        <div key={index} className="flex items-start">
-                          <span className="text-blue-400 mr-2 text-xs mt-0.5">•</span>
-                          <span className="text-xs text-slate-300 leading-relaxed">{item}</span>
+                      ) : (
+                        <div className="space-y-1">
+                          {responseStructureItems.map((item, index) => (
+                            <div key={index} className="flex items-start">
+                              <span className="text-blue-400 mr-2 text-xs mt-0.5">•</span>
+                              <span className="text-xs text-slate-300 leading-relaxed">{item}</span>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                  )}
+                      )}
                     </div>
                   )}
                 </div>
               )}
               
-              {/* Charms Panel Toggle - Fullscreen - Hidden for clean UI
-              {useBulbMode && !showEnhancedPromptPanel && (
-                <button
-                  onClick={() => setShowEnhancedPromptPanel(true)}
-                  className="mt-4 w-full text-left px-3 py-2 text-xs text-yellow-300 hover:text-yellow-200 bg-yellow-900/10 hover:bg-yellow-900/20 border border-yellow-500/20 rounded-lg transition-colors"
-                >
-                  ✨ Show Charms Panel
-                </button>
-              )}
-              */}
-              
-              {/* Enhanced Prompt Details - Charms Panel - Hidden to prevent overlay */}
-              {(process.env.NODE_ENV === 'never') && useBulbMode && showEnhancedPromptPanel && (
+              {/* Charms Panel */}
+              {useBulbMode && showEnhancedPromptPanel && (
                 <div className="mt-4 bg-slate-900/50 rounded-lg border border-slate-600">
                   <div className="flex items-center justify-between p-3 cursor-pointer" onClick={() => setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-slate-300">✨ Magic Panel - Enhanced Prompt</span>
+                      <span className="text-sm font-medium text-slate-300">✨ Charms Panel - Enhanced Prompt</span>
                       <span className={`px-2 py-1 rounded text-xs font-medium ${
                         useBulbMode
                           ? 'bg-orange-500/20 text-orange-300 border border-orange-500/30'
