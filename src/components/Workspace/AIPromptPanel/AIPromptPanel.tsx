@@ -106,7 +106,7 @@ export const AIPromptPanel: React.FC<AIPromptPanelProps> = ({
             }`}
           >
             {showEnhancedPrompt ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            {showEnhancedPrompt ? 'Hide Magic' : 'Magic'}
+            {showEnhancedPrompt ? 'Hide Charms' : 'Charms'}
           </button>
         )}
       </div>

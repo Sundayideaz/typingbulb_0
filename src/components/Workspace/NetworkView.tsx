@@ -58,6 +58,12 @@ const NetworkView: React.FC = () => {
   const [aiResponse, setAIResponse] = useState('');
   const [isLoadingAIResponse, setIsLoadingAIResponse] = useState(false);
   const [aiPanelWidth, setAiPanelWidth] = useState(480); // Default width in pixels
+  // Fullscreen AI panel width (separate from regular panel)
+  const [fullscreenAiPanelWidth, setFullscreenAiPanelWidth] = useState(() => {
+    const saved = localStorage.getItem('fullscreen_ai_panel_width');
+    return saved ? parseInt(saved, 10) : 480;
+  });
+  const [isFullscreenResizing, setIsFullscreenResizing] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1.0);
   const [showLabels, setShowLabels] = useState(true);
@@ -278,7 +284,6 @@ const NetworkView: React.FC = () => {
     }
     
     const keywordCounts: { [key: string]: number } = {};
-    
     networkState.nodes.forEach(node => {
       if (node.keywords && Array.isArray(node.keywords)) {
         node.keywords.forEach(keyword => {
@@ -288,8 +293,6 @@ const NetworkView: React.FC = () => {
         });
       }
     });
-    
-    // Sort by frequency and take top 6
     const sortedKeywords = Object.entries(keywordCounts)
       .sort(([, a], [, b]) => b - a)
       .slice(0, 6)
@@ -1021,7 +1024,7 @@ const NetworkView: React.FC = () => {
   // Fullscreen component
   if (isFullscreen) {
     return (
-      <div className="fixed inset-0 z-50 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+      <div className="fixed inset-0 z-[9999] bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950" style={{isolation: 'isolate', contain: 'layout style paint', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden'}}>
         <div className="flex h-full">
         {/* Controls Panel - Same as regular view */}
         {mode === 'interactive' && !isControlsPanelCollapsed && (
@@ -1269,7 +1272,7 @@ const NetworkView: React.FC = () => {
                         : 'text-slate-300 hover:text-white hover:bg-slate-600'
                     }`}
                   >
-                    🔥 Bulb
+                    🧂 Salt
                   </button>
                   <button
                     onClick={() => setUseBulbMode(false)}
@@ -1279,7 +1282,7 @@ const NetworkView: React.FC = () => {
                         : 'text-slate-300 hover:text-white hover:bg-slate-600'
                     }`}
                   >
-                    📄 NoBulb
+                    📄 NoSalt
                   </button>
                 </div>
                 
@@ -1294,7 +1297,7 @@ const NetworkView: React.FC = () => {
                     }`}
                   >
                     <span>🔥</span>
-                    <span>{showAIEnhancementsPanel ? 'Hide' : 'Show'} Enhancements</span>
+                    <span>{showAIEnhancementsPanel ? 'Hide' : 'Pepper'}</span>
                   </button>
                 )}
                 
@@ -1309,11 +1312,11 @@ const NetworkView: React.FC = () => {
                     }`}
                   >
                     <span>📋</span>
-                    <span>{showResponseStructurePanel ? 'Hide' : 'Show'} Structure</span>
+                    <span>{showResponseStructurePanel ? 'Hide' : 'Pickles'}</span>
                   </button>
                 )}
                 
-                {/* Magic Button */}
+                {/* Charms Button */}
                 {useBulbMode && (
                   <button
                     onClick={() => setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}
@@ -1324,7 +1327,7 @@ const NetworkView: React.FC = () => {
                     }`}
                   >
                     <span>✨</span>
-                    <span>{showEnhancedPromptPanel ? 'Hide Magic' : 'Magic'}</span>
+                    <span>{showEnhancedPromptPanel ? 'Hide Charms' : 'Charms'}</span>
                   </button>
                 )}
                 
@@ -1353,6 +1356,9 @@ const NetworkView: React.FC = () => {
                 {/* Send to AI Button */}
                 <button
                   onClick={() => {
+                    setShowAIEnhancementsPanel(false);
+                    setShowResponseStructurePanel(false);
+                    setShowEnhancedPromptPanel(false);
                     setShowAIPanel(true);
                     sendToLLM();
                   }}
@@ -1389,7 +1395,7 @@ const NetworkView: React.FC = () => {
               )}
               */}
               
-              {/* AI Enhancements Added Panel - Fullscreen - Only show when expanded */}
+              {/* AI Enhancements Added Panel - Fullscreen - Hidden to prevent overlay
               {useBulbMode && showAIEnhancementsPanel && (
                 <div className="mt-4 bg-gradient-to-r from-orange-900/20 to-purple-900/20 rounded-lg border border-orange-500/30">
                   <div className="flex items-center justify-between p-3 cursor-pointer" onClick={() => setShowAIEnhancementsPanel(!showAIEnhancementsPanel)}>
@@ -1481,8 +1487,9 @@ const NetworkView: React.FC = () => {
               )}
               */}
               
-              {/* Editable Response Structure Panel - Fullscreen - Only show when expanded */}
-              {useBulbMode && showResponseStructurePanel && (
+              {/* Editable Response Structure Panel - Fullscreen - Hidden to prevent overlay */}
+              {/* Temporarily disabled to prevent overlay in fullscreen */}
+              {(process.env.NODE_ENV === 'never') && useBulbMode && showResponseStructurePanel && (
                 <div className="mt-4 bg-slate-800/50 rounded-lg border border-slate-600">
                   <div className="flex items-center justify-between p-3">
                     <div className="flex items-center gap-2 cursor-pointer" onClick={() => setShowResponseStructurePanel(!showResponseStructurePanel)}>
@@ -1563,19 +1570,19 @@ const NetworkView: React.FC = () => {
                 </div>
               )}
               
-              {/* Magic Panel Toggle - Fullscreen - Hidden for clean UI
+              {/* Charms Panel Toggle - Fullscreen - Hidden for clean UI
               {useBulbMode && !showEnhancedPromptPanel && (
                 <button
                   onClick={() => setShowEnhancedPromptPanel(true)}
                   className="mt-4 w-full text-left px-3 py-2 text-xs text-yellow-300 hover:text-yellow-200 bg-yellow-900/10 hover:bg-yellow-900/20 border border-yellow-500/20 rounded-lg transition-colors"
                 >
-                  ✨ Show Magic Panel
+                  ✨ Show Charms Panel
                 </button>
               )}
               */}
               
-              {/* Enhanced Prompt Details - Magic Panel - Only show when expanded */}
-              {useBulbMode && showEnhancedPromptPanel && (
+              {/* Enhanced Prompt Details - Charms Panel - Hidden to prevent overlay */}
+              {(process.env.NODE_ENV === 'never') && useBulbMode && showEnhancedPromptPanel && (
                 <div className="mt-4 bg-slate-900/50 rounded-lg border border-slate-600">
                   <div className="flex items-center justify-between p-3 cursor-pointer" onClick={() => setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}>
                     <div className="flex items-center gap-2">
@@ -1585,7 +1592,7 @@ const NetworkView: React.FC = () => {
                           ? 'bg-orange-500/20 text-orange-300 border border-orange-500/30'
                           : 'bg-slate-500/20 text-slate-300 border border-slate-500/30'
                       }`}>
-                        {useBulbMode ? 'Bulb Mode' : 'NoBulb Mode'}
+                        {useBulbMode ? 'Salt Mode' : 'NoSalt Mode'}
                       </span>
                     </div>
                     <button className="text-slate-400 hover:text-slate-200 transition-colors">
@@ -1602,11 +1609,13 @@ const NetworkView: React.FC = () => {
                   </div>
                   {showEnhancedPromptPanel && (
                     <div className="px-3 pb-3">
-                      <EnhancedPromptDisplay 
-                        keyword={keyword}
-                        networkState={networkState}
-                        generatedPrompt={generatedPrompt}
-                      />
+                      {networkState ? (
+                        <EnhancedPromptDisplay 
+                          keyword={keyword}
+                          networkState={networkState}
+                          generatedPrompt={generatedPrompt}
+                        />
+                      ) : null}
                     </div>
                   )}
                 </div>
@@ -1615,32 +1624,15 @@ const NetworkView: React.FC = () => {
           </div>
         )}
         
-        {/* Mobile Backdrop Overlay for Fullscreen */}
-        {showAIPanel && (
-          <div 
-            className="md:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-30"
-            onClick={() => setShowAIPanel(false)}
-          />
-        )}
-        
-        {/* AI Response Panel - Fullscreen */}
-        {showAIPanel && (
+        {/* AI Response Panel - Fullscreen (hidden in fullscreen mode) */}
+        {showAIPanel && !isFullscreen && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel && (
           <div 
             ref={aiPanelRef}
-            className={`
-              fixed md:relative inset-y-0 right-0 z-40 md:z-auto
-              w-full sm:w-96 md:w-auto
-              border-l border-slate-200 dark:border-slate-700 
-              bg-white/98 dark:bg-slate-900/98 backdrop-blur-md 
-              flex-shrink-0 transition-all duration-300 overflow-hidden
-              ${isResizing ? 'select-none' : ''}
-              max-h-screen md:max-h-none flex flex-col
-              shadow-2xl md:shadow-none
-            `}
+            className="flex-shrink-0 bg-slate-800/95 backdrop-blur-sm border-l border-slate-700 overflow-hidden flex flex-col"
             style={{ 
-              width: window.innerWidth >= 768 ? `${Math.min(Math.max(aiPanelWidth, 320), Math.min(800, window.innerWidth * 0.4))}px` : '100%',
-              minWidth: window.innerWidth >= 768 ? '320px' : '100%',
-              maxWidth: window.innerWidth >= 768 ? `${Math.min(800, window.innerWidth * 0.4)}px` : '100%'
+              width: `${Math.min(Math.max(aiPanelWidth, 320), 600)}px`,
+              minWidth: '320px',
+              maxWidth: '600px'
             }}
           >
             {/* Resize Handle - Desktop Only */}
@@ -1685,7 +1677,7 @@ const NetworkView: React.FC = () => {
               <div className="bg-slate-50/90 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 p-3 flex items-center justify-between sticky top-0 z-10 backdrop-blur-sm">
                 <div className="flex items-center">
                   <BrainCircuit className="w-5 h-5 text-blue-500 mr-2" />
-                  <h3 className="font-medium text-slate-800 dark:text-slate-200">AI Response</h3>
+                  <h3 className="font-medium text-slate-800 dark:text-slate-200">Qi Response</h3>
                   <span className="text-xs text-slate-500 dark:text-slate-400 hidden md:inline ml-2">({Math.round(aiPanelWidth)}px)</span>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -1763,7 +1755,8 @@ const NetworkView: React.FC = () => {
               )}
               
               {/* Content */}
-              <div className="flex-grow p-3 md:p-4 overflow-y-auto">
+              <div className="flex-grow p-3 md:p-4 overflow-y-auto" style={{ isolation: 'isolate', contain: 'layout style paint' }}>
+                {/* ONLY AI Response content should be rendered here - NO enhancement panels */}
                 {isLoadingAIResponse ? (
                   <div className="flex flex-col items-center justify-center h-full space-y-3 text-slate-500 dark:text-slate-400">
                     <div className="animate-spin">
@@ -1771,7 +1764,7 @@ const NetworkView: React.FC = () => {
                     </div>
                     <p className="text-sm md:text-base">Generating response...</p>
                   </div>
-                ) : aiResponse ? (
+                ) : aiResponse && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel ? (
                   <div className="prose prose-sm dark:prose-invert max-w-none">
                     {aiResponse.split('\n').map((paragraph, i) => {
                       const trimmedParagraph = paragraph.trim();
@@ -1802,7 +1795,159 @@ const NetworkView: React.FC = () => {
             </div>
           </div>
         )}
+        
+        {/* AI Response Panel - Fullscreen (hidden in fullscreen mode) */}
+        {showAIPanel && !isFullscreen && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel && (
+          <div 
+            className="w-96 border-l border-slate-700 bg-slate-800/95 backdrop-blur-sm flex-shrink-0 flex flex-col h-full"
+            style={{ 
+              width: `${Math.min(Math.max(aiPanelWidth, 320), 600)}px`,
+              minWidth: '320px',
+              maxWidth: '600px'
+            }}
+          >
+            <div className="bg-slate-700/50 border-b border-slate-600 p-3 flex items-center justify-between">
+              <div className="flex items-center">
+                <BrainCircuit className="w-5 h-5 text-blue-400 mr-2" />
+                <h3 className="font-medium text-slate-200">Qi Response</h3>
+              </div>
+              <button
+                onClick={() => setShowAIPanel(false)}
+                className="p-1 text-slate-400 hover:text-slate-200 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-grow p-4 overflow-y-auto" style={{ isolation: 'isolate', contain: 'layout style paint' }}>
+              {/* ONLY AI Response content should be rendered here - NO enhancement panels */}
+              {isLoadingAIResponse ? (
+                <div className="flex flex-col items-center justify-center h-full space-y-3 text-slate-400">
+                  <Loader2 className="w-8 h-8 animate-spin" />
+                  <p>Generating response...</p>
+                </div>
+              ) : aiResponse && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel ? (
+                <div className="prose prose-sm prose-invert max-w-none text-slate-300">
+                  {aiResponse.split('\n').map((paragraph, i) => {
+                    const trimmed = paragraph.trim();
+                    if (trimmed.length > 0) {
+                      return <p key={i} className="mb-3">{trimmed}</p>;
+                    }
+                    return null;
+                  })}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center h-full text-center space-y-4 text-slate-400">
+                  <BrainCircuit className="w-16 h-16" />
+                  <div>
+                    <h3 className="text-lg font-medium text-slate-300 mb-2">Ready for AI Analysis</h3>
+                    <p className="text-sm">Generate a prompt and send it to your AI provider.</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         </div>
+        
+        {/* Qi Response Panel - Fullscreen (now in flex layout) */}
+        {showAIPanel && isFullscreen && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel && (
+          <div
+            className="flex-shrink-0 bg-slate-800/95 backdrop-blur-sm border-l border-slate-700 flex flex-col h-full shadow-2xl"
+            style={{
+              width: fullscreenAiPanelWidth ? `${Math.min(Math.max(fullscreenAiPanelWidth, 320), Math.min(800, window.innerWidth * 0.4))}px` : '480px',
+              minWidth: '320px',
+              maxWidth: '800px',
+              transition: isFullscreenResizing ? 'none' : 'width 0.15s cubic-bezier(.4,0,.2,1)'
+            }}
+          >
+            {/* Resize Handle - Desktop Only */}
+            <div
+              className={`hidden md:block absolute left-0 top-0 bottom-0 w-1 cursor-col-resize transition-colors z-10 ${
+                isFullscreenResizing
+                  ? 'bg-blue-500 dark:bg-blue-400'
+                  : 'bg-slate-300 dark:bg-slate-600 hover:bg-blue-500 dark:hover:bg-blue-400'
+              }`}
+              onMouseDown={(e) => {
+                if (window.innerWidth < 768) return;
+                setIsFullscreenResizing(true);
+                const startX = e.clientX;
+                const startWidth = fullscreenAiPanelWidth;
+                const maxWidth = Math.min(800, window.innerWidth * 0.4);
+                const handleMouseMove = (e: MouseEvent) => {
+                  const deltaX = startX - e.clientX;
+                  const newWidth = Math.max(320, Math.min(maxWidth, startWidth + deltaX));
+                  setFullscreenAiPanelWidth(newWidth);
+                  localStorage.setItem('fullscreen_ai_panel_width', String(newWidth));
+                };
+                const handleMouseUp = () => {
+                  setIsFullscreenResizing(false);
+                  document.removeEventListener('mousemove', handleMouseMove);
+                  document.removeEventListener('mouseup', handleMouseUp);
+                };
+                document.addEventListener('mousemove', handleMouseMove);
+                document.addEventListener('mouseup', handleMouseUp);
+              }}
+            />
+            {/* Resize Indicator - Desktop Only */}
+            <div className="hidden md:block absolute left-1 top-1/2 transform -translate-y-1/2 text-slate-400 dark:text-slate-500 text-xs pointer-events-none">
+              ⋮⋮
+            </div>
+            {/* Header */}
+            <div className="bg-slate-50/90 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 p-3 flex items-center justify-between sticky top-0 z-10 backdrop-blur-sm">
+              <div className="flex items-center">
+                <BrainCircuit className="w-5 h-5 text-blue-500 mr-2" />
+                <h3 className="font-medium text-slate-800 dark:text-slate-200">Qi Response</h3>
+                <span className="text-xs text-slate-500 dark:text-slate-400 hidden md:inline ml-2">({Math.round(fullscreenAiPanelWidth)}px)</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => setShowAIPanel(false)}
+                  className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors bg-slate-200 dark:bg-slate-700 rounded-lg"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            {/* Content */}
+            <div className="flex-grow p-3 md:p-4 overflow-y-auto" style={{ isolation: 'isolate', contain: 'layout style paint' }}>
+              {isLoadingAIResponse ? (
+                <div className="flex flex-col items-center justify-center h-full space-y-3 text-slate-500 dark:text-slate-400">
+                  <div className="animate-spin">
+                    <Loader2 className="w-6 h-6 md:w-8 md:h-8" />
+                  </div>
+                  <p className="text-sm md:text-base">Generating response...</p>
+                </div>
+              ) : aiResponse && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel ? (
+                <div className="prose prose-sm dark:prose-invert max-w-none">
+                  {aiResponse.split('\n').map((paragraph, i) => {
+                    const trimmedParagraph = paragraph.trim();
+                    if (trimmedParagraph) {
+                      return (
+                        <p key={i} className="mb-4 leading-relaxed">
+                          {trimmedParagraph}
+                        </p>
+                      );
+                    }
+                    return null;
+                  })}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center h-full text-center space-y-4 text-slate-500 dark:text-slate-400">
+                  <div className="w-16 h-16 md:w-20 md:h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center">
+                    <BrainCircuit className="w-8 h-8 md:w-10 md:h-10" />
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="text-lg font-medium text-slate-700 dark:text-slate-300">Ready for AI Analysis</h3>
+                    <p className="text-sm max-w-xs">
+                      Generate a prompt from activated nodes and send it to your preferred AI provider for analysis.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         </div>
       </div>
     );
@@ -1811,7 +1956,7 @@ const NetworkView: React.FC = () => {
   return (
     <div className="h-full flex flex-col">
       {/* Mobile Controls Toggle */}
-      {mode === 'interactive' && (
+      {mode === 'interactive' && !isFullscreen && (
         <button
           onClick={() => setIsMobileControlsOpen(true)}
           className="md:hidden fixed top-20 right-4 z-50 p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg"
@@ -1822,7 +1967,7 @@ const NetworkView: React.FC = () => {
       )}
 
       {/* Mobile Controls Overlay */}
-      {isMobileControlsOpen && (
+      {isMobileControlsOpen && !isFullscreen && (
         <div className="md:hidden fixed inset-0 bg-black bg-opacity-50 z-40" onClick={() => setIsMobileControlsOpen(false)} />
       )}
 
@@ -2373,7 +2518,7 @@ const NetworkView: React.FC = () => {
                           <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M9 21c0 .5.4 1 1 1h4c.6 0 1-.5 1-1v-1H9v1zm3-19C8.1 2 5 5.1 5 9c0 2.4 1.2 4.5 3 5.7V17c0 .5.4 1 1 1h6c.6 0 1-.5 1-1v-2.3c1.8-1.3 3-3.4 3-5.7 0-3.9-3.1-7-7-7z"/>
                           </svg>
-                          <span>Bulb</span>
+                          <span>Salt</span>
                         </button>
                         <button
                           onClick={() => setUseBulbMode(false)}
@@ -2387,10 +2532,74 @@ const NetworkView: React.FC = () => {
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                           </svg>
-                          <span>NoBulb</span>
+                          <span>NoSalt</span>
                         </button>
                       </div>
                       
+                      {/* AI Enhancements Panel Toggle - Regular View */}
+                      {useBulbMode && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setShowAIPanel(false); // Explicitly close AI Response panel
+                            setShowAIEnhancementsPanel(!showAIEnhancementsPanel);
+                          }}
+                          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
+                            showAIEnhancementsPanel
+                              ? 'bg-orange-600 text-white'
+                              : 'bg-slate-600 hover:bg-slate-700 text-white'
+                          }`}
+                        >
+                          <span>🔥</span>
+                          <span>{showAIEnhancementsPanel ? 'Hide' : 'Pepper'}</span>
+                        </button>
+                      )}
+                      
+                      {/* Response Structure Panel Toggle - Regular View */}
+                      {useBulbMode && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setShowAIPanel(false); // Explicitly close AI Response panel
+                            setShowResponseStructurePanel(!showResponseStructurePanel);
+                          }}
+                          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
+                            showResponseStructurePanel
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-slate-600 hover:bg-slate-700 text-white'
+                          }`}
+                        >
+                          <span>📋</span>
+                          <span>{showResponseStructurePanel ? 'Hide' : 'Pickles'}</span>
+                        </button>
+                      )}
+                      
+                      {/* Charms Button - Regular View */}
+                      {useBulbMode && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setShowAIPanel(false); // Explicitly close AI Response panel
+                            setShowEnhancedPromptPanel(!showEnhancedPromptPanel);
+                          }}
+                          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
+                            showEnhancedPromptPanel
+                              ? 'bg-purple-600 text-white'
+                              : 'bg-slate-600 hover:bg-slate-700 text-white'
+                          }`}
+                        >
+                          <span>✨</span>
+                          <span>{showEnhancedPromptPanel ? 'Hide Charms' : 'Charms'}</span>
+                        </button>
+                      )}
+                      
+
                       <button 
                         onClick={sendToLLM}
                         className={`flex items-center space-x-1 px-2 py-1 text-xs rounded-md transition-colors ${
@@ -2409,7 +2618,7 @@ const NetworkView: React.FC = () => {
                     <pre className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{generatedPrompt}</pre>
                   </div>
                   
-                  {/* Enhanced Prompt Details - Magic Panel */}
+                  {/* Enhanced Prompt Details - Charms Panel */}
                   {useBulbMode && (
                     <div className={`border-t border-slate-200 dark:border-slate-700 ${
                       useBulbMode 
@@ -2431,7 +2640,7 @@ const NetworkView: React.FC = () => {
                                 ? 'bg-yellow-200 dark:bg-yellow-800 text-yellow-800 dark:text-yellow-200' 
                                 : 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
                             }`}>
-                              {useBulbMode ? 'Bulb Mode' : 'NoBulb Mode'}
+                              {useBulbMode ? 'Salt Mode' : 'NoSalt Mode'}
                             </span>
                           </div>
                           <button className={`${
@@ -2461,32 +2670,143 @@ const NetworkView: React.FC = () => {
                       </div>
                     </div>
                   )}
+                  
+                  {/* AI Enhancements Panel - Regular View */}
+                  {useBulbMode && showAIEnhancementsPanel && (
+                    <div className="border-t border-slate-200 dark:border-slate-700 bg-orange-50 dark:bg-orange-900/20">
+                      <div className="p-3">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-orange-800 dark:text-orange-200">
+                              🔥 AI Enhancements
+                            </span>
+                          </div>
+                          <button 
+                            onClick={() => setShowAIEnhancementsPanel(false)}
+                            className="text-orange-700 dark:text-orange-300 hover:text-orange-600 dark:hover:text-orange-200 transition-colors"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                            </svg>
+                          </button>
+                        </div>
+                        <div className="space-y-2">
+                          <div className="text-xs text-orange-700 dark:text-orange-300">
+                            <strong>Active Enhancements:</strong>
+                          </div>
+                          <ul className="text-xs text-orange-600 dark:text-orange-400 space-y-1 ml-4">
+                            <li>• Node-specific instructions</li>
+                            <li>• Context-aware prompting</li>
+                            <li>• Enhanced keyword integration</li>
+                            <li>• Network topology awareness</li>
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Response Structure Panel - Regular View */}
+                  {useBulbMode && showResponseStructurePanel && (
+                    <div className="border-t border-slate-200 dark:border-slate-700 bg-blue-50 dark:bg-blue-900/20">
+                      <div className="p-3">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                              📋 Response Structure
+                            </span>
+                          </div>
+                          <button 
+                            onClick={() => setShowResponseStructurePanel(false)}
+                            className="text-blue-700 dark:text-blue-300 hover:text-blue-600 dark:hover:text-blue-200 transition-colors"
+                          >
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                            </svg>
+                          </button>
+                        </div>
+                        <div className="space-y-2">
+                          <div className="space-y-2">
+                            {responseStructureItems.map((item, index) => (
+                              <div key={index} className="flex items-center gap-2 text-xs">
+                                <span className="text-blue-700 dark:text-blue-300">•</span>
+                                <span className="text-blue-600 dark:text-blue-400">{item}</span>
+                              </div>
+                            ))}
+                          </div>
+                          {isEditingStructure && (
+                            <div className="mt-2 space-y-2">
+                              <input
+                                type="text"
+                                value={newStructureItem}
+                                onChange={(e) => setNewStructureItem(e.target.value)}
+                                placeholder="Add new structure item..."
+                                className="w-full px-2 py-1 text-xs border border-blue-200 dark:border-blue-700 rounded bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+                                onKeyPress={(e) => {
+                                  if (e.key === 'Enter' && newStructureItem.trim()) {
+                                    setResponseStructureItems([...responseStructureItems, newStructureItem.trim()]);
+                                    setNewStructureItem('');
+                                  }
+                                }}
+                              />
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => {
+                                    if (newStructureItem.trim()) {
+                                      setResponseStructureItems([...responseStructureItems, newStructureItem.trim()]);
+                                      setNewStructureItem('');
+                                    }
+                                  }}
+                                  className="px-2 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700"
+                                >
+                                  Add
+                                </button>
+                                <button
+                                  onClick={() => setIsEditingStructure(false)}
+                                  className="px-2 py-1 text-xs bg-slate-600 text-white rounded hover:bg-slate-700"
+                                >
+                                  Done
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                          {!isEditingStructure && (
+                            <button
+                              onClick={() => setIsEditingStructure(true)}
+                              className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-500 dark:hover:text-blue-300"
+                            >
+                              ✏️ Edit Structure
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
           </div>
         </div>
         
-        {/* Mobile Backdrop Overlay */}
-        {showAIPanel && (
-          <div 
-            className="md:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-30"
-            onClick={() => setShowAIPanel(false)}
-          />
-        )}
-        
         {/* AI Response Panel - Responsive Overlay */}
-        {showAIPanel && (
+        {showAIPanel && !isFullscreen && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel && (
+          <>
+            {/* Mobile Backdrop Overlay */}
+            <div 
+              className="md:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-30"
+              onClick={() => setShowAIPanel(false)}
+            />
+            
+            {/* AI Panel */}
           <div 
             ref={aiPanelRef}
             className={`
-              fixed md:relative inset-y-0 right-0 z-40 md:z-auto
+              fixed md:static inset-y-0 right-0 z-40 md:z-auto
               w-full sm:w-96 md:w-auto
               border-l border-slate-200 dark:border-slate-700 
               bg-white/98 dark:bg-slate-900/98 backdrop-blur-md 
               flex-shrink-0 transition-all duration-300 overflow-hidden
               ${isResizing ? 'select-none' : ''}
-              max-h-screen md:max-h-none flex flex-col
+              h-screen md:h-full flex flex-col
               shadow-2xl md:shadow-none
             `}
             style={{ 
@@ -2537,7 +2857,7 @@ const NetworkView: React.FC = () => {
               <div className="bg-slate-50/90 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 p-3 flex items-center justify-between sticky top-0 z-10 backdrop-blur-sm">
                 <div className="flex items-center">
                   <BrainCircuit className="w-5 h-5 text-blue-500 mr-2" />
-                  <h3 className="font-medium text-slate-800 dark:text-slate-200">AI Response</h3>
+                  <h3 className="font-medium text-slate-800 dark:text-slate-200">Qi Response</h3>
                   <span className="text-xs text-slate-500 dark:text-slate-400 hidden md:inline ml-2">({Math.round(aiPanelWidth)}px)</span>
                 </div>
                 <div className="flex items-center space-x-2">
@@ -2598,7 +2918,7 @@ const NetworkView: React.FC = () => {
               )}
               
               {/* AI Enhancements Panel Toggle - Regular View */}
-              {useBulbMode && !showAIEnhancementsPanel && (
+              {useBulbMode && !showAIEnhancementsPanel && !showAIPanel && (
                 <div className="border-b border-slate-200 dark:border-slate-700">
                   <button
                     onClick={() => setShowAIEnhancementsPanel(true)}
@@ -2852,14 +3172,15 @@ const NetworkView: React.FC = () => {
                     </div>
                     <div className="text-xs text-slate-400 dark:text-slate-500 space-y-1">
                       <p>💡 Activate nodes by typing keywords</p>
-                      <p>🔥 Use Bulb mode for enhanced responses</p>
-                      <p>📄 Use NoBulb mode for raw queries</p>
+                      <p>🧂 Use Salt mode for enhanced responses</p>
+                      <p>📄 Use NoSalt mode for raw queries</p>
                     </div>
                   </div>
                 )}
               </div>
             </div>
           </div>
+          </>
         )}
       </div>
     </div>
