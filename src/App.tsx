@@ -69,6 +69,12 @@ const MainApp: React.FC = () => {
             <TutorialInterface />
           </EnhancedErrorBoundary>
         );
+      case 'admin':
+        return (
+          <EnhancedErrorBoundary>
+            <NodeInstructionsAdmin />
+          </EnhancedErrorBoundary>
+        );
       default:
         return (
           <EnhancedErrorBoundary>

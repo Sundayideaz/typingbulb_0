@@ -52,7 +52,7 @@ const NetworkView: React.FC = () => {
   const [showLLMPrompt, setShowLLMPrompt] = useState(false);
   const [generatedPrompt, setGeneratedPrompt] = useState('');
   const [promptCopied, setPromptCopied] = useState(false);
-  const [showEnhancedPrompt, setShowEnhancedPrompt] = useState(false);
+
   const [useBulbMode, setUseBulbMode] = useState(true); // Toggle for enhanced vs raw mode
   const [showAIPanel, setShowAIPanel] = useState(false);
   const [aiResponse, setAIResponse] = useState('');
@@ -88,7 +88,7 @@ const NetworkView: React.FC = () => {
   // Track if we're waiting for an API key to retry LLM request
   const [pendingLLMRequest, setPendingLLMRequest] = useState(false);
   
-  // Panel collapse/expand state
+  // Panel collapse/expand state - All collapsed by default for cleaner UI
   const [showAIEnhancementsPanel, setShowAIEnhancementsPanel] = useState(false);
   const [showResponseStructurePanel, setShowResponseStructurePanel] = useState(false);
   const [showEnhancedPromptPanel, setShowEnhancedPromptPanel] = useState(false);
@@ -110,6 +110,41 @@ const NetworkView: React.FC = () => {
     'Citations STRICTLY AND ALWAYS at the end under "Sources" section - never inline'
   ]);
   const [newStructureItem, setNewStructureItem] = useState('');
+  const [newEnhancementName, setNewEnhancementName] = useState('');
+  
+  // AI Enhancements state
+  const [aiEnhancements, setAiEnhancements] = useState([
+    { id: 'ceo-formatting', name: 'Professional CEO-level formatting structure', enabled: true },
+    { id: 'financial-metrics', name: 'Mandatory financial metrics comparisons (-1Q, -1Y)', enabled: true },
+    { id: 'node-instructions', name: 'Database-driven node-specific instructions', enabled: true },
+    { id: 'web-search', name: '🌐 Web Search: Real-time information with citations (when relevant)', enabled: true }
+  ]);
+  
+  // Helper functions for AI enhancements
+  const toggleAIEnhancement = useCallback((id: string) => {
+    setAiEnhancements(prev => 
+      prev.map(enhancement => 
+        enhancement.id === id 
+          ? { ...enhancement, enabled: !enhancement.enabled }
+          : enhancement
+      )
+    );
+  }, []);
+  
+  const addCustomEnhancement = useCallback((name: string) => {
+    if (name.trim()) {
+      const newEnhancement = {
+        id: `custom-${Date.now()}`,
+        name: name.trim(),
+        enabled: true
+      };
+      setAiEnhancements(prev => [...prev, newEnhancement]);
+    }
+  }, []);
+  
+  const removeEnhancement = useCallback((id: string) => {
+    setAiEnhancements(prev => prev.filter(enhancement => enhancement.id !== id));
+  }, []);
   
   // Helper functions for managing response structure
   const addStructureItem = useCallback(() => {
@@ -986,7 +1021,8 @@ const NetworkView: React.FC = () => {
   // Fullscreen component
   if (isFullscreen) {
     return (
-      <div className="fixed inset-0 z-50 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex">
+      <div className="fixed inset-0 z-50 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+        <div className="flex h-full">
         {/* Controls Panel - Same as regular view */}
         {mode === 'interactive' && !isControlsPanelCollapsed && (
           <div className="w-80 bg-slate-800/95 backdrop-blur-sm border-r border-slate-700 flex-shrink-0 overflow-hidden">
@@ -1247,27 +1283,48 @@ const NetworkView: React.FC = () => {
                   </button>
                 </div>
                 
-                {/* Enhanced Prompt Toggle */}
-                <button
-                  onClick={() => setShowEnhancedPrompt(!showEnhancedPrompt)}
-                  className="flex items-center gap-2 px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white rounded-md text-sm transition-colors"
-                >
-                  <Eye className="w-4 h-4" />
-                  <span>{showEnhancedPrompt ? 'Hide' : 'Show'} Enhancements</span>
-                </button>
+                {/* AI Enhancements Panel Toggle */}
+                {useBulbMode && (
+                  <button
+                    onClick={() => setShowAIEnhancementsPanel(!showAIEnhancementsPanel)}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
+                      showAIEnhancementsPanel
+                        ? 'bg-orange-600 text-white'
+                        : 'bg-slate-600 hover:bg-slate-700 text-white'
+                    }`}
+                  >
+                    <span>🔥</span>
+                    <span>{showAIEnhancementsPanel ? 'Hide' : 'Show'} Enhancements</span>
+                  </button>
+                )}
+                
+                {/* Response Structure Panel Toggle */}
+                {useBulbMode && (
+                  <button
+                    onClick={() => setShowResponseStructurePanel(!showResponseStructurePanel)}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
+                      showResponseStructurePanel
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-600 hover:bg-slate-700 text-white'
+                    }`}
+                  >
+                    <span>📋</span>
+                    <span>{showResponseStructurePanel ? 'Hide' : 'Show'} Structure</span>
+                  </button>
+                )}
                 
                 {/* Magic Button */}
                 {useBulbMode && (
                   <button
-                    onClick={() => setShowEnhancedPrompt(!showEnhancedPrompt)}
+                    onClick={() => setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}
                     className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
-                      showEnhancedPrompt
+                      showEnhancedPromptPanel
                         ? 'bg-purple-600 text-white'
                         : 'bg-slate-600 hover:bg-slate-700 text-white'
                     }`}
                   >
-                    {showEnhancedPrompt ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    <span>{showEnhancedPrompt ? 'Hide Magic' : 'Magic'}</span>
+                    <span>✨</span>
+                    <span>{showEnhancedPromptPanel ? 'Hide Magic' : 'Magic'}</span>
                   </button>
                 )}
                 
@@ -1314,57 +1371,118 @@ const NetworkView: React.FC = () => {
                   ) : (
                     <>
                       {useBulbMode ? '🔥' : '📄'}
-                      <span>Send to AI</span>
+                      <span>Qi Go</span>
                       <Send className="w-4 h-4" />
                     </>
                   )}
                 </button>
               </div>
               
-              {/* AI Enhancements Added Panel - Fullscreen */}
-              {useBulbMode && (
+              {/* AI Enhancements Panel Toggle - Fullscreen - Hidden for clean UI
+              {useBulbMode && !showAIEnhancementsPanel && (
+                <button
+                  onClick={() => setShowAIEnhancementsPanel(true)}
+                  className="mt-4 w-full text-left px-3 py-2 text-xs text-orange-300 hover:text-orange-200 bg-orange-900/10 hover:bg-orange-900/20 border border-orange-500/20 rounded-lg transition-colors"
+                >
+                  🔥 Show AI Enhancements
+                </button>
+              )}
+              */}
+              
+              {/* AI Enhancements Added Panel - Fullscreen - Only show when expanded */}
+              {useBulbMode && showAIEnhancementsPanel && (
                 <div className="mt-4 bg-gradient-to-r from-orange-900/20 to-purple-900/20 rounded-lg border border-orange-500/30">
                   <div className="flex items-center justify-between p-3 cursor-pointer" onClick={() => setShowAIEnhancementsPanel(!showAIEnhancementsPanel)}>
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-orange-300">🔥 AI Enhancements Added</span>
                     </div>
                     <button className="text-orange-300 hover:text-orange-200 transition-colors">
-                      {showAIEnhancementsPanel ? (
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
-                      ) : (
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
-                      )}
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
                     </button>
                   </div>
-                  {showAIEnhancementsPanel && (
-                    <div className="px-3 pb-3 space-y-2 text-xs text-slate-300">
-                      <div className="flex items-center gap-2">
-                        <span className="text-green-400">✓</span>
-                        <span>Professional CEO-level formatting structure</span>
+                  <div className="px-3 pb-3 space-y-2 text-xs text-slate-300">
+                    {aiEnhancements.map((enhancement) => (
+                      <div key={enhancement.id} className="flex items-center gap-2 group">
+                        <button
+                          onClick={() => toggleAIEnhancement(enhancement.id)}
+                          className={`flex-shrink-0 w-4 h-4 rounded border-2 flex items-center justify-center transition-all ${
+                            enhancement.enabled
+                              ? 'bg-green-500 border-green-500 text-white'
+                              : 'border-slate-400 hover:border-green-400'
+                          }`}
+                          >
+                            {enhancement.enabled && (
+                              <svg className="w-2 h-2" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                              </svg>
+                            )}
+                          </button>
+                          <span className={`flex-1 transition-colors ${
+                            enhancement.enabled
+                              ? 'text-slate-300'
+                              : 'text-slate-500 line-through'
+                          }`}>
+                            {enhancement.name}
+                          </span>
+                          {enhancement.id.startsWith('custom-') && (
+                            <button
+                              onClick={() => removeEnhancement(enhancement.id)}
+                              className="opacity-0 group-hover:opacity-100 p-1 text-red-400 hover:text-red-300 transition-all"
+                              title="Remove custom enhancement"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      
+                      <div className="flex items-center gap-2 mt-3">
+                        <input
+                          type="text"
+                          value={newEnhancementName}
+                          onChange={(e) => setNewEnhancementName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              addCustomEnhancement(newEnhancementName);
+                              setNewEnhancementName('');
+                            }
+                          }}
+                          placeholder="Add custom enhancement..."
+                          className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 placeholder-slate-400 focus:ring-1 focus:ring-green-500 focus:border-green-500"
+                        />
+                        <button
+                          onClick={() => {
+                            addCustomEnhancement(newEnhancementName);
+                            setNewEnhancementName('');
+                          }}
+                          className="px-2 py-1 text-xs bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
+                        >
+                          Add
+                        </button>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-green-400">✓</span>
-                        <span>Mandatory financial metrics comparisons (-1Q, -1Y)</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-green-400">✓</span>
-                        <span>Database-driven node-specific instructions</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-green-400">✓</span>
-                        <span>🌐 Web Search: Real-time information with citations (when relevant)</span>
+                      <div className="mt-3 pt-2 border-t border-slate-600 text-xs text-slate-400">
+                        <span className="font-medium">{aiEnhancements.filter(e => e.enabled).length} of {aiEnhancements.length} enhancements active</span>
                       </div>
                     </div>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
               
-              {/* Editable Response Structure Panel - Fullscreen */}
-              {useBulbMode && (
+              {/* Response Structure Panel Toggle - Fullscreen - Hidden for clean UI
+              {useBulbMode && !showResponseStructurePanel && (
+                <button
+                  onClick={() => setShowResponseStructurePanel(true)}
+                  className="mt-4 w-full text-left px-3 py-2 text-xs text-slate-300 hover:text-slate-200 bg-slate-800/30 hover:bg-slate-800/50 border border-slate-600/30 rounded-lg transition-colors"
+                >
+                  📋 Show Response Structure
+                </button>
+              )}
+              */}
+              
+              {/* Editable Response Structure Panel - Fullscreen - Only show when expanded */}
+              {useBulbMode && showResponseStructurePanel && (
                 <div className="mt-4 bg-slate-800/50 rounded-lg border border-slate-600">
                   <div className="flex items-center justify-between p-3">
                     <div className="flex items-center gap-2 cursor-pointer" onClick={() => setShowResponseStructurePanel(!showResponseStructurePanel)}>
@@ -1445,8 +1563,19 @@ const NetworkView: React.FC = () => {
                 </div>
               )}
               
-              {/* Enhanced Prompt Details - Magic Panel */}
-              {useBulbMode && (
+              {/* Magic Panel Toggle - Fullscreen - Hidden for clean UI
+              {useBulbMode && !showEnhancedPromptPanel && (
+                <button
+                  onClick={() => setShowEnhancedPromptPanel(true)}
+                  className="mt-4 w-full text-left px-3 py-2 text-xs text-yellow-300 hover:text-yellow-200 bg-yellow-900/10 hover:bg-yellow-900/20 border border-yellow-500/20 rounded-lg transition-colors"
+                >
+                  ✨ Show Magic Panel
+                </button>
+              )}
+              */}
+              
+              {/* Enhanced Prompt Details - Magic Panel - Only show when expanded */}
+              {useBulbMode && showEnhancedPromptPanel && (
                 <div className="mt-4 bg-slate-900/50 rounded-lg border border-slate-600">
                   <div className="flex items-center justify-between p-3 cursor-pointer" onClick={() => setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}>
                     <div className="flex items-center gap-2">
@@ -1485,7 +1614,6 @@ const NetworkView: React.FC = () => {
             </div>
           </div>
         )}
-        </div>
         
         {/* Mobile Backdrop Overlay for Fullscreen */}
         {showAIPanel && (
@@ -1674,6 +1802,8 @@ const NetworkView: React.FC = () => {
             </div>
           </div>
         )}
+        </div>
+        </div>
       </div>
     );
   }
@@ -2271,7 +2401,7 @@ const NetworkView: React.FC = () => {
                         title={`Send to AI model ${useBulbMode ? '(Enhanced with TypingBulb refinements)' : '(Raw query only)'}`}
                       >
                         <Send className="w-3 h-3" />
-                        <span>Send to AI {useBulbMode ? '🔥' : '📄'}</span>
+                        <span>Qi Go {useBulbMode ? '🔥' : '📄'}</span>
                       </button>
                     </div>
                   </div>
@@ -2464,6 +2594,197 @@ const NetworkView: React.FC = () => {
                     costInfo={currentCost}
                     sessionTotal={costTracker.getSessionTotal()}
                   />
+                </div>
+              )}
+              
+              {/* AI Enhancements Panel Toggle - Regular View */}
+              {useBulbMode && !showAIEnhancementsPanel && (
+                <div className="border-b border-slate-200 dark:border-slate-700">
+                  <button
+                    onClick={() => setShowAIEnhancementsPanel(true)}
+                    className="w-full text-left px-3 py-2 text-xs text-orange-600 dark:text-orange-300 hover:text-orange-500 dark:hover:text-orange-200 bg-orange-50 dark:bg-orange-900/10 hover:bg-orange-100 dark:hover:bg-orange-900/20 transition-colors"
+                  >
+                    🔥 Show AI Enhancements
+                  </button>
+                </div>
+              )}
+              
+              {/* AI Enhancements Panel - Regular View - Only show when expanded */}
+              {useBulbMode && showAIEnhancementsPanel && (
+                <div className="border-b border-slate-200 dark:border-slate-700">
+                  <div className="bg-gradient-to-r from-orange-500/10 to-red-500/10 dark:from-orange-400/10 dark:to-red-400/10">
+                    <div className="flex items-center justify-between p-3 cursor-pointer" onClick={() => setShowAIEnhancementsPanel(!showAIEnhancementsPanel)}>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-slate-700 dark:text-slate-300">🔥 AI Enhancements Added</span>
+                      </div>
+                      <button className="text-slate-400 hover:text-slate-200 transition-colors">
+                        {showAIEnhancementsPanel ? (
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                          </svg>
+                        ) : (
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+                    {showAIEnhancementsPanel && (
+                      <div className="px-3 pb-3 space-y-2 text-xs text-slate-300">
+                        {aiEnhancements.map((enhancement) => (
+                          <div key={enhancement.id} className="flex items-center gap-2 group">
+                            <button
+                              onClick={() => toggleAIEnhancement(enhancement.id)}
+                              className={`flex-shrink-0 w-4 h-4 rounded border-2 flex items-center justify-center transition-all ${
+                                enhancement.enabled
+                                  ? 'bg-green-500 border-green-500 text-white'
+                                  : 'border-slate-400 hover:border-green-400'
+                              }`}
+                            >
+                              {enhancement.enabled && (
+                                <svg className="w-2 h-2" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                </svg>
+                              )}
+                            </button>
+                            <span className={`flex-1 transition-colors ${
+                              enhancement.enabled
+                                ? 'text-slate-300'
+                                : 'text-slate-500 line-through'
+                            }`}>
+                              {enhancement.name}
+                            </span>
+                            {enhancement.id.startsWith('custom-') && (
+                              <button
+                                onClick={() => removeEnhancement(enhancement.id)}
+                                className="opacity-0 group-hover:opacity-100 p-1 text-red-400 hover:text-red-300 transition-all"
+                                title="Remove custom enhancement"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                        
+                        <div className="flex items-center gap-2 mt-3">
+                          <input
+                            type="text"
+                            value={newEnhancementName}
+                            onChange={(e) => setNewEnhancementName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                addCustomEnhancement(newEnhancementName);
+                                setNewEnhancementName('');
+                              }
+                            }}
+                            placeholder="Add custom enhancement..."
+                            className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 placeholder-slate-400 focus:ring-1 focus:ring-green-500 focus:border-green-500"
+                          />
+                          <button
+                            onClick={() => {
+                              addCustomEnhancement(newEnhancementName);
+                              setNewEnhancementName('');
+                            }}
+                            className="px-2 py-1 text-xs bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
+                          >
+                            Add
+                          </button>
+                        </div>
+                        <div className="mt-3 pt-2 border-t border-slate-600 text-xs text-slate-400">
+                          <span className="font-medium">{aiEnhancements.filter(e => e.enabled).length} of {aiEnhancements.length} enhancements active</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              
+              {/* Editable Response Structure Panel - Regular View - Only show when expanded */}
+              {useBulbMode && showResponseStructurePanel && (
+                <div className="border-b border-slate-200 dark:border-slate-700">
+                  <div className="bg-slate-800/50">
+                    <div className="flex items-center justify-between p-3">
+                      <div className="flex items-center gap-2 cursor-pointer" onClick={() => setShowResponseStructurePanel(!showResponseStructurePanel)}>
+                        <span className="text-sm font-medium text-slate-300">Response Structure Requirements</span>
+                        <button className="text-slate-400 hover:text-slate-200 transition-colors">
+                          {showResponseStructurePanel ? (
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                            </svg>
+                          ) : (
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                          )}
+                        </button>
+                      </div>
+                      {showResponseStructurePanel && (
+                        <button
+                          onClick={() => setIsEditingStructure(!isEditingStructure)}
+                          className="text-xs px-2 py-1 bg-slate-700 hover:bg-slate-600 text-slate-300 rounded transition-colors"
+                        >
+                          {isEditingStructure ? 'Done' : 'Edit'}
+                        </button>
+                      )}
+                    </div>
+                    {showResponseStructurePanel && (
+                      <div className="px-3 pb-3">
+                        {isEditingStructure ? (
+                          <div className="space-y-2">
+                            {responseStructureItems.map((item, index) => (
+                              <div key={index} className="flex items-center gap-2">
+                                <input
+                                  type="text"
+                                  value={item}
+                                  onChange={(e) => updateStructureItem(index, e.target.value)}
+                                  className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                />
+                                <button
+                                  onClick={() => removeStructureItem(index)}
+                                  className="p-1 text-red-400 hover:text-red-300 transition-colors"
+                                  title="Remove item"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ))}
+                            
+                            <div className="flex items-center gap-2 mt-3">
+                              <input
+                                type="text"
+                                value={newStructureItem}
+                                onChange={(e) => setNewStructureItem(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    addStructureItem();
+                                  }
+                                }}
+                                placeholder="Add new requirement..."
+                                className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 placeholder-slate-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                              />
+                              <button
+                                onClick={addStructureItem}
+                                className="px-2 py-1 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors"
+                              >
+                                Add
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-1 text-xs text-slate-300">
+                            {responseStructureItems.map((item, index) => (
+                              <div key={index} className="flex items-start gap-2">
+                                <span className="text-slate-400 mt-0.5">•</span>
+                                <span>{item}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
               

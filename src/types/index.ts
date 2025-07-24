@@ -115,7 +115,7 @@ export interface NetworkMetrics {
   layerDistribution: { [key: string]: number }; // Key is the layer position as string
 }
 
-export type ViewMode = 'workspace' | 'tutorials' | 'analytics';
+export type ViewMode = 'workspace' | 'tutorials' | 'analytics' | 'admin';
 export type WorkspaceView = 'projects' | 'network' | 'testing' | 'storage' | 'debug';
 
 // AI Provider types

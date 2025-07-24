@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Zap, BarChart3, BookOpen, Menu, X, TrendingUp } from 'lucide-react';
+import { Zap, BarChart3, BookOpen, Menu, X, TrendingUp, Settings } from 'lucide-react';
 import { ViewMode } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { useProjectManager } from '../hooks/useProjectManager';
@@ -39,6 +39,13 @@ const Navigation: React.FC<NavigationProps> = ({ activeView, onViewChange }) => 
       icon: BookOpen,
       description: 'Learn and explore',
       gradient: 'from-green-500 to-teal-600'
+    },
+    {
+      id: 'admin',
+      name: 'Admin',
+      icon: Settings,
+      description: 'Node instructions & settings',
+      gradient: 'from-orange-500 to-red-600'
     }
   ];
 
