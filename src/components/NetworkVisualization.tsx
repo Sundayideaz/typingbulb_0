@@ -10,6 +10,9 @@ interface NetworkVisualizationProps {
   layers?: Layer[];
   nodeSize?: number;
   onNodeClick?: (node: Node) => void;
+  zoomLevel?: number;
+  showLabels?: boolean;
+  activationMode?: 'single' | 'multiple';
   className?: string;
 }
 
@@ -25,8 +28,16 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
   layers,
   nodeSize = 20, // Default node size if not provided
   onNodeClick,
+  zoomLevel = 1, // TODO: Implement zoom functionality
+  showLabels = true, // TODO: Implement label visibility
+  activationMode = 'single', // TODO: Implement activation mode
   className = ''
 }) => {
+  // Suppress unused variable warnings for props that may be used in future implementations
+  void zoomLevel;
+  void showLabels;
+  void activationMode;
+  
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 800, height: 600 });

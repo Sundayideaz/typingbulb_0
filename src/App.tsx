@@ -14,6 +14,7 @@ import ResetPasswordSuccess from './components/Auth/ResetPasswordSuccess';
 import EnhancedErrorBoundary from './components/EnhancedErrorBoundary';
 import KeywordTestPage from './pages/KeywordTestPage';
 import GICSImporterPage from './pages/GICSImporterPage';
+import NodeInstructionsAdmin from './components/Admin/NodeInstructionsAdmin';
 
 const MainApp: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
@@ -101,6 +102,7 @@ const App: React.FC = () => {
           <Route path="/auth/dashboard" element={<MainApp />} />
           <Route path="/keyword-test" element={<KeywordTestPage />} />
           <Route path="/gics-importer" element={<GICSImporterPage />} />
+          <Route path="/admin/node-instructions" element={<NodeInstructionsAdmin />} />
         </Routes>
       </EnhancedErrorBoundary>
     </Router>

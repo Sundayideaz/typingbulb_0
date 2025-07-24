@@ -165,6 +165,22 @@ class PromptEnhancementService {
    * Save a prompt enhancement to Supabase
    */
   public async saveEnhancement(enhancement: PromptEnhancementInput): Promise<string> {
+    console.log('🔍 PROMPT ENHANCEMENT SERVICE - saveEnhancement called');
+    console.log('📋 Enhancement data received:', {
+      id: enhancement.id,
+      name: enhancement.name,
+      contentLength: enhancement.content?.length || 0,
+      nodeIds: enhancement.nodeIds,
+      tags: enhancement.tags
+    });
+    
+    if (!supabase) {
+      console.log('❌ SAVE FAILED - Supabase client not initialized');
+      throw new Error('Supabase client not initialized');
+    }
+    
+    console.log('✅ Supabase client is available');
+    
     if (!this.currentProjectId || !this.currentUserId) {
       throw new Error('Cannot save prompt enhancement: Missing project ID or user ID');
     }
@@ -174,12 +190,86 @@ class PromptEnhancementService {
       const now = new Date();
 
       try {
+        // Extract original question from content (look for "Question:" pattern)
+        let originalQuestion = 'Generated from network activation';
+        let originalLength = originalQuestion.length;
+        
+        const questionMatch = enhancement.content.match(/^Question: (.+?)\n/m);
+        if (questionMatch) {
+          originalQuestion = questionMatch[1].trim();
+          originalLength = originalQuestion.length;
+        } else {
+          // Try to extract from other patterns
+          const lines = enhancement.content.split('\n');
+          const firstLine = lines[0]?.trim();
+          if (firstLine && firstLine.length > 0 && firstLine.length < 200) {
+            originalQuestion = firstLine;
+            originalLength = firstLine.length;
+          }
+        }
+        
+        console.log('📝 Original question extracted:', originalQuestion);
+        console.log('📊 Original length:', originalLength);
+        console.log('📊 Enhanced length:', enhancement.content.length);
+
+        console.log('💾 INSERTING INTO DATABASE with data:', {
+          id,
+          original_question: originalQuestion,
+          original_length: originalLength,
+          enhanced_length: enhancement.content.length,
+          user_id: this.currentUserId,
+          project_id: this.currentProjectId
+        });
+        
+        console.log('\n📋 ===== DETAILED PROMPT CONTENT ANALYSIS =====');
+        console.log('📝 Original Question:', originalQuestion);
+        console.log('📊 Original Length:', originalLength, 'characters');
+        console.log('📊 Enhanced Length:', enhancement.content.length, 'characters');
+        console.log('📈 Enhancement Ratio:', (enhancement.content.length / originalLength).toFixed(2) + 'x');
+        console.log('🏷️ Node IDs Tagged:', enhancement.nodeIds);
+        console.log('🏷️ Tags Applied:', enhancement.tags);
+        
+        // Show content structure breakdown
+        const contentLines = enhancement.content.split('\n');
+        console.log('\n📄 CONTENT STRUCTURE BREAKDOWN:');
+        console.log('📊 Total Lines:', contentLines.length);
+        
+        // Identify key sections in the enhanced prompt
+        const sections = {
+          question: contentLines.find(line => line.startsWith('Question:')),
+          contextualInfo: contentLines.find(line => line.includes('CONTEXTUAL INFORMATION')),
+          focusCompany: contentLines.find(line => line.startsWith('Focus Company:')),
+          sectorContext: contentLines.find(line => line.startsWith('Sector Context:')),
+          peerCompanies: contentLines.find(line => line.startsWith('Peer Companies:')),
+          nodeInstructions: contentLines.filter(line => line.includes('focus on the following')),
+          mandatoryInstructions: contentLines.filter(line => line.includes('MANDATORY'))
+        };
+        
+        console.log('\n🔍 CONTENT SECTIONS DETECTED:');
+        if (sections.question) console.log('✅ Question Section:', sections.question.substring(0, 100) + '...');
+        if (sections.contextualInfo) console.log('✅ Contextual Info Section Found');
+        if (sections.focusCompany) console.log('✅ Focus Company:', sections.focusCompany);
+        if (sections.sectorContext) console.log('✅ Sector Context:', sections.sectorContext.substring(0, 100) + '...');
+        if (sections.peerCompanies) console.log('✅ Peer Companies:', sections.peerCompanies);
+        if (sections.nodeInstructions.length > 0) console.log('✅ Node Instructions Found:', sections.nodeInstructions.length, 'sections');
+        if (sections.mandatoryInstructions.length > 0) console.log('✅ Mandatory Instructions Found:', sections.mandatoryInstructions.length, 'sections');
+        
+        console.log('\n📊 FIRST 500 CHARACTERS OF ENHANCED PROMPT:');
+        console.log(enhancement.content.substring(0, 500) + '...');
+        console.log('\n📊 LAST 300 CHARACTERS OF ENHANCED PROMPT:');
+        console.log('...' + enhancement.content.substring(enhancement.content.length - 300));
+        console.log('\n===== END CONTENT ANALYSIS =====\n');
+        
         const { error } = await supabase
           .from('prompt_enhancements')
           .upsert({
             id,
             name: enhancement.name,
             content: enhancement.content,
+            original_question: originalQuestion,
+            enhanced_prompt: enhancement.content,
+            original_length: originalLength,
+            enhanced_length: enhancement.content.length,
             category_id: enhancement.categoryId,
             node_ids: enhancement.nodeIds || [],
             user_id: this.currentUserId,
@@ -191,6 +281,11 @@ class PromptEnhancementService {
           });
 
         if (error) {
+          console.error('❌ DATABASE ERROR:', error);
+          console.error('❌ Error code:', error.code);
+          console.error('❌ Error message:', error.message);
+          console.error('❌ Error details:', error.details);
+          
           // Check if the error is because the table doesn't exist
           if (error.message?.includes('does not exist') || error.code === '42P01') {
             console.warn('⚠️ prompt_enhancements table does not exist yet. The enhancement will be stored locally but not in the database.');
@@ -198,6 +293,33 @@ class PromptEnhancementService {
             console.error('❌ Error saving prompt enhancement:', error);
             // Don't throw here, we'll still update the local cache
           }
+        } else {
+          console.log('✅ DATABASE INSERT SUCCESSFUL!');
+          console.log('✅ Prompt enhancement saved to database with ID:', id);
+          
+          console.log('\n📋 ===== DATABASE RECORD SUMMARY =====');
+          console.log('🆔 Enhancement ID:', id);
+          console.log('📝 Name:', enhancement.name);
+          console.log('📝 Original Question:', originalQuestion);
+          console.log('📊 Original Length:', originalLength, 'chars');
+          console.log('📊 Enhanced Length:', enhancement.content.length, 'chars');
+          console.log('📈 Enhancement Ratio:', (enhancement.content.length / originalLength).toFixed(2) + 'x');
+          console.log('👥 User ID:', this.currentUserId);
+          console.log('📁 Project ID:', this.currentProjectId);
+          console.log('🏷️ Category ID:', enhancement.categoryId || 'None');
+          console.log('🌐 Node IDs:', enhancement.nodeIds);
+          console.log('🏷️ Tags:', enhancement.tags);
+          console.log('✅ Is Active:', enhancement.isActive !== undefined ? enhancement.isActive : true);
+          console.log('🕰️ Created At:', now.toISOString());
+          console.log('\n💾 WHAT\'S STORED IN DATABASE:');
+          console.log('• Full enhanced prompt content (' + enhancement.content.length + ' characters)');
+          console.log('• Original question extracted from prompt');
+          console.log('• Length metrics for analytics');
+          console.log('• Node associations for tracking');
+          console.log('• User and project context');
+          console.log('• Categorization and tagging');
+          console.log('• Timestamps for audit trail');
+          console.log('===== END DATABASE SUMMARY =====\n');
         }
       } catch (dbError) {
         console.warn('⚠️ Could not save to database, table may not exist yet:', dbError);

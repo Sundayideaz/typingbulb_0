@@ -1,4 +1,5 @@
-import { NetworkState } from '../types';
+import { NetworkState, Node } from '../types';
+import { nodeInstructionsService } from '../services/nodeInstructionsService';
 
 // Known layer IDs for Hidden Layer 2 and deeper layers
 const HIDDEN_LAYER_2_ID = 'cdb93091-092f-4178-8a3b-9c1689925d34';
@@ -95,12 +96,10 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState): st
     
     if (sectorName) {
       prompt += `Sector Context: ${sectorName} sector\n`;
-      prompt += `\n🚨 MANDATORY: You are REQUIRED to include a dedicated section analyzing recent developments, trends, and key insights in the ${sectorName} sector. DO NOT skip this section under any circumstances.\n`;
     }
     
     if (peerCompanies) {
       prompt += `Peer Companies: ${peerCompanies}\n`;
-      prompt += `\n🚨 MANDATORY: You are REQUIRED to include a comprehensive comparative analysis section comparing performance, strategy, and market position with these peer companies: ${peerCompanies}. DO NOT skip this section under any circumstances.\n`;
     }
     
     prompt += '=== END CONTEXTUAL INFORMATION ===\n\n';
@@ -177,20 +176,9 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState): st
     });
   });
   
-  // Convert the Set to an Array and join with commas
-  const keywordsList = Array.from(allKeywords).join(', ');
-  
-  // Add the keywords to the prompt in a clean format
-  if (allKeywords.size > 0) {
-    prompt += `When answering this question, please focus on the following key concepts as applicable: ${keywordsList}\n\n`;
-  }
-  
-  // If no relevant layers were found, add a note but still include the original query
-  if (relevantLayers.length === 0) {
-    prompt += "When answering this question, please note that no relevant concepts from Hidden Layer 2 or deeper layers were activated.\n\n";
-  }
-  
-  // No additional guidance text - keeping the prompt clean and simple
+  // For regular view, we don't add instructional text - keeping it clean
+  // All instructional text is added only in the AI version
+  // Keywords are processed in the AI version only
   
   return prompt;
 }
@@ -218,4 +206,137 @@ export const getActivatedNodesSummary = (networkState: NetworkState): string => 
   const topNodes = activatedNodes.slice(0, 5);
   
   return `Activated ${activatedNodes.length} nodes, including: ${topNodes.map(n => n.name).join(', ')}${activatedNodes.length > 5 ? '...' : ''}`;
+}
+
+/**
+ * Generates a prompt for AI API calls with mandatory instructions included
+ * @param query The user's original query/question
+ * @param networkState The current network state containing activated nodes
+ * @returns A structured prompt with mandatory instructions for AI processing
+ */
+export const generateLLMPromptForAI = async (query: string, networkState: NetworkState): Promise<string> => {
+  // Start with the base prompt (clean version)
+  let prompt = generateLLMPrompt(query, networkState);
+  
+  if (!networkState || !query) {
+    return prompt;
+  }
+
+  // Get all activated nodes
+  const activatedNodes = networkState.nodes.filter(node => node.activated);
+  
+  // If no activated nodes, still add basic instructional text for AI processing
+  if (activatedNodes.length === 0) {
+    // Add basic instructional text even without activated nodes
+    prompt += `\n\nWhen answering this question, please focus on providing comprehensive, well-structured insights.\n\n`;
+    return prompt;
+  }
+
+  // Extract sector and peer information for mandatory instructions
+  let sectorName = '';
+  let peerCompanies = '';
+  
+  // Find activated nodes with category information
+  const activatedNodesWithCategory = activatedNodes.filter(node => node.activationCategoryName);
+  
+  // Extract sector information from Sectors node
+  const sectorsNode = activatedNodesWithCategory.find(node => node.name === 'Sectors');
+  if (sectorsNode?.activationCategoryName) {
+    sectorName = sectorsNode.activationCategoryName;
+  }
+  
+  // Extract peer companies from Peers node
+  const peersNode = activatedNodesWithCategory.find(node => node.name === 'Peers');
+  if (peersNode?.activationCategoryName) {
+    peerCompanies = peersNode.activationCategoryName;
+  }
+  
+  // Add instructional text that was removed from regular view
+  // First, we need to regenerate the keywords and layer information
+  const nodesByLayer: { [layerKey: string]: Node[] } = {};
+  activatedNodes.forEach(node => {
+    const layerKey = node.layer || 'unknown';
+    if (!nodesByLayer[layerKey]) {
+      nodesByLayer[layerKey] = [];
+    }
+    nodesByLayer[layerKey].push(node);
+  });
+  
+  // Get relevant layers (Hidden Layer 2 and deeper)
+  const HIDDEN_LAYER_2_ID = 'cdb93091-092f-4178-8a3b-9c1689925d34';
+  const OUTPUT_LAYER_ID = '0a2f3409-cfcf-4a1f-9310-814f1fe5feb6';
+  const LAYER_4_ID = '15c2644e-ea41-414e-809f-df55a4fc336a';
+  
+  const relevantLayers = Object.keys(nodesByLayer).filter(layerKey => {
+    if (layerKey === HIDDEN_LAYER_2_ID || layerKey === OUTPUT_LAYER_ID || layerKey === LAYER_4_ID) {
+      return true;
+    }
+    if (!isNaN(Number(layerKey))) {
+      return Number(layerKey) >= 2;
+    }
+    const layerName = layerKey.toLowerCase();
+    return layerName.includes('hidden layer 2') || layerName.includes('hidden_layer_2') || 
+           layerName.includes('layer2') || layerName.includes('layer_2') || 
+           layerName.includes('hidden2') || layerName.includes('hidden 2') ||
+           layerKey === 'Hidden Layer 2' || layerKey === '2';
+  });
+  
+  // Collect all keywords from relevant layers
+  const allKeywords = new Set<string>();
+  relevantLayers.forEach(layerKey => {
+    const layerNodes = nodesByLayer[layerKey] || [];
+    layerNodes.forEach(node => {
+      if (node.name && node.name.trim() !== '') {
+        allKeywords.add(node.name.toLowerCase());
+      }
+    });
+  });
+  
+  // Get node names for specific instructions
+  const activatedNodeNames = activatedNodes.map(node => node.name.toLowerCase());
+  
+  // Add node-specific instructions first (these take priority)
+  try {
+    const nodeSpecificInstructions = await nodeInstructionsService.getInstructionsForNodes(activatedNodeNames);
+    if (nodeSpecificInstructions.length > 0) {
+      nodeSpecificInstructions.forEach((instruction: string) => {
+        prompt += `\n\n${instruction}\n\n`;
+      });
+    } else {
+      // Fallback to generic keywords if no specific instructions found
+      if (allKeywords.size > 0) {
+        const keywordsList = Array.from(allKeywords).join(', ');
+        prompt += `\n\nWhen answering this question, please focus on the following key concepts as applicable: ${keywordsList}\n\n`;
+      }
+    }
+  } catch (error) {
+    console.error('Error fetching node instructions:', error);
+    // Fallback to generic keywords if database error
+    if (allKeywords.size > 0) {
+      const keywordsList = Array.from(allKeywords).join(', ');
+      prompt += `\n\nWhen answering this question, please focus on the following key concepts as applicable: ${keywordsList}\n\n`;
+    }
+  }
+  
+  // Add layer activation note for AI processing
+  if (relevantLayers.length === 0) {
+    prompt += "\n\nWhen answering this question, please note that no relevant concepts from Hidden Layer 2 or deeper layers were activated.\n\n";
+  }
+  
+  // Add mandatory instructions for AI processing
+  if (sectorName) {
+    prompt = prompt.replace(
+      `Sector Context: ${sectorName} sector`,
+      `Sector Context: ${sectorName} sector\n\n🚨 MANDATORY: You are REQUIRED to include a dedicated section analyzing recent developments, trends, and key insights in the ${sectorName} sector. DO NOT skip this section under any circumstances.`
+    );
+  }
+  
+  if (peerCompanies && peerCompanies.trim() !== '' && peerCompanies !== '[]') {
+    prompt = prompt.replace(
+      `Peer Companies: ${peerCompanies}`,
+      `Peer Companies: ${peerCompanies}\n\n🚨 MANDATORY: You are REQUIRED to include a comprehensive comparative analysis section comparing performance, strategy, and market position with these peer companies: ${peerCompanies}. DO NOT skip this section under any circumstances.`
+    );
+  }
+  
+  return prompt;
 }

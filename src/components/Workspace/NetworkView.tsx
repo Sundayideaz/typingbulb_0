@@ -6,6 +6,7 @@ import NetworkVisualization from '../../components/NetworkVisualization';
 import { debugKeywordPresence } from '../../utils/keywordUtils';
 import NetworkMetrics from './NetworkView/NetworkMetrics';
 import KeywordInput from './NetworkView/KeywordInput';
+import EnhancedPromptDisplay from './NetworkView/EnhancedPromptDisplay';
 import { Menu, X, Search, ChevronLeft, ChevronRight, Filter, Eye, EyeOff, Download, MessageSquare, Copy, Check, Send, BrainCircuit, Loader2, Zap, Play, RotateCcw } from 'lucide-react';
 import SettingsButton from '../Settings/SettingsButton';
 import MissingAPIKeyMessage from '../Settings/MissingAPIKeyMessage';
@@ -86,6 +87,11 @@ const NetworkView: React.FC = () => {
   
   // Track if we're waiting for an API key to retry LLM request
   const [pendingLLMRequest, setPendingLLMRequest] = useState(false);
+  
+  // Panel collapse/expand state
+  const [showAIEnhancementsPanel, setShowAIEnhancementsPanel] = useState(false);
+  const [showResponseStructurePanel, setShowResponseStructurePanel] = useState(false);
+  const [showEnhancedPromptPanel, setShowEnhancedPromptPanel] = useState(false);
   
   // Editable response structure state
   const [isEditingStructure, setIsEditingStructure] = useState(false);
@@ -981,6 +987,142 @@ const NetworkView: React.FC = () => {
   if (isFullscreen) {
     return (
       <div className="fixed inset-0 z-50 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex">
+        {/* Controls Panel - Same as regular view */}
+        {mode === 'interactive' && !isControlsPanelCollapsed && (
+          <div className="w-80 bg-slate-800/95 backdrop-blur-sm border-r border-slate-700 flex-shrink-0 overflow-hidden">
+            <div className="h-full flex flex-col">
+              {/* Header */}
+              <div className="p-4 border-b border-slate-700 flex items-center justify-between">
+                <h3 className="font-semibold text-slate-200">Network Controls</h3>
+                <div className="flex items-center space-x-2">
+                  <button
+                    onClick={toggleFullscreen}
+                    className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-700 rounded-md transition-colors"
+                    title="Exit Fullscreen"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={toggleControlsPanel}
+                    className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-700 rounded-md transition-colors"
+                    title="Collapse panel"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Controls Content */}
+              <div className="flex-1 overflow-y-auto p-4 space-y-6">
+                {currentProject && networkState?.nodes && networkState.nodes.length > 0 ? (
+                  <>
+                    {/* Keyword Input */}
+                    <div>
+                      <MemoizedKeywordInput 
+                        keyword={keyword}
+                        isProcessing={isProcessing}
+                        isTyping={isTyping}
+                        onKeywordChange={handleKeywordChange}
+                        onKeywordActivation={handleKeywordActivation}
+                      />
+                    </div>
+
+                    {/* Current Activation Status */}
+                    {keyword && activeNodes.length > 0 && (
+                      <div className="p-3 bg-green-900/20 border border-green-800/30 rounded-lg">
+                        <div className="flex items-center space-x-2 mb-1">
+                          <Zap className="w-4 h-4 text-green-400" />
+                          <span className="text-sm font-medium text-green-300 break-words">
+                            Active: "{keyword}"
+                          </span>
+                        </div>
+                        <div className="text-xs text-green-400">
+                          {activeNodes.length} nodes responding • {networkState.connections.filter(c => c.activated).length} connections active
+                        </div>
+                      </div>
+                    )}
+
+                    {/* No matches indicator */}
+                    {keyword && activeNodes.length === 0 && !isProcessing && !isTyping && (
+                      <div className="p-3 bg-yellow-900/20 border border-yellow-800/30 rounded-lg">
+                        <div className="flex items-center space-x-2 mb-1">
+                          <Search className="w-4 h-4 text-yellow-400" />
+                          <span className="text-sm font-medium text-yellow-300 break-words">
+                            No matches for "{keyword}"
+                          </span>
+                        </div>
+                        <div className="text-xs text-yellow-400">
+                          Try different keywords or check node configurations
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Quick Keywords */}
+                    {quickKeywords.length > 0 && (
+                      <div>
+                        <h4 className="text-sm font-medium text-slate-300 mb-2">Quick Keywords</h4>
+                        <div className="grid grid-cols-1 gap-2">
+                          {quickKeywords.map(quickKeyword => (
+                            <button
+                              key={quickKeyword}
+                              onClick={() => handleQuickKeyword(quickKeyword)}
+                              className={`px-3 py-2 text-sm rounded-lg transition-colors text-left ${
+                                keyword === quickKeyword
+                                  ? 'bg-blue-500 text-white'
+                                  : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+                              }`}
+                            >
+                              {quickKeyword}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Reset */}
+                    <button
+                      onClick={() => {
+                        resetNetwork();
+                        setKeyword('');
+                        setSelectedScenario('');
+                        setIsProcessing(false);
+                        setIsTyping(false);
+                        setGeneratedPrompt('');
+                        setShowAIPanel(false);
+                        setAIResponse('');
+                        setLayersVersion(prev => prev + 1);
+                      }}
+                      className="w-full flex items-center justify-center space-x-2 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      <span>Reset Network</span>
+                    </button>
+                  </>
+                ) : (
+                  <div className="text-center py-8">
+                    <h3 className="text-lg font-medium text-slate-200 mb-2">Empty Project</h3>
+                    <p className="text-slate-400 mb-4">This project doesn't have any nodes yet.</p>
+                    <p className="text-sm text-slate-500">Go to Management to add nodes, connections, and scenarios.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Expand Button for Collapsed Panel */}
+        {mode === 'interactive' && isControlsPanelCollapsed && (
+          <div className="fixed left-4 top-1/2 transform -translate-y-1/2 z-30">
+            <button
+              onClick={toggleControlsPanel}
+              className="p-2 bg-slate-800/90 backdrop-blur-sm border border-slate-700 rounded-r-lg shadow-lg hover:bg-slate-700 transition-all duration-200 group"
+              title="Expand controls panel"
+            >
+              <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-100 transition-colors" />
+            </button>
+          </div>
+        )}
+
         {/* Main Fullscreen Content */}
         <div className="flex-1 relative">
           {/* Fullscreen Header */}
@@ -1114,6 +1256,21 @@ const NetworkView: React.FC = () => {
                   <span>{showEnhancedPrompt ? 'Hide' : 'Show'} Enhancements</span>
                 </button>
                 
+                {/* Magic Button */}
+                {useBulbMode && (
+                  <button
+                    onClick={() => setShowEnhancedPrompt(!showEnhancedPrompt)}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
+                      showEnhancedPrompt
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-slate-600 hover:bg-slate-700 text-white'
+                    }`}
+                  >
+                    {showEnhancedPrompt ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    <span>{showEnhancedPrompt ? 'Hide Magic' : 'Magic'}</span>
+                  </button>
+                )}
+                
                 {/* Copy Prompt Button */}
                 <button
                   onClick={handleCopyPrompt}
@@ -1164,58 +1321,163 @@ const NetworkView: React.FC = () => {
                 </button>
               </div>
               
-              {/* Enhanced Prompt Details */}
-              {showEnhancedPrompt && (
-                <div className="mt-4 p-3 bg-slate-900/50 rounded-lg border border-slate-600">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-sm font-medium text-slate-300">Enhancement Status:</span>
-                    <span className={`px-2 py-1 rounded text-xs font-medium ${
-                      useBulbMode
-                        ? 'bg-orange-500/20 text-orange-300 border border-orange-500/30'
-                        : 'bg-slate-500/20 text-slate-300 border border-slate-500/30'
-                    }`}>
-                      {useBulbMode ? 'Bulb Mode' : 'NoBulb Mode'}
-                    </span>
+              {/* AI Enhancements Added Panel - Fullscreen */}
+              {useBulbMode && (
+                <div className="mt-4 bg-gradient-to-r from-orange-900/20 to-purple-900/20 rounded-lg border border-orange-500/30">
+                  <div className="flex items-center justify-between p-3 cursor-pointer" onClick={() => setShowAIEnhancementsPanel(!showAIEnhancementsPanel)}>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-orange-300">🔥 AI Enhancements Added</span>
+                    </div>
+                    <button className="text-orange-300 hover:text-orange-200 transition-colors">
+                      {showAIEnhancementsPanel ? (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                      )}
+                    </button>
                   </div>
-                  {useBulbMode ? (
-                    <div className="text-xs text-yellow-300 space-y-2">
-                      <div className="bg-slate-800 rounded p-2 border border-purple-500/30">
-                        <div className="font-medium mb-1">📋 Response Structure:</div>
-                        <div className="ml-2 space-y-1">
-                          <div>• Top 5 takeaways first - prioritize future outlook insights</div>
-                          <div>• Logical section headers</div>
-                          <div>• Clear, organized formatting</div>
-                          <div>• Historical context for metrics</div>
-                          <div>• ALWAYS compare financial metrics vs previous quarter (-1Q)</div>
-                          <div>• ALWAYS compare financial metrics for same quarter from previous year (-1Y)</div>
-                          <div>• ALWAYS compare operational metrics vs previous quarter (-1Q)</div>
-                          <div>• ALWAYS compare operational metrics for same quarter from previous year (-1Y)</div>
-                          <div>• Section showing most recent news</div>
-                          <div>• Section showing most recent analyst comments</div>
-                          <div>• Citations STRICTLY AND ALWAYS at the end under "Sources" section - never inline</div>
-                        </div>
+                  {showAIEnhancementsPanel && (
+                    <div className="px-3 pb-3 space-y-2 text-xs text-slate-300">
+                      <div className="flex items-center gap-2">
+                        <span className="text-green-400">✓</span>
+                        <span>Professional CEO-level formatting structure</span>
                       </div>
-                      <div className="bg-slate-800 rounded p-2 border border-yellow-500/30">
-                        <div className="font-medium mb-1">🌐 Web Search:</div>
-                        <div className="ml-2">Real-time information with citations (when relevant)</div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-green-400">✓</span>
+                        <span>Mandatory financial metrics comparisons (-1Q, -1Y)</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-green-400">✓</span>
+                        <span>Database-driven node-specific instructions</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-green-400">✓</span>
+                        <span>🌐 Web Search: Real-time information with citations (when relevant)</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {/* Editable Response Structure Panel - Fullscreen */}
+              {useBulbMode && (
+                <div className="mt-4 bg-slate-800/50 rounded-lg border border-slate-600">
+                  <div className="flex items-center justify-between p-3">
+                    <div className="flex items-center gap-2 cursor-pointer" onClick={() => setShowResponseStructurePanel(!showResponseStructurePanel)}>
+                      <span className="text-sm font-medium text-slate-300">Response Structure Requirements</span>
+                      <button className="text-slate-400 hover:text-slate-200 transition-colors">
+                        {showResponseStructurePanel ? (
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                          </svg>
+                        ) : (
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+                    {showResponseStructurePanel && (
+                      <button
+                        onClick={() => setIsEditingStructure(!isEditingStructure)}
+                        className="text-xs px-2 py-1 bg-slate-700 hover:bg-slate-600 text-slate-300 rounded transition-colors"
+                      >
+                        {isEditingStructure ? 'Done' : 'Edit'}
+                      </button>
+                    )}
+                  </div>
+                  {showResponseStructurePanel && (
+                    <div className="px-3 pb-3">
+                  
+                  {isEditingStructure ? (
+                    <div className="space-y-2">
+                      {responseStructureItems.map((item, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={item}
+                            onChange={(e) => updateStructureItem(index, e.target.value)}
+                            className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                          />
+                          <button
+                            onClick={() => removeStructureItem(index)}
+                            className="p-1 text-red-400 hover:text-red-300 transition-colors"
+                            title="Remove item"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                      
+                      <div className="flex items-center gap-2 mt-3">
+                        <input
+                          type="text"
+                          value={newStructureItem}
+                          onChange={(e) => setNewStructureItem(e.target.value)}
+                          onKeyPress={(e) => e.key === 'Enter' && addStructureItem()}
+                          placeholder="Add new requirement..."
+                          className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 placeholder-slate-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                        <button
+                          onClick={addStructureItem}
+                          className="px-2 py-1 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors"
+                        >
+                          Add
+                        </button>
                       </div>
                     </div>
                   ) : (
-                    <div className="text-xs text-slate-300 space-y-2">
-                      <div className="bg-slate-800 rounded p-2 border border-slate-500/30">
-                        <div className="font-medium mb-1">📄 Raw Mode Active:</div>
-                        <div className="ml-2 space-y-1">
-                          <div>• No TypingBulb enhancements applied</div>
-                          <div>• Original query sent as-is to AI</div>
-                          <div>• No structured formatting instructions</div>
-                          <div>• No node-linked refinements</div>
-                          <div>• Pure, unmodified prompt</div>
+                    <div className="space-y-1">
+                      {responseStructureItems.map((item, index) => (
+                        <div key={index} className="flex items-start">
+                          <span className="text-blue-400 mr-2 text-xs mt-0.5">•</span>
+                          <span className="text-xs text-slate-300 leading-relaxed">{item}</span>
                         </div>
-                      </div>
-                      <div className="bg-slate-800 rounded p-2 border border-slate-500/30">
-                        <div className="font-medium mb-1">💡 Tip:</div>
-                        <div className="ml-2">Switch to Bulb mode to enable all TypingBulb enhancements and get structured, comprehensive responses.</div>
-                      </div>
+                      ))}
+                    </div>
+                  )}
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {/* Enhanced Prompt Details - Magic Panel */}
+              {useBulbMode && (
+                <div className="mt-4 bg-slate-900/50 rounded-lg border border-slate-600">
+                  <div className="flex items-center justify-between p-3 cursor-pointer" onClick={() => setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-slate-300">✨ Magic Panel - Enhanced Prompt</span>
+                      <span className={`px-2 py-1 rounded text-xs font-medium ${
+                        useBulbMode
+                          ? 'bg-orange-500/20 text-orange-300 border border-orange-500/30'
+                          : 'bg-slate-500/20 text-slate-300 border border-slate-500/30'
+                      }`}>
+                        {useBulbMode ? 'Bulb Mode' : 'NoBulb Mode'}
+                      </span>
+                    </div>
+                    <button className="text-slate-400 hover:text-slate-200 transition-colors">
+                      {showEnhancedPromptPanel ? (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                  {showEnhancedPromptPanel && (
+                    <div className="px-3 pb-3">
+                      <EnhancedPromptDisplay 
+                        keyword={keyword}
+                        networkState={networkState}
+                        generatedPrompt={generatedPrompt}
+                      />
                     </div>
                   )}
                 </div>
@@ -1223,7 +1485,6 @@ const NetworkView: React.FC = () => {
             </div>
           </div>
         )}
-        
         </div>
         
         {/* Mobile Backdrop Overlay for Fullscreen */}
@@ -1949,16 +2210,7 @@ const NetworkView: React.FC = () => {
                       <span className="font-medium text-slate-700 dark:text-slate-300">Generated Prompt</span>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <button 
-                        onClick={() => setShowEnhancedPrompt(!showEnhancedPrompt)}
-                        className="flex items-center space-x-1 px-2 py-1 text-xs rounded-md bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 hover:bg-purple-200 dark:hover:bg-purple-800/50 transition-colors"
-                        title="Show AI enhancements added to prompt"
-                      >
-                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>{showEnhancedPrompt ? 'Hide' : 'Show'} Enhancements</span>
-                      </button>
+
                       <button 
                         onClick={handleCopyPrompt}
                         className="flex items-center space-x-1 px-2 py-1 text-xs rounded-md bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
@@ -2027,128 +2279,55 @@ const NetworkView: React.FC = () => {
                     <pre className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{generatedPrompt}</pre>
                   </div>
                   
-                  {/* Enhanced Prompt Details */}
-                  {showEnhancedPrompt && (
+                  {/* Enhanced Prompt Details - Magic Panel */}
+                  {useBulbMode && (
                     <div className={`border-t border-slate-200 dark:border-slate-700 ${
                       useBulbMode 
                         ? 'bg-yellow-50 dark:bg-yellow-900/20' 
                         : 'bg-slate-50 dark:bg-slate-900/20'
                     }`}>
                       <div className="p-3">
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="flex items-center">
-                            {useBulbMode ? (
-                              <svg className="w-4 h-4 text-yellow-600 dark:text-yellow-400 mr-2" fill="currentColor" viewBox="0 0 24 24">
-                                <path d="M9 21c0 .5.4 1 1 1h4c.6 0 1-.5 1-1v-1H9v1zm3-19C8.1 2 5 5.1 5 9c0 2.4 1.2 4.5 3 5.7V17c0 .5.4 1 1 1h6c.6 0 1-.5 1-1v-2.3c1.8-1.3 3-3.4 3-5.7 0-3.9-3.1-7-7-7z"/>
-                              </svg>
-                            ) : (
-                              <svg className="w-4 h-4 text-slate-600 dark:text-slate-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                              </svg>
-                            )}
+                        <div className="flex items-center justify-between mb-2 cursor-pointer" onClick={() => setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}>
+                          <div className="flex items-center gap-2">
                             <span className={`text-sm font-medium ${
                               useBulbMode 
                                 ? 'text-yellow-800 dark:text-yellow-200' 
                                 : 'text-slate-800 dark:text-slate-200'
                             }`}>
-                              {useBulbMode ? 'TypingBulb Enhancements Active 🔥' : 'Raw Mode - No Enhancements 📄'}
+                              ✨ Magic Panel - Enhanced Prompt
+                            </span>
+                            <span className={`text-xs px-2 py-1 rounded ${
+                              useBulbMode 
+                                ? 'bg-yellow-200 dark:bg-yellow-800 text-yellow-800 dark:text-yellow-200' 
+                                : 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+                            }`}>
+                              {useBulbMode ? 'Bulb Mode' : 'NoBulb Mode'}
                             </span>
                           </div>
-                          <span className={`text-xs px-2 py-1 rounded ${
+                          <button className={`${
                             useBulbMode 
-                              ? 'bg-yellow-200 dark:bg-yellow-800 text-yellow-800 dark:text-yellow-200' 
-                              : 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
-                          }`}>
-                            {useBulbMode ? 'Bulb Mode' : 'NoBulb Mode'}
-                          </span>
+                              ? 'text-yellow-700 dark:text-yellow-300 hover:text-yellow-600 dark:hover:text-yellow-200' 
+                              : 'text-slate-700 dark:text-slate-300 hover:text-slate-600 dark:hover:text-slate-200'
+                          } transition-colors`}>
+                            {showEnhancedPromptPanel ? (
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                              </svg>
+                            ) : (
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                              </svg>
+                            )}
+                          </button>
                         </div>
-                        {useBulbMode ? (
-                          <div className="text-xs text-yellow-700 dark:text-yellow-300 space-y-2">
-                            <div className="bg-white dark:bg-slate-800 rounded p-2 border border-purple-200 dark:border-purple-700">
-                              <div className="font-medium mb-1">🎯 CEO-Level Professional Formatting:</div>
-                              <div className="ml-2 space-y-1">
-                                <div className="font-semibold text-purple-700 dark:text-purple-300">• Follow professional formatting as if you are assisting a CEO</div>
-                              </div>
-                            </div>
-                            <div className="bg-white dark:bg-slate-800 rounded p-2 border border-purple-200 dark:border-purple-700">
-                              <div className="flex items-center justify-between mb-1">
-                                <div className="font-medium">📋 Response Structure:</div>
-                                <button
-                                  onClick={() => setIsEditingStructure(!isEditingStructure)}
-                                  className="text-xs px-2 py-1 rounded bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 hover:bg-purple-200 dark:hover:bg-purple-800/50 transition-colors"
-                                  title={isEditingStructure ? 'Stop editing' : 'Edit structure'}
-                                >
-                                  {isEditingStructure ? '✓ Done' : '✏️ Edit'}
-                                </button>
-                              </div>
-                              <div className="ml-2 space-y-1">
-                                {responseStructureItems.map((item, index) => (
-                                  <div key={index} className="flex items-start space-x-2 group">
-                                    {isEditingStructure ? (
-                                      <>
-                                        <input
-                                          type="text"
-                                          value={item}
-                                          onChange={(e) => updateStructureItem(index, e.target.value)}
-                                          className="flex-1 text-xs bg-transparent border border-slate-300 dark:border-slate-600 rounded px-2 py-1 focus:ring-1 focus:ring-purple-500 focus:border-purple-500"
-                                        />
-                                        <button
-                                          onClick={() => removeStructureItem(index)}
-                                          className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 opacity-0 group-hover:opacity-100 transition-opacity"
-                                          title="Remove item"
-                                        >
-                                          ×
-                                        </button>
-                                      </>
-                                    ) : (
-                                      <div className="text-xs">• {item}</div>
-                                    )}
-                                  </div>
-                                ))}
-                                {isEditingStructure && (
-                                  <div className="flex items-center space-x-2 mt-2 pt-2 border-t border-slate-200 dark:border-slate-600">
-                                    <input
-                                      type="text"
-                                      value={newStructureItem}
-                                      onChange={(e) => setNewStructureItem(e.target.value)}
-                                      onKeyPress={(e) => e.key === 'Enter' && addStructureItem()}
-                                      placeholder="Add new requirement..."
-                                      className="flex-1 text-xs bg-slate-50 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded px-2 py-1 focus:ring-1 focus:ring-purple-500 focus:border-purple-500"
-                                    />
-                                    <button
-                                      onClick={addStructureItem}
-                                      className="text-xs px-2 py-1 rounded bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 hover:bg-green-200 dark:hover:bg-green-800/50 transition-colors"
-                                      title="Add item"
-                                    >
-                                      + Add
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                            <div className="bg-white dark:bg-slate-800 rounded p-2 border border-yellow-200 dark:border-yellow-700">
-                              <div className="font-medium mb-1">🌐 Web Search:</div>
-                              <div className="ml-2">Real-time information with citations (when relevant)</div>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="text-xs text-slate-700 dark:text-slate-300 space-y-2">
-                            <div className="bg-white dark:bg-slate-800 rounded p-2 border border-slate-200 dark:border-slate-700">
-                              <div className="font-medium mb-1">📄 Raw Mode Active:</div>
-                              <div className="ml-2 space-y-1">
-                                <div>• No TypingBulb enhancements applied</div>
-                                <div>• Original query sent as-is to AI</div>
-                                <div>• No structured formatting instructions</div>
-                                <div>• No node-linked refinements</div>
-                                <div>• Pure, unmodified prompt</div>
-                              </div>
-                            </div>
-                            <div className="bg-white dark:bg-slate-800 rounded p-2 border border-slate-200 dark:border-slate-700">
-                              <div className="font-medium mb-1">💡 Tip:</div>
-                              <div className="ml-2">Switch to Bulb mode to enable all TypingBulb enhancements and get structured, comprehensive responses.</div>
-                            </div>
-                          </div>
+                        {showEnhancedPromptPanel && (
+                          <EnhancedPromptDisplay 
+                            keyword={keyword}
+                            networkState={networkState}
+                            generatedPrompt={generatedPrompt}
+                          />
                         )}
+
                       </div>
                     </div>
                   )}

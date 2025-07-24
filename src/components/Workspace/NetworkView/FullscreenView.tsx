@@ -217,7 +217,7 @@ const FullscreenView: React.FC<FullscreenViewProps> = ({
                             className="flex items-center space-x-1 px-2 py-1 text-xs text-slate-300 hover:text-white transition-colors"
                           >
                             {showEnhancedPrompt ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                            <span>{showEnhancedPrompt ? 'Hide' : 'Show'} Enhancements</span>
+                            <span>{showEnhancedPrompt ? 'Hide' : ''} Magic</span>
                           </button>
                           
                           <button

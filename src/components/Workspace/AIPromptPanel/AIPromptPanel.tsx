@@ -27,8 +27,8 @@ export const AIPromptPanel: React.FC<AIPromptPanelProps> = ({
     showApiKeyInput,
     setShowApiKeyInput,
     sendPrompt,
-    currentCost,
-    enhancePrompt
+    enhancePromptForMagicPanel,
+    currentCost
   } = useAIPromptHandler({
     useBulbMode,
     networkState
@@ -106,7 +106,7 @@ export const AIPromptPanel: React.FC<AIPromptPanelProps> = ({
             }`}
           >
             {showEnhancedPrompt ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            {showEnhancedPrompt ? 'Hide Enhancements' : 'Show Enhancements'}
+            {showEnhancedPrompt ? 'Hide Magic' : 'Magic'}
           </button>
         )}
       </div>
@@ -116,7 +116,7 @@ export const AIPromptPanel: React.FC<AIPromptPanelProps> = ({
         <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg p-3">
           <h4 className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Enhanced Prompt Preview:</h4>
           <pre className="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-wrap overflow-x-auto max-h-60 overflow-y-auto">
-            {prompt ? enhancePrompt(prompt) : 'Enter a prompt to see the enhanced version...'}
+            {prompt ? enhancePromptForMagicPanel(prompt) : 'Enter a prompt to see the enhanced version...'}
           </pre>
         </div>
       )}

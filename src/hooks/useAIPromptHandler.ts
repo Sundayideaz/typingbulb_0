@@ -4,6 +4,7 @@ import { promptEnhancementService } from '../services/promptEnhancementService';
 import { calculateLLMCost } from '../utils/llmCostCalculator';
 import { AIProvider, NetworkState, Node } from '../types';
 import { PromptEnhancementInput } from '../services/promptEnhancementService';
+import { generateLLMPromptForAI } from '../utils/promptGenerator';
 
 interface AIPromptHandlerProps {
   useBulbMode: boolean;
@@ -121,55 +122,114 @@ export function useAIPromptHandler({ useBulbMode, networkState }: AIPromptHandle
       
       if (sectorName) {
         enhanced += `\nSector Context: ${sectorName} sector`;
-        enhanced += `\n\nPlease include recent developments and trends in the ${sectorName} sector in your analysis.`;
       }
       
       if (peerCompanies) {
         enhanced += `\nPeer Companies: ${peerCompanies}`;
-        enhanced += `\n\nPlease include comparative analysis with peer companies: ${peerCompanies}.`;
       }
       
       enhanced += '\n=== END CONTEXTUAL INFORMATION ===\n';
     }
     
-    // Check if the prompt might need current information
-    const needsCurrentInfo = /\b(current|recent|latest|today|2024|2025|earnings|stock|price|news)\b/i.test(prompt);
-    
-    // Add formatting instructions for better response structure
-    enhanced += '\n\n=== MANDATORY RESPONSE FORMAT - FOLLOW EXACTLY ===\n\nYou MUST structure your response in this EXACT format:\n\n## TOP 5 TAKEAWAYS\n[Numbered list 1-5, prioritizing future outlook insights]\n\n## FINANCIAL METRICS ANALYSIS\n[MANDATORY: Compare vs previous quarter (-1Q)]\n[MANDATORY: Compare vs same quarter previous year (-1Y)]\n\n## OPERATIONAL METRICS ANALYSIS\n[MANDATORY: Compare vs previous quarter (-1Q)]\n[MANDATORY: Compare vs same quarter previous year (-1Y)]\n\n## RECENT NEWS\n[Latest relevant news section]\n\n## ANALYST COMMENTS\n[Recent analyst commentary section]';
-    
-    // Add sector-specific section if sector information is available
-    if (sectorName) {
-      enhanced += `\n\n## ${sectorName.toUpperCase()} SECTOR DEVELOPMENTS\n[Recent developments and trends in the ${sectorName} sector]`;
-    }
-    
-    // Add peer comparison section if peer information is available
-    if (peerCompanies) {
-      enhanced += `\n\n## PEER COMPARISON\n[Comparative analysis with: ${peerCompanies}]`;
-    }
-    
-    enhanced += '\n\n## Sources\n[ALL citations here - NEVER inline citations]\n\n=== END MANDATORY FORMAT ===\n\n⚠️ CRITICAL VALIDATION CHECKLIST - VERIFY BEFORE RESPONDING:\n✓ Exactly 5 numbered takeaways in TOP 5 TAKEAWAYS section\n✓ Financial metrics section includes both -1Q AND -1Y comparisons\n✓ Operational metrics section includes both -1Q AND -1Y comparisons';
-    
-    if (sectorName) {
-      enhanced += `\n✓ ${sectorName.toUpperCase()} SECTOR DEVELOPMENTS section included`;
-    }
-    
-    if (peerCompanies) {
-      enhanced += '\n✓ PEER COMPARISON section included';
-    }
-    
-    enhanced += '\n✓ ALL citations are in Sources section ONLY (zero inline citations)\n✓ All section headers use ## markdown formatting\n\n🚨 FAILURE TO FOLLOW THIS FORMAT EXACTLY WILL RESULT IN AN UNUSABLE RESPONSE.\n\nREMINDER: You must follow the exact format above. Do not deviate from the structure. Include ALL mandatory sections.';
-    
-    if (needsCurrentInfo) {
-      enhanced += '\n\nNote: If this question requires current/real-time information, please indicate what specific current data would be needed and suggest reliable sources where the user can find the most up-to-date information.';
-    }
+    // For the regular prompt view, we only show contextual information
+    // All mandatory formatting instructions are hidden and only shown in Magic panel
     
     return enhanced;
   }, [useBulbMode, networkState]);
 
+  // Function to enhance the prompt for AI API calls (includes citations requirement)
+  const enhancePromptForAI = useCallback((prompt: string): string => {
+    // First get the base enhanced prompt (contextual information only)
+    let aiEnhanced = enhancePrompt(prompt);
+    
+    if (!useBulbMode) return aiEnhanced;
+    
+    // Add instructional context that was removed from user view
+    if (networkState?.nodes) {
+      const activatedNodesWithCategory = networkState.nodes.filter(node => node.activated && node.activationCategoryName);
+      
+      const sectorsNode = activatedNodesWithCategory.find(node => node.name === 'Sectors');
+      if (sectorsNode?.activationCategoryName) {
+        const sectorName = sectorsNode.activationCategoryName;
+        aiEnhanced = aiEnhanced.replace(
+          `Sector Context: ${sectorName} sector`,
+          `Sector Context: ${sectorName} sector\n\nPlease include recent developments and trends in the ${sectorName} sector in your analysis.`
+        );
+      }
+      
+      const peersNode = activatedNodesWithCategory.find(node => node.name === 'Peers');
+      if (peersNode?.activationCategoryName) {
+        const peerCompanies = peersNode.activationCategoryName;
+        aiEnhanced = aiEnhanced.replace(
+          `Peer Companies: ${peerCompanies}`,
+          `Peer Companies: ${peerCompanies}\n\nPlease include comparative analysis with peer companies: ${peerCompanies}.`
+        );
+      }
+    }
+    
+    // Extract sector and peer information for AI-specific sections
+    let sectorName = '';
+    let peerCompanies = '';
+    
+    if (networkState?.nodes) {
+      const activatedNodesWithCategory = networkState.nodes.filter(node => node.activated && node.activationCategoryName);
+      
+      const sectorsNode = activatedNodesWithCategory.find(node => node.name === 'Sectors');
+      if (sectorsNode?.activationCategoryName) {
+        sectorName = sectorsNode.activationCategoryName;
+      }
+      
+      const peersNode = activatedNodesWithCategory.find(node => node.name === 'Peers');
+      if (peersNode?.activationCategoryName) {
+        peerCompanies = peersNode.activationCategoryName;
+      }
+    }
+    
+    // Check if the prompt might need current information
+    const needsCurrentInfo = /\b(current|recent|latest|today|2024|2025|earnings|stock|price|news)\b/i.test(prompt);
+    
+    // Add all the mandatory formatting instructions for AI calls
+    aiEnhanced += '\n\n=== MANDATORY RESPONSE FORMAT - FOLLOW EXACTLY ===\n\n🚨 MANDATORY: Citations STRICTLY AND ALWAYS at the end under "Sources" section - never inline\n\nYou MUST structure your response in this EXACT format:\n\n## TOP 5 TAKEAWAYS\n[Numbered list 1-5, prioritizing future outlook insights]\n\n## FINANCIAL METRICS ANALYSIS\n[MANDATORY: Compare vs previous quarter (-1Q)]\n[MANDATORY: Compare vs same quarter previous year (-1Y)]\n\n## OPERATIONAL METRICS ANALYSIS\n[MANDATORY: Compare vs previous quarter (-1Q)]\n[MANDATORY: Compare vs same quarter previous year (-1Y)]\n\n## RECENT NEWS\n[Latest relevant news section]\n\n## ANALYST COMMENTS\n[Recent analyst commentary section]';
+    
+    // Add sector-specific section if sector information is available
+    if (sectorName) {
+      aiEnhanced += `\n\n## ${sectorName.toUpperCase()} SECTOR DEVELOPMENTS\n[Recent developments and trends in the ${sectorName} sector]`;
+    }
+    
+    // Add peer comparison section if peer information is available
+    if (peerCompanies) {
+      aiEnhanced += `\n\n## PEER COMPARISON\n[Comparative analysis with: ${peerCompanies}]`;
+    }
+    
+    aiEnhanced += '\n\n## Sources\n[ALL citations here - NEVER inline citations]\n\n=== END MANDATORY FORMAT ===\n\n⚠️ CRITICAL VALIDATION CHECKLIST - VERIFY BEFORE RESPONDING:\n✓ Exactly 5 numbered takeaways in TOP 5 TAKEAWAYS section\n✓ Financial metrics section includes both -1Q AND -1Y comparisons\n✓ Operational metrics section includes both -1Q AND -1Y comparisons';
+    
+    if (sectorName) {
+      aiEnhanced += `\n✓ ${sectorName.toUpperCase()} SECTOR DEVELOPMENTS section included`;
+    }
+    
+    if (peerCompanies) {
+      aiEnhanced += '\n✓ PEER COMPARISON section included';
+    }
+    
+    aiEnhanced += '\n✓ ALL citations are in Sources section ONLY (zero inline citations)\n✓ All section headers use ## markdown formatting\n\n🚨 FAILURE TO FOLLOW THIS FORMAT EXACTLY WILL RESULT IN AN UNUSABLE RESPONSE.\n\nREMINDER: You must follow the exact format above. Do not deviate from the structure. Include ALL mandatory sections.';
+    
+    if (needsCurrentInfo) {
+      aiEnhanced += '\n\nNote: If this question requires current/real-time information, please indicate what specific current data would be needed and suggest reliable sources where the user can find the most up-to-date information.';
+    }
+    
+    return aiEnhanced;
+  }, [enhancePrompt, useBulbMode, networkState]);
+
   // Function to save the enhanced prompt to Supabase
   const savePromptEnhancement = useCallback(async (content: string): Promise<string | undefined> => {
-    if (!useBulbMode || !networkState) return undefined;
+    console.log('🔍 SAVE PROMPT ENHANCEMENT - Starting...');
+    console.log('📊 Bulb Mode Active:', useBulbMode);
+    console.log('🌐 Network State Available:', !!networkState);
+    
+    if (!useBulbMode || !networkState) {
+      console.log('❌ SAVE CANCELLED - Bulb mode inactive or no network state');
+      return undefined;
+    }
     
     try {
       // Find the Hidden Layer 2 - layers are in project settings, not networkState
@@ -177,9 +237,11 @@ export function useAIPromptHandler({ useBulbMode, networkState }: AIPromptHandle
       // const hiddenLayer2 = projectSettings?.layers?.find(layer => layer.name === 'Hidden Layer 2');
       
       if (!networkState.nodes) {
-        console.log('ℹ️ No nodes available');
+        console.log('❌ SAVE CANCELLED - No nodes available in network state');
         return undefined;
       }
+      
+      console.log('📋 Total nodes in network:', networkState.nodes.length);
       
       // Find active nodes in Hidden Layer 2 (position 2 or layer name)
       const activeNodesInHiddenLayer2 = networkState.nodes.filter((node: Node) => {
@@ -194,8 +256,11 @@ export function useAIPromptHandler({ useBulbMode, networkState }: AIPromptHandle
       // Get active node IDs
       const activeNodeIds = activeNodesInHiddenLayer2.map(node => node.id);
       
+      console.log('🎯 Active nodes in Hidden Layer 2:', activeNodesInHiddenLayer2.length);
+      console.log('🔍 Active node IDs:', activeNodeIds);
+      
       if (activeNodeIds.length === 0) {
-        console.log('ℹ️ No active nodes in Hidden Layer 2 to tag prompt with');
+        console.log('❌ SAVE CANCELLED - No active nodes in Hidden Layer 2 found');
         return undefined;
       }
       
@@ -207,6 +272,15 @@ export function useAIPromptHandler({ useBulbMode, networkState }: AIPromptHandle
         nodeIds: activeNodeIds,
         tags: ['financial-metrics', 'operational-metrics', 'bulb-mode']
       };
+      
+      console.log('💾 ATTEMPTING DATABASE SAVE...');
+      console.log('📝 Enhancement Input:', {
+        id: enhancementInput.id,
+        name: enhancementInput.name,
+        contentLength: enhancementInput.content.length,
+        nodeIds: enhancementInput.nodeIds,
+        tags: enhancementInput.tags
+      });
       
       // Save the enhancement
       const enhancementId = await promptEnhancementService.saveEnhancement(enhancementInput);
@@ -239,8 +313,20 @@ export function useAIPromptHandler({ useBulbMode, networkState }: AIPromptHandle
     try {
       console.log('Sending prompt to AI API...');
       
-      // Enhance the prompt if in Bulb mode
-      const processedPrompt = enhancePrompt(prompt);
+      // First check if this prompt came from network generation and needs mandatory instructions
+      let basePrompt = prompt;
+      if (networkState && prompt.includes('=== CONTEXTUAL INFORMATION ===')) {
+        // Extract the original query from the prompt
+        const queryMatch = prompt.match(/^Question: (.+?)\n/);
+        if (queryMatch) {
+          const originalQuery = queryMatch[1];
+          // Regenerate with AI-specific mandatory instructions
+          basePrompt = await generateLLMPromptForAI(originalQuery, networkState);
+        }
+      }
+      
+      // Enhance the prompt for AI call (includes citations requirement)
+      const processedPrompt = enhancePromptForAI(basePrompt);
       setEnhancedPrompt(processedPrompt);
       
       // Log the enhanced prompt for debugging
@@ -250,7 +336,15 @@ export function useAIPromptHandler({ useBulbMode, networkState }: AIPromptHandle
       
       // Save the enhanced prompt to Supabase if in Bulb Mode
       if (useBulbMode) {
-        await savePromptEnhancement(processedPrompt);
+        console.log('💾 ATTEMPTING TO SAVE ENHANCED PROMPT TO DATABASE...');
+        const savedId = await savePromptEnhancement(processedPrompt);
+        if (savedId) {
+          console.log('✅ PROMPT SAVED TO DATABASE with ID:', savedId);
+        } else {
+          console.log('❌ PROMPT SAVE FAILED or was skipped');
+        }
+      } else {
+        console.log('ℹ️ SKIPPING DATABASE SAVE - Bulb mode not active');
       }
       
       // Call the appropriate AI API based on selected provider
@@ -406,6 +500,7 @@ export function useAIPromptHandler({ useBulbMode, networkState }: AIPromptHandle
     enhancedPrompt,
     sendPrompt,
     currentCost,
-    enhancePrompt
+    enhancePrompt,
+    enhancePromptForMagicPanel: enhancePromptForAI  // Use the AI version for Magic panel to show all instructions
   };
 }
