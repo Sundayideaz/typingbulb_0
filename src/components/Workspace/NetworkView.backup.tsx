@@ -1311,17 +1311,19 @@ const NetworkView: React.FC = () => {
                           <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                             Quick Keywords from {currentProject.name}:
                           </p>
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex flex-wrap gap-2 w-full">
                             {quickKeywords.length > 0 ? (
                               quickKeywords.map(quickKeyword => (
                                 <button
                                   key={quickKeyword}
                                   onClick={() => handleQuickKeyword(quickKeyword)}
-                                  className={`px-3 py-1 text-sm rounded-full transition-colors touch-manipulation ${
+                                  className={`min-w-0 max-w-xs flex-shrink px-3 py-1 text-sm rounded-full transition-colors touch-manipulation truncate ${
                                     keyword === quickKeyword
                                       ? 'bg-blue-500 text-white'
                                       : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-800/50 active:bg-blue-300 dark:active:bg-blue-800'
                                   }`}
+                                  style={{overflow: 'hidden', textOverflow: 'ellipsis'}}
+                                  title={quickKeyword}
                                 >
                                   {quickKeyword}
                                 </button>

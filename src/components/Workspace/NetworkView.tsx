@@ -1260,74 +1260,76 @@ const NetworkView: React.FC = () => {
                 <p>{getActivatedNodesSummary(networkState)}</p>
               </div>
               
-              {/* Prompt Controls Row */}
-              <div className="flex items-center gap-4">
-                {/* Bulb/NoBulb Mode Toggle */}
-                <div className="flex bg-slate-700 rounded-lg p-1">
+              {/* Prompt Controls Row - Responsive Flexbox Container */}
+              <div className="flex items-center flex-wrap gap-2 sm:gap-3 md:gap-4 justify-start overflow-hidden">
+                {/* Bulb/NoBulb Mode Toggle - Responsive */}
+                <div className="flex bg-slate-700 rounded-lg p-1 min-w-0 flex-shrink-0">
                   <button
                     onClick={() => setUseBulbMode(true)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+                    className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm font-medium transition-all min-w-0 flex-shrink-0 ${
                       useBulbMode
                         ? 'bg-orange-500 text-white shadow-md'
                         : 'text-slate-300 hover:text-white hover:bg-slate-600'
                     }`}
                   >
-                    🧂 Salt
+                    <span className="text-xs sm:text-sm">🧂</span>
+                    <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">Salt</span>
                   </button>
                   <button
                     onClick={() => setUseBulbMode(false)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+                    className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm font-medium transition-all min-w-0 flex-shrink-0 ${
                       !useBulbMode
                         ? 'bg-slate-500 text-white shadow-md'
                         : 'text-slate-300 hover:text-white hover:bg-slate-600'
                     }`}
                   >
-                    📄 NoSalt
+                    <span className="text-xs sm:text-sm">📄</span>
+                    <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">NoSalt</span>
                   </button>
                 </div>
                 
-                {/* AI Enhancements Panel Toggle */}
+                {/* AI Enhancements Panel Toggle - Responsive */}
                 {useBulbMode && (
                   <button
                     onClick={() => setShowAIEnhancementsPanel(!showAIEnhancementsPanel)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
+                    className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm transition-colors min-w-0 flex-shrink-0 ${
                       showAIEnhancementsPanel
                         ? 'bg-orange-600 text-white'
                         : 'bg-slate-600 hover:bg-slate-700 text-white'
                     }`}
                   >
-                    <span>🔥</span>
-                    <span>{showAIEnhancementsPanel ? 'Hide' : 'Pepper'}</span>
+                    <span className="text-xs sm:text-sm">🔥</span>
+                    <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">{showAIEnhancementsPanel ? 'Hide' : 'Pepper'}</span>
                   </button>
                 )}
                 
-                {/* Response Structure Panel Toggle */}
+                {/* Response Structure Panel Toggle - Responsive */}
                 {useBulbMode && (
                   <button
                     onClick={() => setShowResponseStructurePanel(!showResponseStructurePanel)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
+                    className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm transition-colors min-w-0 flex-shrink-0 ${
                       showResponseStructurePanel
                         ? 'bg-blue-600 text-white'
                         : 'bg-slate-600 hover:bg-slate-700 text-white'
                     }`}
                   >
-                    <span>📋</span>
-                    <span>{showResponseStructurePanel ? 'Hide' : 'Pickles'}</span>
+                    <span className="text-xs sm:text-sm">📋</span>
+                    <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">{showResponseStructurePanel ? 'Hide' : 'Pickles'}</span>
                   </button>
                 )}
                 
-                {/* Charms Button */}
+                {/* Charms Button (Magic) - Responsive */}
                 {useBulbMode && (
                   <button
                     onClick={() => setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
+                    className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm transition-colors min-w-0 flex-shrink-0 ${
                       showEnhancedPromptPanel
                         ? 'bg-purple-600 text-white'
                         : 'bg-slate-600 hover:bg-slate-700 text-white'
                     }`}
                   >
-                    <span>✨</span>
-                    <span>{showEnhancedPromptPanel ? 'Hide Charms' : 'Charms'}</span>
+                    <span className="text-xs sm:text-sm">✨</span>
+                    <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">{showEnhancedPromptPanel ? 'Hide Magic' : 'Magic'}</span>
                   </button>
                 )}
                 
@@ -2447,7 +2449,7 @@ const NetworkView: React.FC = () => {
                       <MessageSquare className="w-4 h-4 text-blue-500 dark:text-blue-400 mr-2" />
                       <span className="font-medium text-slate-700 dark:text-slate-300">Generated Prompt</span>
                     </div>
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center flex-wrap gap-2 sm:gap-3 md:gap-4 justify-start overflow-hidden">
 
                       <button 
                         onClick={handleCopyPrompt}
@@ -2467,39 +2469,39 @@ const NetworkView: React.FC = () => {
                         )}
                       </button>
                       
-                      {/* Bulb/NoBulb Mode Toggle */}
-                      <div className="flex bg-slate-100 dark:bg-slate-800 rounded-md p-0.5">
+                      {/* Bulb/NoBulb Mode Toggle - Responsive */}
+                      <div className="flex bg-slate-100 dark:bg-slate-800 rounded-md p-0.5 min-w-0 flex-shrink-0">
                         <button
                           onClick={() => setUseBulbMode(true)}
-                          className={`flex items-center space-x-1 px-2 py-1 text-xs rounded transition-colors ${
+                          className={`flex items-center gap-1 sm:gap-2 px-1.5 sm:px-2 py-1 text-xs rounded transition-colors min-w-0 flex-shrink-0 ${
                             useBulbMode 
                               ? 'bg-yellow-500 text-white shadow-sm' 
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                           }`}
                           title="Enhanced mode with all TypingBulb refinements and node-linked improvements"
                         >
-                          <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
+                          <svg className="w-3 h-3 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M9 21c0 .5.4 1 1 1h4c.6 0 1-.5 1-1v-1H9v1zm3-19C8.1 2 5 5.1 5 9c0 2.4 1.2 4.5 3 5.7V17c0 .5.4 1 1 1h6c.6 0 1-.5 1-1v-2.3c1.8-1.3 3-3.4 3-5.7 0-3.9-3.1-7-7-7z"/>
                           </svg>
-                          <span>Salt</span>
+                          <span className="hidden xs:inline text-xs truncate">Salt</span>
                         </button>
                         <button
                           onClick={() => setUseBulbMode(false)}
-                          className={`flex items-center space-x-1 px-2 py-1 text-xs rounded transition-colors ${
+                          className={`flex items-center gap-1 sm:gap-2 px-1.5 sm:px-2 py-1 text-xs rounded transition-colors min-w-0 flex-shrink-0 ${
                             !useBulbMode 
                               ? 'bg-slate-600 text-white shadow-sm' 
                               : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                           }`}
                           title="Raw mode - send original query without any enhancements"
                         >
-                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                           </svg>
-                          <span>NoSalt</span>
+                          <span className="hidden xs:inline text-xs truncate">NoSalt</span>
                         </button>
                       </div>
                       
-                      {/* AI Enhancements Panel Toggle - Regular View */}
+                      {/* AI Enhancements Panel Toggle - Responsive */}
                       {useBulbMode && (
                         <button
                           type="button"
@@ -2509,18 +2511,18 @@ const NetworkView: React.FC = () => {
                             setShowAIPanel(false); // Explicitly close AI Response panel
                             setShowAIEnhancementsPanel(!showAIEnhancementsPanel);
                           }}
-                          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
+                          className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm transition-colors min-w-0 flex-shrink-0 ${
                             showAIEnhancementsPanel
                               ? 'bg-orange-600 text-white'
                               : 'bg-slate-600 hover:bg-slate-700 text-white'
                           }`}
                         >
-                          <span>🔥</span>
-                          <span>{showAIEnhancementsPanel ? 'Hide' : 'Pepper'}</span>
+                          <span className="text-xs sm:text-sm">🔥</span>
+                          <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">{showAIEnhancementsPanel ? 'Hide' : 'Pepper'}</span>
                         </button>
                       )}
                       
-                      {/* Response Structure Panel Toggle - Regular View */}
+                      {/* Response Structure Panel Toggle - Responsive */}
                       {useBulbMode && (
                         <button
                           type="button"
@@ -2530,18 +2532,18 @@ const NetworkView: React.FC = () => {
                             setShowAIPanel(false); // Explicitly close AI Response panel
                             setShowResponseStructurePanel(!showResponseStructurePanel);
                           }}
-                          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
+                          className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm transition-colors min-w-0 flex-shrink-0 ${
                             showResponseStructurePanel
                               ? 'bg-blue-600 text-white'
                               : 'bg-slate-600 hover:bg-slate-700 text-white'
                           }`}
                         >
-                          <span>📋</span>
-                          <span>{showResponseStructurePanel ? 'Hide' : 'Pickles'}</span>
+                          <span className="text-xs sm:text-sm">📋</span>
+                          <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">{showResponseStructurePanel ? 'Hide' : 'Pickles'}</span>
                         </button>
                       )}
                       
-                      {/* Charms Button - Regular View */}
+                      {/* Charms Button (Magic) - Responsive */}
                       {useBulbMode && (
                         <button
                           type="button"
@@ -2551,14 +2553,14 @@ const NetworkView: React.FC = () => {
                             setShowAIPanel(false); // Explicitly close AI Response panel
                             setShowEnhancedPromptPanel(!showEnhancedPromptPanel);
                           }}
-                          className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
+                          className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm transition-colors min-w-0 flex-shrink-0 ${
                             showEnhancedPromptPanel
                               ? 'bg-purple-600 text-white'
                               : 'bg-slate-600 hover:bg-slate-700 text-white'
                           }`}
                         >
-                          <span>✨</span>
-                          <span>{showEnhancedPromptPanel ? 'Hide Charms' : 'Charms'}</span>
+                          <span className="text-xs sm:text-sm">✨</span>
+                          <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">{showEnhancedPromptPanel ? 'Hide Magic' : 'Magic'}</span>
                         </button>
                       )}
                       
