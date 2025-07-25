@@ -67,6 +67,7 @@ export const useNetworkState = () => {
   }, [networkState, currentProject, updateNetworkState]);
 
   const activateByKeyword = useCallback(async (keyword: string) => {
+    console.log('🚀🚀🚀 ACTIVATE BY KEYWORD FUNCTION CALLED with:', keyword);
     if (!networkState || !currentProject) {
       console.warn('activateByKeyword called but no networkState or currentProject available');
       return;
@@ -88,100 +89,244 @@ export const useNetworkState = () => {
     // First pass: Find direct keyword matches
     const directlyActivatedNodeIds = new Set<string>();
     
-    // Database-driven company-to-sector mapping for dynamic category labels
-    // Check both the full keyword and individual words for company matches
-    let sectorInfo = null;
-    let matchedCompany = '';
+    // === MULTI-COMPANY SUPPORT ===
+    // Split input on multiple delimiters to detect multiple companies
+    // Enhanced to handle comparison scenarios: vs, vs., versus, compare
+    console.log('🚀 MULTI-COMPANY DETECTION STARTING for keyword:', keyword);
+    const NON_COMPANY_WORDS = [
+      "earnings", "revenue", "growth", "profit", "sales", "income", "margin", "report", "results", "forecast", "guidance", "dividend", "stock", "price", "share", "valuation"
+    ];
+    const companyCandidates = keyword
+      .split(/,| and | & |\/| vs\.?| versus| compare/i)
+      .map(s => s.trim())
+      .filter(Boolean)
+      .filter(candidate => !NON_COMPANY_WORDS.includes(candidate.toLowerCase()));
+    console.log('🔍 RAW CANDIDATES:', companyCandidates);
+    // Define interface for sector info to avoid 'any' type
+    interface SectorInfo {
+      categoryId: string;
+      categoryName: string;
+    }
     
-    try {
-      // First try the full search keyword
-      sectorInfo = await companySectorsService.getCompanySector(searchKeyword);
-      if (sectorInfo) {
-        matchedCompany = searchKeyword;
-      } else if (isSentence) {
-        // If it's a multi-word input and no full match, try each word
-        for (const word of searchWords) {
-          const wordSectorInfo = await companySectorsService.getCompanySector(word);
-          if (wordSectorInfo) {
-            sectorInfo = wordSectorInfo;
-            matchedCompany = word;
-            console.log(`🏷️ Found company "${word}" in multi-word search: "${keyword}"`);
-            break;
-          }
+    const foundCompanies: { name: string, sectorInfo: SectorInfo, peers: string[] }[] = [];
+    
+    // Detect comparison type for better logging
+    const comparisonType = /\bvs\.?\b/i.test(keyword) ? 'vs' : 
+                          /\bversus\b/i.test(keyword) ? 'versus' : 
+                          /\bcompare\b/i.test(keyword) ? 'compare' : 
+                          /\band\b/i.test(keyword) ? 'and' : 
+                          /,/.test(keyword) ? 'comma-separated' : 
+                          /\//.test(keyword) ? 'slash-separated' : 
+                          /&/.test(keyword) ? 'ampersand' : 'multi-word';
+    
+    console.log(`🏢 Checking for multiple companies in: "${keyword}" (${comparisonType} format)`);
+    console.log(`🔍 Company candidates: [${companyCandidates.join(', ')}]`);
+    
+    // Check each candidate for company matches
+    for (const candidate of companyCandidates) {
+      console.log(`🔍 CHECKING CANDIDATE: "${candidate}"`);
+      try {
+        const sectorInfo = await companySectorsService.getCompanySector(candidate);
+        console.log(`📊 SECTOR INFO RESULT for "${candidate}":`, sectorInfo);
+        if (sectorInfo) {
+          // Get peers for this company/sector
+          const peerCompanies = await companySectorsService.getCompaniesBySector(sectorInfo.categoryName);
+          const peers = peerCompanies
+            .filter(company => company.company_name.toLowerCase() !== candidate.toLowerCase())
+            .slice(0, 5)
+            .map(company => company.company_name.toUpperCase());
+          
+          foundCompanies.push({ 
+            name: candidate.toUpperCase(), 
+            sectorInfo, 
+            peers 
+          });
+          console.log(`✅ Found company: ${candidate.toUpperCase()} (Sector: ${sectorInfo.categoryName})`);
+        } else {
+          console.log(`❌ No sector info found for candidate: ${candidate}`);
+        }
+      } catch (error) {
+        console.log(`❌ Error looking up candidate: ${candidate}`, error);
+      }
+    }
+    
+    // Log multi-company detection summary
+    console.log(`📊 Multi-company detection summary:`);
+    console.log(`   Searched for: [${companyCandidates.join(', ')}]`);
+    console.log(`   Found: [${foundCompanies.map(fc => fc.name).join(', ')}]`);
+    console.log(`   Not found: [${companyCandidates.filter(candidate => 
+      !foundCompanies.some(fc => fc.name.toLowerCase() === candidate.toLowerCase())
+    ).join(', ')}]`);
+    
+    // Process multi-company activation
+    if (foundCompanies.length > 0) {
+      console.log(`🎯 Activating ${foundCompanies.length} companies: [${foundCompanies.map(fc => fc.name).join(', ')}]`);
+      
+      // Activate Subject node for multi-company queries
+      const subjectNode = networkState.nodes.find(n => n.name === 'Subject');
+      if (subjectNode) {
+        directlyActivatedNodeIds.add(subjectNode.id);
+        if (!activatedNodes.includes(subjectNode.id)) {
+          activatedNodes.push(subjectNode.id);
         }
       }
       
-      if (sectorInfo) {
+      // Activate Company node with multiple company names
+      const companyNode = networkState.nodes.find(n => n.name === 'Company');
+      if (companyNode) {
+        // Set all companies for multi-company display
+        const allCompanyNames = foundCompanies.map(fc => fc.name).join(' | ');
+        nodeActivationCategories.set(companyNode.id, { 
+          categoryId: 'company', 
+          categoryName: allCompanyNames 
+        });
         
-        // Activate Subject node for valid company
-        const subjectNode = networkState.nodes.find(n => n.name === 'Subject');
-        if (subjectNode) {
-          directlyActivatedNodeIds.add(subjectNode.id);
-          if (!activatedNodes.includes(subjectNode.id)) {
-            activatedNodes.push(subjectNode.id);
-          }
+        // Store ALL company names in keywords array for multi-company visualization
+        companyNode.keywords = foundCompanies.map(fc => fc.name);
+        
+        directlyActivatedNodeIds.add(companyNode.id);
+        if (!activatedNodes.includes(companyNode.id)) {
+          activatedNodes.push(companyNode.id);
         }
         
-        // Activate Company node and assign company name
-        const companyNode = networkState.nodes.find(n => n.name === 'Company');
-        if (companyNode) {
-          nodeActivationCategories.set(companyNode.id, { 
-            categoryId: 'company', 
-            categoryName: matchedCompany.toUpperCase() 
-          });
-          directlyActivatedNodeIds.add(companyNode.id);
-          if (!activatedNodes.includes(companyNode.id)) {
-            activatedNodes.push(companyNode.id);
-          }
+        console.log(`🏷️ Company node activated with ${foundCompanies.length} companies:`, companyNode.keywords);
+      }
+        
+      // Activate Sectors node with multiple sectors
+      const sectorsNode = networkState.nodes.find(n => n.name === 'Sectors');
+      if (sectorsNode) {
+        // Combine all sectors from found companies
+        const allSectors = foundCompanies.map(fc => fc.sectorInfo.categoryName);
+        const uniqueSectors = [...new Set(allSectors)];
+        
+        nodeActivationCategories.set(sectorsNode.id, { 
+          categoryId: foundCompanies.map(fc => fc.sectorInfo.categoryId).join(','),
+          categoryName: uniqueSectors.join(' | ') 
+        });
+        
+        directlyActivatedNodeIds.add(sectorsNode.id);
+        if (!activatedNodes.includes(sectorsNode.id)) {
+          activatedNodes.push(sectorsNode.id);
         }
         
-        // Activate Sectors node and assign sector category
-        const sectorsNode = networkState.nodes.find(n => n.name === 'Sectors');
-        if (sectorsNode) {
-          nodeActivationCategories.set(sectorsNode.id, { 
-            categoryId: sectorInfo.categoryId, 
-            categoryName: sectorInfo.categoryName 
-          });
-          directlyActivatedNodeIds.add(sectorsNode.id);
-          if (!activatedNodes.includes(sectorsNode.id)) {
-            activatedNodes.push(sectorsNode.id);
-          }
-        }
+        console.log(`🏷️ Sectors node activated with sectors: ${uniqueSectors.join(' | ')}`);
+      }
         
-        // Get peer companies and activate Peers node
-        const peerCompanies = await companySectorsService.getCompaniesBySector(sectorInfo.categoryName);
-        const peersNode = networkState.nodes.find(n => n.name === 'Peers');
-        if (peersNode && peerCompanies.length > 1) {
-          // Filter out the current company and get up to 5 peers
-          const peers = peerCompanies
-            .filter(company => company.company_name.toLowerCase() !== matchedCompany.toLowerCase())
-            .slice(0, 5)
-            .map(company => company.company_name.toUpperCase())
-            .join(', ');
-            
+      // Activate Peers node with combined peers from all companies
+      const peersNode = networkState.nodes.find(n => n.name === 'Peers');
+      if (peersNode) {
+        // Combine all peers from all found companies
+        const allPeers = foundCompanies.flatMap(fc => fc.peers);
+        const uniquePeers = [...new Set(allPeers)];
+        
+        if (uniquePeers.length > 0) {
           nodeActivationCategories.set(peersNode.id, { 
             categoryId: 'peers', 
-            categoryName: peers 
+            categoryName: uniquePeers.slice(0, 8).join(', ') // Limit to 8 peers for display
           });
+          
           directlyActivatedNodeIds.add(peersNode.id);
           if (!activatedNodes.includes(peersNode.id)) {
             activatedNodes.push(peersNode.id);
           }
+          
+          console.log(`🏷️ Peers node activated with ${uniquePeers.length} unique peers:`, uniquePeers.slice(0, 5));
+        }
+      }
+        
+      // Log multi-company activation summary
+      console.log(`🎯 Multi-company activation complete:`);
+      console.log(`   Companies: ${foundCompanies.map(fc => fc.name).join(', ')}`);
+      console.log(`   Sectors: ${[...new Set(foundCompanies.map(fc => fc.sectorInfo.categoryName))].join(', ')}`);
+      console.log(`   Total Peers: ${[...new Set(foundCompanies.flatMap(fc => fc.peers))].length}`);
+    } else {
+      // Fallback to single-company logic for backward compatibility
+      console.log(`🔄 No multi-company matches found, trying single-company logic...`);
+      
+      let sectorInfo = null;
+      let matchedCompany = '';
+      
+      try {
+        // First try the full search keyword
+        sectorInfo = await companySectorsService.getCompanySector(searchKeyword);
+        if (sectorInfo) {
+          matchedCompany = searchKeyword;
+        } else if (isSentence) {
+          // If it's a multi-word input and no full match, try each word
+          for (const word of searchWords) {
+            const wordSectorInfo = await companySectorsService.getCompanySector(word);
+            if (wordSectorInfo) {
+              sectorInfo = wordSectorInfo;
+              matchedCompany = word;
+              console.log(`🏷️ Found company "${word}" in multi-word search: "${keyword}"`);
+              break;
+            }
+          }
         }
         
-        console.log(`🏷️ Company "${matchedCompany}" found in database - activating relevant nodes`);
-        console.log(`🏷️ Sector: ${sectorInfo.categoryName}`);
-        if (matchedCompany !== searchKeyword) {
-          console.log(`🏷️ Note: Company "${matchedCompany}" was extracted from multi-word search: "${searchKeyword}"`);
+        if (sectorInfo) {
+          // Single company activation logic (existing code)
+          const subjectNode = networkState.nodes.find(n => n.name === 'Subject');
+          if (subjectNode) {
+            directlyActivatedNodeIds.add(subjectNode.id);
+            if (!activatedNodes.includes(subjectNode.id)) {
+              activatedNodes.push(subjectNode.id);
+            }
+          }
+          
+          const companyNode = networkState.nodes.find(n => n.name === 'Company');
+          if (companyNode) {
+            nodeActivationCategories.set(companyNode.id, { 
+              categoryId: 'company', 
+              categoryName: matchedCompany.toUpperCase() 
+            });
+            directlyActivatedNodeIds.add(companyNode.id);
+            if (!activatedNodes.includes(companyNode.id)) {
+              activatedNodes.push(companyNode.id);
+            }
+          }
+          
+          const sectorsNode = networkState.nodes.find(n => n.name === 'Sectors');
+          if (sectorsNode) {
+            nodeActivationCategories.set(sectorsNode.id, { 
+              categoryId: sectorInfo.categoryId, 
+              categoryName: sectorInfo.categoryName 
+            });
+            directlyActivatedNodeIds.add(sectorsNode.id);
+            if (!activatedNodes.includes(sectorsNode.id)) {
+              activatedNodes.push(sectorsNode.id);
+            }
+          }
+          
+          const peerCompanies = await companySectorsService.getCompaniesBySector(sectorInfo.categoryName);
+          const peersNode = networkState.nodes.find(n => n.name === 'Peers');
+          if (peersNode && peerCompanies.length > 1) {
+            const peers = peerCompanies
+              .filter(company => company.company_name.toLowerCase() !== matchedCompany.toLowerCase())
+              .slice(0, 5)
+              .map(company => company.company_name.toUpperCase())
+              .join(', ');
+              
+            nodeActivationCategories.set(peersNode.id, { 
+              categoryId: 'peers', 
+              categoryName: peers 
+            });
+            directlyActivatedNodeIds.add(peersNode.id);
+            if (!activatedNodes.includes(peersNode.id)) {
+              activatedNodes.push(peersNode.id);
+            }
+          }
+          
+          console.log(`🏷️ Single company "${matchedCompany}" found - activating relevant nodes`);
+        } else {
+          console.log(`❌ Company "${searchKeyword}" not found in database - will check general keyword categories`);
+          // Don't return early - continue to check general keyword categories
         }
-      } else {
-        console.log(`❌ Company "${searchKeyword}" not found in database - will check general keyword categories`);
+      } catch (error) {
+        console.error('❌ Error fetching company sector:', error);
+        console.log('🔄 Continuing with general keyword category matching...');
         // Don't return early - continue to check general keyword categories
       }
-    } catch (error) {
-      console.error('❌ Error fetching company sector:', error);
-      console.log('🔄 Continuing with general keyword category matching...');
-      // Don't return early - continue to check general keyword categories
     }
     
     // Determine keyword category early for logging purposes
@@ -531,12 +676,10 @@ export const useNetworkState = () => {
     }));
     
     // Log connection activation summary
-    const activatedConnections = networkState.connections.filter(conn => 
-      nodeActivations.get(conn.fromNodeId) && nodeActivations.get(conn.toNodeId)
-    );
+    const activatedConnections = updatedConnections.filter(conn => conn.activated);
     
     console.log('%c🔌 CONNECTION SUMMARY:', 'background: #4a4a4a; color: #ff9; padding: 2px 5px; border-radius: 3px; font-weight: bold;');
-    console.log(`Total connections activated: ${activatedConnections.length} of ${networkState.connections.length}`);
+    console.log(`Total connections activated: ${activatedConnections.length} of ${updatedConnections.length}`);
     
     // Find Subject and Sectors nodes for specific debugging
     const subjectNode = networkState.nodes.find(n => n.name === 'Subject');

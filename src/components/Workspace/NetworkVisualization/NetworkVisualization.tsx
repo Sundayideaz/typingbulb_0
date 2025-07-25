@@ -1,5 +1,4 @@
 import React, { useRef, useState, useEffect, useMemo, useCallback } from 'react';
-import * as d3 from 'd3';
 import { Node } from '../../../types';
 import { Layer } from '../../../services/layerService';
 import './NetworkVisualization.css';
@@ -13,6 +12,10 @@ interface NetworkVisualizationProps {
   onNodeClick: (node: Node) => void;
   onNodeDoubleClick?: (node: Node) => void;
   selectedNodeId?: string;
+  // Responsive sizing props for mobile auto-shrinking
+  nodeRadius?: number;
+  fontSize?: number;
+  labelWidth?: number;
 }
 
 export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
@@ -23,7 +26,11 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
   showLabels,
   onNodeClick,
   onNodeDoubleClick,
-  selectedNodeId
+  selectedNodeId,
+  // Responsive sizing props with defaults
+  nodeRadius = 10,
+  fontSize = 14,
+  labelWidth = 120
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -111,44 +118,173 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
     };
   }, []);
 
-  // Initialize zoom behavior
+  // Initialize custom zoom behavior without passive event listeners
   useEffect(() => {
     if (!svgRef.current) return;
     
-    const svg = d3.select(svgRef.current);
+    const svgElement = svgRef.current;
+    let isDragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let lastDistance = 0;
     
-    const zoom = d3.zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.1, 4])
-      .on('zoom', (event: d3.D3ZoomEvent<SVGSVGElement, unknown>) => {
-        setTransform({
-          x: event.transform.x,
-          y: event.transform.y,
-          scale: event.transform.k
-        });
+    // Custom wheel zoom handler
+    const wheelHandler = (event: WheelEvent) => {
+      if (event.ctrlKey) return; // Allow browser zoom with Ctrl+wheel
+      event.preventDefault();
+      
+      const rect = svgElement.getBoundingClientRect();
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+      
+      const scaleFactor = event.deltaY > 0 ? 0.9 : 1.1;
+      const newScale = Math.max(0.1, Math.min(4, transform.scale * scaleFactor));
+      
+      // Calculate new position to zoom towards mouse position
+      const mouseX = event.clientX - rect.left;
+      const mouseY = event.clientY - rect.top;
+      
+      const newX = transform.x - (mouseX - centerX) * (newScale - transform.scale) / transform.scale;
+      const newY = transform.y - (mouseY - centerY) * (newScale - transform.scale) / transform.scale;
+      
+      setTransform({
+        x: newX,
+        y: newY,
+        scale: newScale
       });
+    };
     
-    svg.call(zoom);
+    // Custom mouse drag handlers
+    const mouseDownHandler = (event: MouseEvent) => {
+      if (event.button !== 0) return; // Only left mouse button
+      event.preventDefault();
+      isDragging = true;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      svgElement.style.cursor = 'grabbing';
+    };
+    
+    const mouseMoveHandler = (event: MouseEvent) => {
+      if (!isDragging) return;
+      event.preventDefault();
+      
+      const deltaX = event.clientX - lastX;
+      const deltaY = event.clientY - lastY;
+      
+      setTransform(prev => ({
+        x: prev.x + deltaX,
+        y: prev.y + deltaY,
+        scale: prev.scale
+      }));
+      
+      lastX = event.clientX;
+      lastY = event.clientY;
+    };
+    
+    const mouseUpHandler = (event: MouseEvent) => {
+      if (isDragging) {
+        event.preventDefault();
+        isDragging = false;
+        svgElement.style.cursor = 'grab';
+      }
+    };
+    
+    // Custom touch handlers for mobile
+    const touchStartHandler = (event: TouchEvent) => {
+      event.preventDefault();
+      
+      if (event.touches.length === 1) {
+        // Single touch - start dragging
+        isDragging = true;
+        lastX = event.touches[0].clientX;
+        lastY = event.touches[0].clientY;
+      } else if (event.touches.length === 2) {
+        // Two touches - start pinch zoom
+        isDragging = false;
+        const touch1 = event.touches[0];
+        const touch2 = event.touches[1];
+        lastDistance = Math.sqrt(
+          Math.pow(touch2.clientX - touch1.clientX, 2) +
+          Math.pow(touch2.clientY - touch1.clientY, 2)
+        );
+      }
+    };
+    
+    const touchMoveHandler = (event: TouchEvent) => {
+      event.preventDefault();
+      
+      if (event.touches.length === 1 && isDragging) {
+        // Single touch drag
+        const deltaX = event.touches[0].clientX - lastX;
+        const deltaY = event.touches[0].clientY - lastY;
+        
+        setTransform(prev => ({
+          x: prev.x + deltaX,
+          y: prev.y + deltaY,
+          scale: prev.scale
+        }));
+        
+        lastX = event.touches[0].clientX;
+        lastY = event.touches[0].clientY;
+      } else if (event.touches.length === 2) {
+        // Two touch pinch zoom
+        const touch1 = event.touches[0];
+        const touch2 = event.touches[1];
+        const currentDistance = Math.sqrt(
+          Math.pow(touch2.clientX - touch1.clientX, 2) +
+          Math.pow(touch2.clientY - touch1.clientY, 2)
+        );
+        
+        if (lastDistance > 0) {
+          const scaleFactor = currentDistance / lastDistance;
+          const newScale = Math.max(0.1, Math.min(4, transform.scale * scaleFactor));
+          
+          setTransform(prev => ({
+            ...prev,
+            scale: newScale
+          }));
+        }
+        
+        lastDistance = currentDistance;
+      }
+    };
+    
+    const touchEndHandler = (event: TouchEvent) => {
+      event.preventDefault();
+      isDragging = false;
+      lastDistance = 0;
+    };
+    
+    // Add all event listeners with non-passive option
+    svgElement.addEventListener('wheel', wheelHandler, { passive: false });
+    svgElement.addEventListener('mousedown', mouseDownHandler, { passive: false });
+    svgElement.addEventListener('mousemove', mouseMoveHandler, { passive: false });
+    svgElement.addEventListener('mouseup', mouseUpHandler, { passive: false });
+    svgElement.addEventListener('mouseleave', mouseUpHandler, { passive: false });
+    svgElement.addEventListener('touchstart', touchStartHandler, { passive: false });
+    svgElement.addEventListener('touchmove', touchMoveHandler, { passive: false });
+    svgElement.addEventListener('touchend', touchEndHandler, { passive: false });
+    
+    // Set initial cursor
+    svgElement.style.cursor = 'grab';
     
     // Apply initial zoom level
-    svg.call(zoom.transform, d3.zoomIdentity.scale(zoomLevel));
+    setTransform(prev => ({ ...prev, scale: zoomLevel }));
     
     return () => {
-      svg.on('.zoom', null);
+      svgElement.removeEventListener('wheel', wheelHandler);
+      svgElement.removeEventListener('mousedown', mouseDownHandler);
+      svgElement.removeEventListener('mousemove', mouseMoveHandler);
+      svgElement.removeEventListener('mouseup', mouseUpHandler);
+      svgElement.removeEventListener('mouseleave', mouseUpHandler);
+      svgElement.removeEventListener('touchstart', touchStartHandler);
+      svgElement.removeEventListener('touchmove', touchMoveHandler);
+      svgElement.removeEventListener('touchend', touchEndHandler);
+      svgElement.style.cursor = '';
     };
-  }, [zoomLevel]);
+  }, [zoomLevel, transform.scale, transform.x, transform.y]);
 
-  // Update zoom when zoomLevel prop changes
-  useEffect(() => {
-    if (!svgRef.current) return;
-    
-    const svg = d3.select(svgRef.current);
-    const zoom = d3.zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.1, 4]);
-    
-    svg.transition()
-      .duration(300)
-      .call(zoom.transform, d3.zoomIdentity.scale(zoomLevel));
-  }, [zoomLevel]);
+  // Zoom level is now handled by the custom zoom implementation above
 
   // Handle node click
   const handleNodeClick = useCallback((node: Node) => {
@@ -255,25 +391,26 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
               >
                 <circle
                   className="node-circle"
-                  r={isSelected ? 12 : 10}
+                  r={isSelected ? nodeRadius + 2 : nodeRadius}
                 />
                 
                 {showLabels && node.name && (
                   <>
-                    {/* Background rectangle for better readability */}
+                    {/* Background rectangle for better readability - responsive */}
                     <rect
-                      x={-60}
+                      x={-labelWidth / 2}
                       y={15}
-                      width={120}
-                      height={20}
+                      width={labelWidth}
+                      height={Math.max(16, fontSize + 4)}
                       rx={4}
                       className="node-label-background"
                     />
                     
-                    {/* Node label */}
+                    {/* Node label - responsive font size */}
                     <text
                       className="node-label"
                       y={30}
+                      fontSize={fontSize}
                       filter="url(#text-outline)"
                     >
                       {node.name.length > 15 ? `${node.name.substring(0, 15)}...` : node.name}
@@ -283,16 +420,17 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                     {node.activated && node.activationCategoryName && (
                       <>
                         <rect
-                          x={-80}
+                          x={-labelWidth * 0.67}
                           y={40}
-                          width={160}
-                          height={18}
+                          width={labelWidth * 1.33}
+                          height={Math.max(16, fontSize + 2)}
                           rx={3}
                           className="category-label-background"
                         />
                         <text
                           className="category-label"
                           y={53}
+                          fontSize={fontSize * 0.9}
                           filter="url(#text-outline)"
                         >
                           {node.activationCategoryName.length > 25 ? `${node.activationCategoryName.substring(0, 25)}...` : node.activationCategoryName}
@@ -301,16 +439,17 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                         {node.name === 'Company' && node.activationCategoryName && Array.isArray(node.keywords) && node.keywords.length > 1 && (
                           <>
                             <rect
-                              x={-80}
+                              x={-labelWidth * 0.67}
                               y={60}
-                              width={160}
-                              height={18}
+                              width={labelWidth * 1.33}
+                              height={Math.max(16, fontSize + 2)}
                               rx={3}
                               className="category-label-background"
                             />
                             <text
                               className="category-label"
                               y={73}
+                              fontSize={fontSize * 0.9}
                               filter="url(#text-outline)"
                             >
                               {node.keywords[1].length > 25 ? `${node.keywords[1].substring(0, 25)}...` : node.keywords[1]}
