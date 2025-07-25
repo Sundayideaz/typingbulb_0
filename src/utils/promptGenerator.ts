@@ -25,31 +25,27 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState): st
     return query;
   }
 
-  // Extract sector and peer information from activated nodes
-  let sectorName = '';
-  let peerCompanies = '';
-  let companyName = '';
-  
-  // Find activated nodes with category information
+  // Extract all companies, sectors, and peers from activated nodes
+  let companyNames: string[] = [];
+  let sectorNames: string[] = [];
+  let peerCompaniesList: string[] = [];
+
   const activatedNodesWithCategory = activatedNodes.filter(node => node.activationCategoryName);
-  
-  // Extract sector information from Sectors node
-  const sectorsNode = activatedNodesWithCategory.find(node => node.name === 'Sectors');
-  if (sectorsNode?.activationCategoryName) {
-    sectorName = sectorsNode.activationCategoryName;
-  }
-  
-  // Extract peer companies from Peers node
-  const peersNode = activatedNodesWithCategory.find(node => node.name === 'Peers');
-  if (peersNode?.activationCategoryName) {
-    peerCompanies = peersNode.activationCategoryName;
-  }
-  
-  // Extract company name from Company node
-  const companyNode = activatedNodesWithCategory.find(node => node.name === 'Company');
-  if (companyNode?.activationCategoryName) {
-    companyName = companyNode.activationCategoryName;
-  }
+
+  // Collect all companies
+  companyNames = activatedNodesWithCategory
+    .filter(node => node.name === 'Company')
+    .map(node => node.activationCategoryName!);
+
+  // Collect all sectors
+  sectorNames = activatedNodesWithCategory
+    .filter(node => node.name === 'Sectors')
+    .map(node => node.activationCategoryName!);
+
+  // Collect all peers
+  peerCompaniesList = activatedNodesWithCategory
+    .filter(node => node.name === 'Peers')
+    .map(node => node.activationCategoryName!);
 
   // Extract relevant information from activated nodes
   const nodeInfo = activatedNodes.map(node => ({
@@ -87,21 +83,35 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState): st
   let prompt = `Question: ${query}\n\n`;
   
   // Add sector and peer context to the prompt if available
-  if (sectorName || peerCompanies || companyName) {
+  if (companyNames.length || sectorNames.length || peerCompaniesList.length) {
     prompt += '=== CONTEXTUAL INFORMATION ===\n';
     
-    if (companyName) {
-      prompt += `Focus Company: ${companyName}\n`;
+    if (companyNames.length > 1) {
+      prompt += `Focus Companies: ${companyNames.join(', ')}\n`;
+    } else if (companyNames.length === 1) {
+      prompt += `Focus Company: ${companyNames[0]}\n`;
     }
-    
-    if (sectorName) {
-      prompt += `Sector Context: ${sectorName} sector\n`;
+
+    if (companyNames.length > 1 && sectorNames.length > 1) {
+      // Map each company to its sector if possible (assume order matches)
+      const companySectorPairs = companyNames.map((c, i) => `${c}: ${sectorNames[i] || ''}`);
+      prompt += `Sector Context: ${companySectorPairs.join(' | ')}\n`;
+    } else if (sectorNames.length === 1 && companyNames.length === 1) {
+      prompt += `Sector Context: ${sectorNames[0]} sector\n`;
+    } else if (sectorNames.length > 0) {
+      prompt += `Sector Context: ${sectorNames.join(', ')}\n`;
     }
-    
-    if (peerCompanies) {
-      prompt += `Peer Companies: ${peerCompanies}\n`;
+
+    if (companyNames.length > 1 && peerCompaniesList.length > 1) {
+      // Map each company to its peer group if possible (assume order matches)
+      const companyPeerPairs = companyNames.map((c, i) => `${c}: ${peerCompaniesList[i] || ''}`);
+      prompt += `Peer Companies: ${companyPeerPairs.join(' | ')}\n`;
+    } else if (peerCompaniesList.length === 1 && companyNames.length === 1) {
+      prompt += `Peer Companies: ${peerCompaniesList[0]}\n`;
+    } else if (peerCompaniesList.length > 0) {
+      prompt += `Peer Companies: ${peerCompaniesList.join(', ')}\n`;
     }
-    
+
     prompt += '=== END CONTEXTUAL INFORMATION ===\n\n';
   }
 

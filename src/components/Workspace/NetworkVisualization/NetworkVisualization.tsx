@@ -119,7 +119,7 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
     
     const zoom = d3.zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.1, 4])
-      .on('zoom', (event: any) => {
+      .on('zoom', (event: d3.D3ZoomEvent<SVGSVGElement, unknown>) => {
         setTransform({
           x: event.transform.x,
           y: event.transform.y,
@@ -239,6 +239,12 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
             const { x, y } = nodePositions.get(node.id);
             const isSelected = node.id === selectedNodeId;
             
+            if (node.name === 'Company') {
+              console.log('[NetworkVisualization] Company node:', node);
+              if (node.activated) {
+                console.log('[NetworkVisualization] Company node is activated. activationCategoryName:', node.activationCategoryName, 'keywords:', node.keywords);
+              }
+            }
             return (
               <g
                 key={node.id}
@@ -291,6 +297,26 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                         >
                           {node.activationCategoryName.length > 25 ? `${node.activationCategoryName.substring(0, 25)}...` : node.activationCategoryName}
                         </text>
+                        {/* Render second company name as a second row label if two companies are activated and this is a Company node */}
+                        {node.name === 'Company' && node.activationCategoryName && Array.isArray(node.keywords) && node.keywords.length > 1 && (
+                          <>
+                            <rect
+                              x={-80}
+                              y={60}
+                              width={160}
+                              height={18}
+                              rx={3}
+                              className="category-label-background"
+                            />
+                            <text
+                              className="category-label"
+                              y={73}
+                              filter="url(#text-outline)"
+                            >
+                              {node.keywords[1].length > 25 ? `${node.keywords[1].substring(0, 25)}...` : node.keywords[1]}
+                            </text>
+                          </>
+                        )}
                       </>
                     )}
                   </>
