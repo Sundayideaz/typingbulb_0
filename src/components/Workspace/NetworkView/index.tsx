@@ -74,7 +74,6 @@ const NetworkView: React.FC = () => {
     return (
       <FullscreenView 
         filteredNodes={filteredNodes}
-        filteredConnections={filteredConnections}
         currentProject={currentProject}
         activeNodes={activeNodes}
         resetNetwork={resetNetwork}

@@ -16,6 +16,7 @@ interface NetworkVisualizationProps {
   nodeRadius?: number;
   fontSize?: number;
   labelWidth?: number;
+  hideLabelBackground?: boolean; // Allow hiding label backgrounds
 }
 
 export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
@@ -30,8 +31,18 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
   // Responsive sizing props with defaults
   nodeRadius = 10,
   fontSize = 14,
-  labelWidth = 120
+  labelWidth = 120,
+  hideLabelBackground = false
 }) => {
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
@@ -315,6 +326,7 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
   return (
     <div ref={containerRef} className="network-visualization">
       <svg ref={svgRef} width="100%" height="100%">
+        
         {svgFilter}
         <g
           transform={`translate(${transform.x}, ${transform.y}) scale(${transform.scale})`}
@@ -397,14 +409,16 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                 {showLabels && node.name && (
                   <>
                     {/* Background rectangle for better readability - responsive */}
-                    <rect
-                      x={-labelWidth / 2}
-                      y={15}
-                      width={labelWidth}
-                      height={Math.max(16, fontSize + 4)}
-                      rx={4}
-                      className="node-label-background"
-                    />
+                    {!(isMobile || hideLabelBackground) && (
+                      <rect
+                        x={-labelWidth / 2}
+                        y={15}
+                        width={labelWidth}
+                        height={Math.max(16, fontSize + 4)}
+                        rx={4}
+                        className="node-label-background"
+                      />
+                    )}
                     
                     {/* Node label - responsive font size */}
                     <text

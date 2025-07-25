@@ -1,7 +1,7 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { X, RotateCcw, Send, Copy, Check, Eye, EyeOff, BrainCircuit, Loader2 } from 'lucide-react';
-import { Project, Node, Connection } from '../../../types';
-import NetworkVisualization from '../../NetworkVisualization';
+import { Project, Node } from '../../../types';
+import NetworkVisualization from '../NetworkVisualization';
 
 interface AIProvider {
   name: string;
@@ -12,7 +12,6 @@ interface AIProvider {
 
 interface FullscreenViewProps {
   filteredNodes: Node[];
-  filteredConnections: Connection[];
   currentProject: Project;
   activeNodes: Node[];
   resetNetwork: () => void;
@@ -47,7 +46,6 @@ interface FullscreenViewProps {
 
 const FullscreenView: React.FC<FullscreenViewProps> = ({
   filteredNodes,
-  filteredConnections,
   currentProject,
   activeNodes,
   resetNetwork,
@@ -181,9 +179,12 @@ const FullscreenView: React.FC<FullscreenViewProps> = ({
         <div className="flex-1 overflow-hidden">
           <NetworkVisualization
             nodes={filteredNodes}
-            connections={filteredConnections}
-            nodeSize={currentProject?.settings?.nodeSize}
-            className="h-full w-full"
+            layers={currentProject?.settings?.layers ?? []}
+            visibleLayers={currentProject?.settings?.layers?.map(l => l.id) ?? []}
+            zoomLevel={1}
+            showLabels={true}
+            onNodeClick={() => {}}
+            hideLabelBackground={true}
           />
         </div>
 

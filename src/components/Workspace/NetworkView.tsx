@@ -175,6 +175,16 @@ const NetworkView: React.FC = () => {
   const [currentCost, setCurrentCost] = useState<LLMCostInfo | null>(null);
   const [costTracker] = useState(() => new LLMCostTracker());
   
+  // Mobile detection for hiding quick keyword cards
+  const [isMobileView, setIsMobileView] = useState(false);
+  
+  useEffect(() => {
+    const checkMobile = () => setIsMobileView(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+  
   // Get current API key for selected provider
   const currentApiKey = apiKeys[selectedAIProvider] || '';
   
@@ -1220,8 +1230,8 @@ const NetworkView: React.FC = () => {
           </div>
         )}
 
-        {/* Quick Keywords - Vertical Layout on Left Side */}
-        {(mode === 'interactive') && quickKeywords.length > 0 && (
+        {/* Quick Keywords - Vertical Layout on Left Side - Hidden on mobile */}
+        {(mode === 'interactive') && quickKeywords.length > 0 && !isMobileView && (
           <div className="absolute left-4 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2 max-h-[80vh] overflow-y-auto py-4 px-2">
             {quickKeywords.map(quickKeyword => (
               <button
@@ -1921,7 +1931,7 @@ const NetworkView: React.FC = () => {
   return (
     <div className="h-full flex flex-col">
       {/* Mobile Controls Toggle */}
-      {mode === 'interactive' && !isFullscreen && (
+      {mode === 'interactive' && !isFullscreen && !showAIPanel && (
         <button
           onClick={() => setIsMobileControlsOpen(true)}
           className="md:hidden fixed top-20 right-4 z-50 p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg"
@@ -1932,13 +1942,13 @@ const NetworkView: React.FC = () => {
       )}
 
       {/* Mobile Controls Overlay */}
-      {isMobileControlsOpen && !isFullscreen && (
+      {isMobileControlsOpen && !isFullscreen && !showAIPanel && (
         <div className="md:hidden fixed inset-0 bg-black bg-opacity-50 z-40" onClick={() => setIsMobileControlsOpen(false)} />
       )}
 
       <div className="h-full flex">
         {/* Left Panel - Controls (only in interactive mode) */}
-        {mode === 'interactive' && (
+        {mode === 'interactive' && !showAIPanel && (
           <>
             {/* Collapsed Panel */}
             {isControlsPanelCollapsed && (
@@ -1971,16 +1981,16 @@ const NetworkView: React.FC = () => {
             {/* Expanded Panel */}
             <div className={`
               fixed md:relative inset-y-0 left-0 z-50 md:z-auto
-              ${isControlsPanelCollapsed ? 'w-16' : 'w-80 md:w-80 lg:w-96 xl:w-80'}
+              ${isControlsPanelCollapsed ? 'w-16' : 'w-32 md:w-80 lg:w-96 xl:w-80'}
               bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border-r border-slate-200 dark:border-slate-700
               transform transition-transform duration-300 ease-in-out
-              ${isMobileControlsOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-              ${isControlsPanelCollapsed ? 'hidden md:hidden' : 'block'}
+              ${isMobileControlsOpen && !showAIPanel ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+              ${isControlsPanelCollapsed ? 'hidden md:hidden' : (showAIPanel ? 'hidden md:block' : 'block')}
               overflow-y-auto flex-shrink-0
             `}>
-              <div className={`${isControlsPanelCollapsed ? 'p-2' : 'p-4 md:p-6'} space-y-4 md:space-y-6`}>
+              <div className={`${isControlsPanelCollapsed ? 'p-2' : 'p-2 md:p-6'} space-y-2 md:space-y-6`}>
                 {/* Mobile Close Button */}
-                <div className="md:hidden flex items-center justify-between mb-4">
+                <div className="md:hidden flex items-center justify-between mb-2">
                   <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-200">Interactive Mode</h3>
                   <button
                     onClick={() => setIsMobileControlsOpen(false)}
@@ -2071,18 +2081,18 @@ const NetworkView: React.FC = () => {
                           onKeywordActivation={handleKeywordActivation}
                         />
                         
-                        {/* Quick Keywords */}
-                        <div className="space-y-2">
+                        {/* Quick Keywords - Hidden on mobile */}
+                        <div className="hidden md:block space-y-2">
                           <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                             Quick Keywords from {currentProject.name}:
                           </p>
-                          <div className="flex flex-wrap gap-2">
+                          <div className="flex flex-wrap gap-1">
                             {quickKeywords.length > 0 ? (
                               quickKeywords.map(quickKeyword => (
                                 <button
                                   key={quickKeyword}
                                   onClick={() => handleQuickKeyword(quickKeyword)}
-                                  className={`px-3 py-1 text-sm rounded-full transition-colors touch-manipulation ${
+                                  className={`px-2 py-0.5 text-xs rounded-full transition-colors touch-manipulation ${
                                     keyword === quickKeyword
                                       ? 'bg-blue-500 text-white'
                                       : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-800/50 active:bg-blue-300 dark:active:bg-blue-800'
@@ -2757,7 +2767,7 @@ const NetworkView: React.FC = () => {
           <>
             {/* Mobile Backdrop Overlay */}
             <div 
-              className="md:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-30"
+              className="md:hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-[59]"
               onClick={() => setShowAIPanel(false)}
             />
             
@@ -2765,7 +2775,7 @@ const NetworkView: React.FC = () => {
           <div 
             ref={aiPanelRef}
             className={`
-              fixed md:static inset-y-0 right-0 z-40 md:z-auto
+              fixed md:static inset-y-0 right-0 z-[60] md:z-auto
               w-full sm:w-96 md:w-auto
               border-l border-slate-200 dark:border-slate-700 
               bg-white/98 dark:bg-slate-900/98 backdrop-blur-md 
