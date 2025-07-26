@@ -142,7 +142,11 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
     // Custom wheel zoom handler
     const wheelHandler = (event: WheelEvent) => {
       if (event.ctrlKey) return; // Allow browser zoom with Ctrl+wheel
-      event.preventDefault();
+      try {
+        event.preventDefault();
+      } catch (_) {
+        // Ignore preventDefault error in passive event listeners
+      }
       
       const rect = svgElement.getBoundingClientRect();
       const centerX = rect.width / 2;
@@ -202,7 +206,11 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
     
     // Custom touch handlers for mobile
     const touchStartHandler = (event: TouchEvent) => {
-      event.preventDefault();
+      try {
+        event.preventDefault();
+      } catch (_) {
+        // Ignore preventDefault error in passive event listeners
+      }
       
       if (event.touches.length === 1) {
         // Single touch - start dragging
@@ -222,7 +230,11 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
     };
     
     const touchMoveHandler = (event: TouchEvent) => {
-      event.preventDefault();
+      try {
+        event.preventDefault();
+      } catch (_) {
+        // Ignore preventDefault error in passive event listeners
+      }
       
       if (event.touches.length === 1 && isDragging) {
         // Single touch drag
@@ -261,7 +273,11 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
     };
     
     const touchEndHandler = (event: TouchEvent) => {
-      event.preventDefault();
+      try {
+        event.preventDefault();
+      } catch (_) {
+        // Ignore preventDefault error in passive event listeners
+      }
       isDragging = false;
       lastDistance = 0;
     };

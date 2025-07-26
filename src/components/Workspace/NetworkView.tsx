@@ -1246,12 +1246,13 @@ const NetworkView: React.FC = () => {
         {/* Fullscreen Visualization */}
         <div className="absolute inset-0 pt-32 pb-24">
           <NetworkVisualization
-            resetNetwork={handleReset}
             nodes={filteredNodes}
             connections={filteredConnections}
             layers={currentProject?.settings?.layers}
             nodeSize={currentProject?.settings?.nodeSize}
             onNodeClick={handleNodeClick}
+            zoomLevel={zoomLevel}
+            showLabels={showLabels}
             className="h-full w-full"
           />
         </div>
@@ -1269,7 +1270,6 @@ const NetworkView: React.FC = () => {
               onKeywordActivation={handleKeywordActivation}
               isProcessing={isProcessing}
               isTyping={isTyping}
-              placeholder="Activate nodes with keywords..."
             />
           </div>
           
@@ -2542,7 +2542,6 @@ const NetworkView: React.FC = () => {
           <div className="flex-1 p-4 min-h-0">
             {isFullscreen ? (
               <NetworkVisualization
-                resetNetwork={handleReset}
                 key={`fullscreen-vis-${layersVersion}`}
                 nodes={filteredNodes}
                 connections={filteredConnections}
@@ -2551,12 +2550,10 @@ const NetworkView: React.FC = () => {
                 onNodeClick={handleNodeClick}
                 zoomLevel={zoomLevel}
                 showLabels={showLabels}
-                activationMode={activationMode}
                 className="h-full w-full"
               />
             ) : (
               <NetworkVisualization
-                resetNetwork={handleReset}
                 key={`network-visualization-${layersVersion}`}
                 nodes={filteredNodes}
                 connections={filteredConnections}
@@ -2565,7 +2562,6 @@ const NetworkView: React.FC = () => {
                 onNodeClick={handleNodeClick}
                 zoomLevel={zoomLevel}
                 showLabels={showLabels}
-                activationMode={activationMode}
                 className="h-full w-full"
               />
             )}
