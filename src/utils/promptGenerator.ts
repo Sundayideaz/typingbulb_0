@@ -209,13 +209,8 @@ export const getActivatedNodesSummary = (networkState: NetworkState): string => 
     return "No nodes activated";
   }
 
-  // Sort by activation strength
-  activatedNodes.sort((a, b) => b.activationStrength - a.activationStrength);
-  
-  // Take top 5 most activated nodes
-  const topNodes = activatedNodes.slice(0, 5);
-  
-  return `Activated ${activatedNodes.length} nodes, including: ${topNodes.map(n => n.name).join(', ')}${activatedNodes.length > 5 ? '...' : ''}`;
+  // We no longer need to sort or limit the nodes since we're just showing the count
+  return `${activatedNodes.length}N`;
 }
 
 /**

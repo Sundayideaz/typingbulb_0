@@ -3,11 +3,10 @@ import { Node as NetworkNode } from '../../types';
 import { useNetworkState } from '../../hooks/useNetworkState';
 import { useProjectManager } from '../../hooks/useProjectManager';
 import NetworkVisualization from '../../components/NetworkVisualization';
-import { debugKeywordPresence } from '../../utils/keywordUtils';
 import NetworkMetrics from './NetworkView/NetworkMetrics';
 import KeywordInput from './NetworkView/KeywordInput';
 import EnhancedPromptDisplay from './NetworkView/EnhancedPromptDisplay';
-import { Menu, X, Search, ChevronLeft, ChevronRight, Filter, Eye, EyeOff, Download, MessageSquare, Copy, Check, Send, BrainCircuit, Loader2, Zap, Play, RotateCcw } from 'lucide-react';
+import { Menu, X, Search, ChevronLeft, ChevronRight, Filter, Eye, EyeOff, Download, MessageSquare, BrainCircuit, Loader2, Zap, Play, RotateCcw, CircleChevronRight } from 'lucide-react';
 import SettingsButton from '../Settings/SettingsButton';
 import MissingAPIKeyMessage from '../Settings/MissingAPIKeyMessage';
 import LLMCostDisplay from '../AI/LLMCostDisplay';
@@ -47,7 +46,7 @@ const NetworkView: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [isMobileControlsOpen, setIsMobileControlsOpen] = useState(false);
-  const [isControlsPanelCollapsed, setIsControlsPanelCollapsed] = useState(false);
+  const [isControlsPanelCollapsed, setIsControlsPanelCollapsed] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showLLMPrompt, setShowLLMPrompt] = useState(false);
   const [generatedPrompt, setGeneratedPrompt] = useState('');
@@ -319,28 +318,35 @@ const NetworkView: React.FC = () => {
   }, [mode, activateByKeyword, setKeyword]);
 
   const handleKeywordActivation = useCallback(() => {
-    if (keyword.trim()) {
+    if (keyword && !isProcessing) {
       console.log('%c🚀 KEYWORD ACTIVATION ATTEMPT', 'background: #4a4a4a; color: #ff9; padding: 2px 5px; border-radius: 3px; font-weight: bold;');
       console.log(`Attempting to activate keyword: "${keyword.trim()}"`);
       
-      // Debug why the keyword might not be activating any nodes
-      if (networkState && networkState.nodes) {
-        console.log('Running keyword debug check...');
-        debugKeywordPresence(keyword.trim(), networkState.nodes);
-      } else {
-        console.error('Cannot debug: networkState or nodes not available');
-      }
-      
       setIsProcessing(true);
-      activateByKeyword(keyword.trim());
+      activateByKeyword(keyword);
       
-      if (processingTimeoutRef.current) {
-        clearTimeout(processingTimeoutRef.current);
+      // Focus the mobile input after activation
+      const mobileInput = document.querySelector('.md\\:hidden input') as HTMLInputElement;
+      if (mobileInput) {
+        // Use setTimeout to ensure focus is maintained after React re-renders
+        setTimeout(() => {
+          mobileInput.focus();
+          // Set isTyping to true to maintain focus
+          setIsTyping(true);
+        }, 50);
       }
       
-      processingTimeoutRef.current = setTimeout(() => setIsProcessing(false), 1000);
+      // Clear processing state after a short delay
+      setTimeout(() => {
+        setIsProcessing(false);
+      }, 1000);
     }
-  }, [keyword, activateByKeyword, setIsProcessing, networkState]);
+  }, [keyword, activateByKeyword, isProcessing]);
+
+  // Debug effect to track keyword state changes
+  useEffect(() => {
+    console.log('🔍 KEYWORD STATE CHANGED:', keyword);
+  }, [keyword]);
 
   // Auto-generate prompt whenever nodes are activated or keyword changes
   useEffect(() => {
@@ -875,9 +881,8 @@ const NetworkView: React.FC = () => {
     };
   }, [refreshApiKeys, pendingLLMRequest, selectedAIProvider, sendToLLM]);
 
-  // Use a stable reference for the handleKeywordChange function to prevent re-renders
-  const handleKeywordChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
+  // Internal function that handles the actual keyword change logic
+  const handleKeywordChangeInternal = useCallback((value: string) => {
     
     // Update the keyword state immediately to reflect user input
     setKeyword(value);
@@ -933,6 +938,14 @@ const NetworkView: React.FC = () => {
     }, debounceDelay); // Use the debounce delay from project settings
   }, [activateByKeyword, resetNetwork, isTyping, currentProject]); // Include all dependencies
   
+  // Use a stable reference for the handleKeywordChange function to prevent re-renders
+  const handleKeywordChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    handleKeywordChangeInternal(value);
+  }, [handleKeywordChangeInternal]);
+
+  // We're using the inline onChange handler directly in the JSX instead of this function
+  // This ensures the keyword state is updated immediately without any issues
 
   useEffect(() => {
     return () => {
@@ -1086,7 +1099,7 @@ const NetworkView: React.FC = () => {
                           </span>
                         </div>
                         <div className="text-xs text-green-400">
-                          {activeNodes.length} nodes responding • {networkState.connections.filter(c => c.activated).length} connections active
+                          {activeNodes.length}N • {networkState.connections.filter(c => c.activated).length}C
                         </div>
                       </div>
                     )}
@@ -1178,7 +1191,7 @@ const NetworkView: React.FC = () => {
           <div className="absolute top-4 left-4 right-4 z-10 flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <h2 className="text-xl font-bold text-white">
-              {currentProject.name} - Interactive Network
+              {currentProject?.name || "Project Name"}
             </h2>
             {mode === 'interactive' && (
               <div className="flex items-center space-x-2 text-sm text-slate-300">
@@ -1196,39 +1209,20 @@ const NetworkView: React.FC = () => {
           <div className="flex items-center space-x-2">
             <button
               onClick={handleReset}
-              className="flex items-center space-x-2 px-3 py-2 bg-slate-700/80 hover:bg-slate-600/80 text-white rounded-lg transition-colors"
+              className="p-2 bg-slate-700/80 hover:bg-slate-600/80 text-white rounded-lg transition-colors"
+              title="Reset Network"
             >
-              <RotateCcw className="w-4 h-4" />
-              <span>Reset</span>
+              <RotateCcw className="w-5 h-5" />
             </button>
             <button
               onClick={toggleFullscreen}
-              className="flex items-center space-x-2 px-3 py-2 bg-slate-700/80 hover:bg-slate-600/80 text-white rounded-lg transition-colors"
+              className="p-2 bg-slate-700/80 hover:bg-slate-600/80 text-white rounded-lg transition-colors"
+              title="Exit Fullscreen"
             >
-              <X className="w-4 h-4" />
-              <span>Exit Fullscreen</span>
+              <X className="w-5 h-5" />
             </button>
           </div>
         </div>
-
-        {/* Fullscreen Keyword Input */}
-        {(mode === 'interactive') && (
-          <div className="absolute top-20 left-4 right-4 z-10">
-            <div className="max-w-md mx-auto">
-              <div className="flex flex-col gap-2">
-                <MemoizedKeywordInput 
-                  keyword={keyword}
-                  isProcessing={isProcessing}
-                  isTyping={isTyping}
-                  onKeywordChange={handleKeywordChange}
-                  onKeywordActivation={handleKeywordActivation}
-                />
-                
-
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Quick Keywords - Vertical Layout on Left Side - Hidden on mobile */}
         {(mode === 'interactive') && quickKeywords.length > 0 && !isMobileView && (
@@ -1252,6 +1246,7 @@ const NetworkView: React.FC = () => {
         {/* Fullscreen Visualization */}
         <div className="absolute inset-0 pt-32 pb-24">
           <NetworkVisualization
+            resetNetwork={handleReset}
             nodes={filteredNodes}
             connections={filteredConnections}
             layers={currentProject?.settings?.layers}
@@ -1261,139 +1256,271 @@ const NetworkView: React.FC = () => {
           />
         </div>
         
-        {/* Fullscreen Prompt Controls - Bottom */}
-        {showLLMPrompt && (
+        {/* Keyword Input for Fullscreen - Reorganized with input on top */}
+        <div className="absolute bottom-4 left-4 right-4 z-40">
+          {/* Text summary and Keyword Input - Now at the top */}
+          <div className="mb-3">
+            <div className="text-xs text-slate-500 dark:text-slate-400 mb-1">
+              {getActivatedNodesSummary(networkState)}
+            </div>
+            <MemoizedKeywordInput
+              keyword={keyword}
+              onKeywordChange={handleKeywordChange}
+              onKeywordActivation={handleKeywordActivation}
+              isProcessing={isProcessing}
+              isTyping={isTyping}
+              placeholder="Activate nodes with keywords..."
+            />
+          </div>
+          
+          {/* Action Buttons Row - Now below the input */}
+          <div className="flex items-center space-x-3">
+            {/* Buttons on the complete left */}
+            <div className="flex items-center space-x-2">
+              {/* Activation Mode Toggle (ICON ONLY) */}
+              <div className="flex bg-slate-700 rounded-lg p-1">
+                <button
+                  onClick={() => setUseBulbMode(true)}
+                  className={`flex items-center gap-1 px-2 py-1.5 rounded-md text-xl font-medium transition-all ${
+                    useBulbMode
+                      ? 'bg-orange-500 text-white shadow-md'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-600'
+                  }`}
+                  title="Salt Mode"
+                >
+                  <span>🧂</span>
+                </button>
+                <button
+                  onClick={() => setUseBulbMode(false)}
+                  className={`flex items-center gap-1 px-2 py-1.5 rounded-md text-xl font-medium transition-all ${
+                    !useBulbMode
+                      ? 'bg-slate-500 text-white shadow-md'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-600'
+                  }`}
+                  title="NoSalt Mode"
+                >
+                  <span>🥛</span>
+                </button>
+              </div>
+
+              {/* Pepper Button (AI Enhancements) - Hidden in fullscreen mode */}
+              {useBulbMode && !isFullscreen && (
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setShowAIPanel(false); // Explicitly close AI Response panel
+                    setShowAIEnhancementsPanel(!showAIEnhancementsPanel);
+                  }}
+                  className={`p-2 rounded-md transition-colors text-xl ${
+                    showAIEnhancementsPanel
+                      ? 'bg-orange-600 text-white'
+                      : 'bg-slate-600 hover:bg-slate-700 text-white'
+                  }`}
+                  title="Pepper (AI Enhancements)"
+                >
+                  <span>🌶️</span>
+                </button>
+              )}
+              
+              {/* Pickles Button (Response Structure) - Hidden in fullscreen mode */}
+              {useBulbMode && !isFullscreen && (
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setShowAIPanel(false); // Explicitly close AI Response panel
+                    setShowResponseStructurePanel(!showResponseStructurePanel);
+                  }}
+                  className={`p-2 rounded-md transition-colors text-xl ${
+                    showResponseStructurePanel
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-slate-600 hover:bg-slate-700 text-white'
+                  }`}
+                  title="Pickles (Response Structure)"
+                >
+                  <span>🥒</span>
+                </button>
+              )}
+              
+              {/* Charms Button (Magic) - Hidden in fullscreen mode */}
+              {useBulbMode && !isFullscreen && (
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setShowAIPanel(false); // Explicitly close AI Response panel
+                    setShowEnhancedPromptPanel(!showEnhancedPromptPanel);
+                  }}
+                  className={`p-2 rounded-md transition-colors text-xl ${
+                    showEnhancedPromptPanel
+                      ? 'bg-purple-600 text-white'
+                      : 'bg-slate-600 hover:bg-slate-700 text-white'
+                  }`}
+                  title="Charms (Magic)"
+                >
+                  <span>🪄</span>
+                </button>
+              )}
+
+              {/* Copy Prompt Button */}
+              <button
+                onClick={handleCopyPrompt}
+                className={`p-2 rounded-md transition-colors text-xl ${
+                  promptCopied
+                    ? 'bg-green-600 text-white'
+                    : 'bg-blue-600 hover:bg-blue-700 text-white'
+                }`}
+                title="Copy Prompt"
+              >
+                <span>{promptCopied ? '🎉' : '📋'}</span>
+              </button>
+
+              {/* Generate Prompt Button (ICON ONLY) */}
+              <button
+                onClick={() => {
+                  setShowAIEnhancementsPanel(false);
+                  setShowResponseStructurePanel(false);
+                  setShowEnhancedPromptPanel(false);
+                  setShowAIPanel(true);
+                  sendToLLM();
+                }}
+                disabled={!generatedPrompt || isLoadingAIResponse}
+                className="p-2 rounded-md bg-slate-800 hover:bg-slate-700 text-white disabled:bg-slate-900 disabled:cursor-not-allowed"
+                title="Send to AI"
+              >
+                {isLoadingAIResponse ? <Loader2 className="w-7 h-7 animate-spin text-blue-400" /> : <CircleChevronRight className="w-7 h-7 stroke-[2.5px] text-blue-400" />}
+              </button>
+            </div>
+            
+            {/* Spacer to maintain layout - Input moved to top */}
+            <div className="flex-grow"></div>
+          </div>
+        </div>
+
+        {/* Fullscreen Prompt Controls - Bottom - DISABLED to prevent duplication */}
+        {(process.env.NODE_ENV === 'never') && showLLMPrompt && isFullscreen && (
           <div className="absolute bottom-0 left-0 right-0 bg-slate-800/95 backdrop-blur-sm border-t border-slate-700 p-4 z-20">
             <div className="max-w-6xl mx-auto">
               {/* Prompt Summary */}
               <div className="mb-3 text-slate-300 text-sm">
-                <p>{getActivatedNodesSummary(networkState)}</p>
+                <p>{networkState ? getActivatedNodesSummary(networkState) : ''}</p>
               </div>
               
-              {/* Prompt Controls Row - Responsive Flexbox Container */}
-              <div className="flex items-center flex-wrap gap-2 sm:gap-3 md:gap-4 justify-start overflow-hidden">
-                {/* Bulb/NoBulb Mode Toggle - Responsive */}
-                <div className="flex bg-slate-700 rounded-lg p-1 min-w-0 flex-shrink-0">
+              {/* Prompt Controls Row - All buttons on the left */}
+              <div className="flex items-center gap-2 justify-start overflow-hidden">
+                {/* All Control Buttons on the Left */}
+                <div className="flex items-center gap-2">
+                  {/* Salt/NoSalt Mode Toggle */}
+                  <div className="flex bg-slate-700 rounded-lg p-1">
+                    <button
+                      onClick={() => setUseBulbMode(true)}
+                      className={`flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium transition-all ${
+                        useBulbMode
+                          ? 'bg-orange-500 text-white shadow-md'
+                          : 'text-slate-300 hover:text-white hover:bg-slate-600'
+                      }`}
+                      title="Salt Mode"
+                    >
+                      <span>🧂</span>
+                    </button>
+                    <button
+                      onClick={() => setUseBulbMode(false)}
+                      className={`flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium transition-all ${
+                        !useBulbMode
+                          ? 'bg-slate-500 text-white shadow-md'
+                          : 'text-slate-300 hover:text-white hover:bg-slate-600'
+                      }`}
+                      title="NoSalt Mode"
+                    >
+                      <span>🚫</span>
+                    </button>
+                  </div>
+                  
+                  {/* Pepper Button (AI Enhancements) */}
+                  {useBulbMode && (
+                    <button
+                      onClick={() => setShowAIEnhancementsPanel(!showAIEnhancementsPanel)}
+                      className={`flex items-center px-2 py-1.5 rounded-md text-xs transition-colors ${
+                        showAIEnhancementsPanel
+                          ? 'bg-orange-600 text-white'
+                          : 'bg-slate-600 hover:bg-slate-700 text-white'
+                      }`}
+                      title="Pepper (AI Enhancements)"
+                    >
+                      <span>🚀</span>
+                    </button>
+                  )}
+                  
+                  {/* Pickles Button (Response Structure) */}
+                  {useBulbMode && (
+                    <button
+                      onClick={() => setShowResponseStructurePanel(!showResponseStructurePanel)}
+                      className={`flex items-center px-2 py-1.5 rounded-md text-xs transition-colors ${
+                        showResponseStructurePanel
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-slate-600 hover:bg-slate-700 text-white'
+                      }`}
+                      title="Pickles (Response Structure)"
+                    >
+                      <span>🥒</span>
+                    </button>
+                  )}
+                  
+                  {/* Charms Button (Magic) */}
+                  {useBulbMode && (
+                    <button
+                      onClick={() => setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}
+                      className={`flex items-center px-2 py-1.5 rounded-md text-xs transition-colors ${
+                        showEnhancedPromptPanel
+                          ? 'bg-purple-600 text-white'
+                          : 'bg-slate-600 hover:bg-slate-700 text-white'
+                      }`}
+                      title="Charms (Magic)"
+                    >
+                      <span>🪄</span>
+                    </button>
+                  )}
+                  
+                  {/* Copy Prompt Button */}
                   <button
-                    onClick={() => setUseBulbMode(true)}
-                    className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm font-medium transition-all min-w-0 flex-shrink-0 ${
-                      useBulbMode
-                        ? 'bg-orange-500 text-white shadow-md'
-                        : 'text-slate-300 hover:text-white hover:bg-slate-600'
+                    onClick={handleCopyPrompt}
+                    className={`flex items-center px-2 py-1.5 rounded-md text-xs transition-colors ${
+                      promptCopied
+                        ? 'bg-green-600 text-white'
+                        : 'bg-blue-600 hover:bg-blue-700 text-white'
                     }`}
+                    title="Copy Prompt"
                   >
-                    <span className="text-xs sm:text-sm">🧂</span>
-                    <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">Salt</span>
+                    <span>{promptCopied ? '🎉' : '📝'}</span>
                   </button>
+                  
+                  {/* Send to AI Button */}
                   <button
-                    onClick={() => setUseBulbMode(false)}
-                    className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm font-medium transition-all min-w-0 flex-shrink-0 ${
-                      !useBulbMode
-                        ? 'bg-slate-500 text-white shadow-md'
-                        : 'text-slate-300 hover:text-white hover:bg-slate-600'
-                    }`}
+                    onClick={() => {
+                      setShowAIEnhancementsPanel(false);
+                      setShowResponseStructurePanel(false);
+                      setShowEnhancedPromptPanel(false);
+                      setShowAIPanel(true);
+                      sendToLLM();
+                    }}
+                    disabled={!generatedPrompt || isLoadingAIResponse}
+                    className={`flex items-center px-2 py-1.5 rounded-md text-xs font-medium transition-all ${
+                      useBulbMode
+                        ? 'bg-orange-500 hover:bg-orange-600 disabled:bg-orange-300'
+                        : 'bg-slate-600 hover:bg-slate-700 disabled:bg-slate-400'
+                    } disabled:cursor-not-allowed text-white`}
+                    title="Send to AI (Qi Go)"
                   >
-                    <span className="text-xs sm:text-sm">📄</span>
-                    <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">NoSalt</span>
+                    {isLoadingAIResponse ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <span>✈️</span>
+                    )}
                   </button>
                 </div>
                 
-                {/* AI Enhancements Panel Toggle - Responsive */}
-                {useBulbMode && (
-                  <button
-                    onClick={() => setShowAIEnhancementsPanel(!showAIEnhancementsPanel)}
-                    className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm transition-colors min-w-0 flex-shrink-0 ${
-                      showAIEnhancementsPanel
-                        ? 'bg-orange-600 text-white'
-                        : 'bg-slate-600 hover:bg-slate-700 text-white'
-                    }`}
-                  >
-                    <span className="text-xs sm:text-sm">🔥</span>
-                    <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">{showAIEnhancementsPanel ? 'Hide' : 'Pepper'}</span>
-                  </button>
-                )}
-                
-                {/* Response Structure Panel Toggle - Responsive */}
-                {useBulbMode && (
-                  <button
-                    onClick={() => setShowResponseStructurePanel(!showResponseStructurePanel)}
-                    className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm transition-colors min-w-0 flex-shrink-0 ${
-                      showResponseStructurePanel
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-slate-600 hover:bg-slate-700 text-white'
-                    }`}
-                  >
-                    <span className="text-xs sm:text-sm">📋</span>
-                    <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">{showResponseStructurePanel ? 'Hide' : 'Pickles'}</span>
-                  </button>
-                )}
-                
-                {/* Charms Button (Magic) - Responsive */}
-                {useBulbMode && (
-                  <button
-                    onClick={() => setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}
-                    className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-md text-xs sm:text-sm transition-colors min-w-0 flex-shrink-0 ${
-                      showEnhancedPromptPanel
-                        ? 'bg-purple-600 text-white'
-                        : 'bg-slate-600 hover:bg-slate-700 text-white'
-                    }`}
-                  >
-                    <span className="text-xs sm:text-sm">✨</span>
-                    <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">{showEnhancedPromptPanel ? 'Hide Magic' : 'Magic'}</span>
-                  </button>
-                )}
-                
-                {/* Copy Prompt Button */}
-                <button
-                  onClick={handleCopyPrompt}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm transition-colors ${
-                    promptCopied
-                      ? 'bg-green-600 text-white'
-                      : 'bg-blue-600 hover:bg-blue-700 text-white'
-                  }`}
-                >
-                  {promptCopied ? (
-                    <>
-                      <Check className="w-4 h-4" />
-                      <span>Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-4 h-4" />
-                      <span>Copy Prompt</span>
-                    </>
-                  )}
-                </button>
-                
-                {/* Send to AI Button */}
-                <button
-                  onClick={() => {
-                    setShowAIEnhancementsPanel(false);
-                    setShowResponseStructurePanel(false);
-                    setShowEnhancedPromptPanel(false);
-                    setShowAIPanel(true);
-                    sendToLLM();
-                  }}
-                  disabled={!generatedPrompt || isLoadingAIResponse}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-md text-white font-medium transition-all ${
-                    useBulbMode
-                      ? 'bg-orange-500 hover:bg-orange-600 disabled:bg-orange-300'
-                      : 'bg-slate-600 hover:bg-slate-700 disabled:bg-slate-400'
-                  } disabled:cursor-not-allowed`}
-                >
-                  {isLoadingAIResponse ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Sending...</span>
-                    </>
-                  ) : (
-                    <>
-                      {useBulbMode ? '🔥' : '📄'}
-                      <span>Qi Go</span>
-                      <Send className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
+                {/* Mobile Keyword Input moved to bottom of screen */}
               </div>
               
               {/* AI Enhancements Panel */}
@@ -1934,7 +2061,7 @@ const NetworkView: React.FC = () => {
       {mode === 'interactive' && !isFullscreen && !showAIPanel && (
         <button
           onClick={() => setIsMobileControlsOpen(true)}
-          className="md:hidden fixed top-20 right-4 z-50 p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg"
+          className="md:hidden fixed top-20 left-4 z-50 p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg"
           aria-label="Open controls"
         >
           <Menu className="w-5 h-5 text-slate-600 dark:text-slate-300" />
@@ -2119,7 +2246,7 @@ const NetworkView: React.FC = () => {
                               </span>
                             </div>
                             <div className="text-xs text-green-700 dark:text-green-400">
-                              {activeNodes.length} nodes responding • {networkState.connections.filter(c => c.activated).length} connections active
+                              {activeNodes.length}N • {networkState.connections.filter(c => c.activated).length}C
                             </div>
                           </div>
                         )}
@@ -2413,18 +2540,35 @@ const NetworkView: React.FC = () => {
 
           {/* Visualization */}
           <div className="flex-1 p-4 min-h-0">
-            <NetworkVisualization
-              key={`network-visualization-${layersVersion}`}
-              nodes={filteredNodes}
-              connections={filteredConnections}
-              layers={currentProject?.settings?.layers}
-              nodeSize={currentProject?.settings?.nodeSize}
-              onNodeClick={handleNodeClick}
-              zoomLevel={zoomLevel}
-              showLabels={showLabels}
-              activationMode={activationMode}
-              className="h-full w-full"
-            />
+            {isFullscreen ? (
+              <NetworkVisualization
+                resetNetwork={handleReset}
+                key={`fullscreen-vis-${layersVersion}`}
+                nodes={filteredNodes}
+                connections={filteredConnections}
+                layers={currentProject?.settings?.layers}
+                nodeSize={currentProject?.settings?.nodeSize}
+                onNodeClick={handleNodeClick}
+                zoomLevel={zoomLevel}
+                showLabels={showLabels}
+                activationMode={activationMode}
+                className="h-full w-full"
+              />
+            ) : (
+              <NetworkVisualization
+                resetNetwork={handleReset}
+                key={`network-visualization-${layersVersion}`}
+                nodes={filteredNodes}
+                connections={filteredConnections}
+                layers={currentProject?.settings?.layers}
+                nodeSize={currentProject?.settings?.nodeSize}
+                onNodeClick={handleNodeClick}
+                zoomLevel={zoomLevel}
+                showLabels={showLabels}
+                activationMode={activationMode}
+                className="h-full w-full"
+              />
+            )}
           </div>
 
           {/* Footer Stats */}
@@ -2451,9 +2595,9 @@ const NetworkView: React.FC = () => {
                 </div>
               </div>
               
-              {/* Prompt Area - Always shown when showLLMPrompt is true */}
-              {showLLMPrompt && (
-                <div className="border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-800/50 overflow-hidden">
+              {/* Prompt Area - Only shown in regular view (not fullscreen) and hidden on mobile */}
+              {showLLMPrompt && !isFullscreen && (
+                <div className="hidden md:block border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-800/50 overflow-hidden">
                   <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-800 px-4 py-2">
                     <div className="flex items-center">
                       <MessageSquare className="w-4 h-4 text-blue-500 dark:text-blue-400 mr-2" />
@@ -2466,17 +2610,7 @@ const NetworkView: React.FC = () => {
                         className="flex items-center space-x-1 px-2 py-1 text-xs rounded-md bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
                         title="Copy prompt to clipboard"
                       >
-                        {promptCopied ? (
-                          <>
-                            <Check className="w-3 h-3 text-green-500" />
-                            <span>Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3 h-3" />
-                            <span>Copy</span>
-                          </>
-                        )}
+                        <span className="text-sm">{promptCopied ? '🎉' : '📋'}</span>
                       </button>
                       
                       {/* Bulb/NoBulb Mode Toggle - Responsive */}
@@ -2490,10 +2624,7 @@ const NetworkView: React.FC = () => {
                           }`}
                           title="Enhanced mode with all TypingBulb refinements and node-linked improvements"
                         >
-                          <svg className="w-3 h-3 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M9 21c0 .5.4 1 1 1h4c.6 0 1-.5 1-1v-1H9v1zm3-19C8.1 2 5 5.1 5 9c0 2.4 1.2 4.5 3 5.7V17c0 .5.4 1 1 1h6c.6 0 1-.5 1-1v-2.3c1.8-1.3 3-3.4 3-5.7 0-3.9-3.1-7-7-7z"/>
-                          </svg>
-                          <span className="hidden xs:inline text-xs truncate">Salt</span>
+                          <span className="text-sm">🧂</span>
                         </button>
                         <button
                           onClick={() => setUseBulbMode(false)}
@@ -2504,10 +2635,7 @@ const NetworkView: React.FC = () => {
                           }`}
                           title="Raw mode - send original query without any enhancements"
                         >
-                          <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                          </svg>
-                          <span className="hidden xs:inline text-xs truncate">NoSalt</span>
+                          <span className="text-sm">🥛</span>
                         </button>
                       </div>
                       
@@ -2527,8 +2655,7 @@ const NetworkView: React.FC = () => {
                               : 'bg-slate-600 hover:bg-slate-700 text-white'
                           }`}
                         >
-                          <span className="text-xs sm:text-sm">🔥</span>
-                          <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">{showAIEnhancementsPanel ? 'Hide' : 'Pepper'}</span>
+                          <span className="text-sm">🌶️</span>
                         </button>
                       )}
                       
@@ -2548,8 +2675,7 @@ const NetworkView: React.FC = () => {
                               : 'bg-slate-600 hover:bg-slate-700 text-white'
                           }`}
                         >
-                          <span className="text-xs sm:text-sm">📋</span>
-                          <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">{showResponseStructurePanel ? 'Hide' : 'Pickles'}</span>
+                          <span className="text-sm">🥒</span>
                         </button>
                       )}
                       
@@ -2569,8 +2695,7 @@ const NetworkView: React.FC = () => {
                               : 'bg-slate-600 hover:bg-slate-700 text-white'
                           }`}
                         >
-                          <span className="text-xs sm:text-sm">✨</span>
-                          <span className="hidden xs:inline sm:inline text-xs sm:text-sm truncate">{showEnhancedPromptPanel ? 'Hide Magic' : 'Magic'}</span>
+                          <span className="text-sm">🪄</span>
                         </button>
                       )}
                       
@@ -2584,8 +2709,7 @@ const NetworkView: React.FC = () => {
                         }`}
                         title={`Send to AI model ${useBulbMode ? '(Enhanced with TypingBulb refinements)' : '(Raw query only)'}`}
                       >
-                        <Send className="w-3 h-3" />
-                        <span>Qi Go {useBulbMode ? '🔥' : '📄'}</span>
+                        <CircleChevronRight className="w-7 h-7 stroke-[2.5px] text-blue-400" />
                       </button>
                     </div>
                   </div>
@@ -2652,9 +2776,7 @@ const NetworkView: React.FC = () => {
                       <div className="p-3">
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-orange-800 dark:text-orange-200">
-                              🔥 AI Enhancements
-                            </span>
+                            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">🔥 AI Enhancements</span>
                           </div>
                           <button 
                             onClick={() => setShowAIEnhancementsPanel(false)}
@@ -2686,9 +2808,7 @@ const NetworkView: React.FC = () => {
                       <div className="p-3">
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                              📋 Response Structure
-                            </span>
+                            <span className="text-sm font-medium text-blue-800 dark:text-blue-200">📋 Response Structure</span>
                           </div>
                           <button 
                             onClick={() => setShowResponseStructurePanel(false)}
@@ -2763,7 +2883,7 @@ const NetworkView: React.FC = () => {
         </div>
         
         {/* AI Response Panel - Responsive Overlay */}
-        {showAIPanel && !isFullscreen && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel && (
+        {showAIPanel && !isFullscreen && (
           <>
             {/* Mobile Backdrop Overlay */}
             <div 
@@ -3158,6 +3278,141 @@ const NetworkView: React.FC = () => {
           </>
         )}
       </div>
+      
+      {/* Mobile Keyword Input - Only shown on mobile and not in fullscreen mode */}
+      {!isFullscreen && (
+        <div className="md:hidden">
+          <div className="fixed bottom-0 left-0 right-0 bg-slate-800 border-t border-slate-600 z-[100] p-3">
+            {/* Node Activation Summary */}
+            <div className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+              {networkState?.nodes?.filter(node => node.activated)?.length > 0 ? (
+                `${networkState.nodes.filter(node => node.activated).length}N`
+              ) : '0N'}
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  value={keyword}
+                  onChange={(e) => {
+                    console.log('Mobile input change:', e.target.value);
+                    setKeyword(e.target.value);
+                    // Only set typing state if there's actual input
+                    if (e.target.value.trim()) {
+                      setIsTyping(true);
+                      setTimeout(() => setIsTyping(false), 1500);
+                    } else {
+                      setIsTyping(false);
+                    }
+                  }}
+                  onKeyPress={(e) => {
+                    if (e.key === 'Enter' && keyword.trim() && !isProcessing) {
+                      // Show the AI panel when activating keyword
+                      setShowAIPanel(true);
+                      // Set processing state
+                      setIsProcessing(true);
+                      // Call activateByKeyword function
+                      activateByKeyword(keyword).then(() => {
+                        // Reset processing state after activation completes
+                        setIsProcessing(false);
+                        // Generate and send prompt to LLM automatically
+                        console.log('Activation successful, generating prompt...');
+                        // Use setTimeout to ensure the activation state is fully updated
+                        setTimeout(() => {
+                          sendToLLM();
+                        }, 300);
+                      }).catch(error => {
+                        console.error('Error activating keyword:', error);
+                        setIsProcessing(false);
+                      });
+                    }
+                  }}
+                  placeholder="Type company or topic..."
+                  className="w-full px-4 py-3 bg-slate-700 border border-slate-600 text-white placeholder-slate-400 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all text-base"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck="false"
+                  autoCapitalize="off"
+                />
+                {(isProcessing || isTyping) && keyword.trim() && (
+                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                    <div className="w-4 h-4 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
+                  </div>
+                )}
+              </div>
+              
+              <button
+                onClick={() => {
+                  if (!isProcessing && keyword?.trim()) {
+                    console.log('Activating keyword:', keyword);
+                    // Show the AI panel when activating keyword
+                    setShowAIPanel(true);
+                    // Set processing state
+                    setIsProcessing(true);
+                    // Call activateByKeyword function
+                    activateByKeyword(keyword).then(() => {
+                      // Reset processing state after activation completes
+                      setIsProcessing(false);
+                      // Generate and send prompt to LLM automatically
+                      console.log('Activation successful, generating prompt...');
+                      // Use setTimeout to ensure the activation state is fully updated
+                      setTimeout(() => {
+                        sendToLLM();
+                      }, 300);
+                    }).catch(error => {
+                      console.error('Error activating keyword:', error);
+                      setIsProcessing(false);
+                    });
+                  }
+                }}
+                className={`px-3 py-2 rounded-lg text-sm font-medium flex items-center ${keyword?.trim() ? 'bg-blue-500 text-white' : 'bg-slate-600 text-slate-400'}`}
+                disabled={isProcessing || !keyword?.trim()}
+              >
+                {isProcessing ? (
+                  <>
+                    <Loader2 className="animate-spin mr-1 h-4 w-4" />
+                    <span>Processing</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Qi Go</span>
+                  </>
+                )}
+              </button>
+            </div>
+            
+            {/* Mode Toggle - Salt/NoSalt */}
+            <div className="flex items-center mt-2 space-x-2">
+              <div className="flex bg-slate-700 rounded-lg p-1">
+                <button
+                  onClick={() => setUseBulbMode(true)}
+                  className={`flex items-center gap-1 px-2 py-1 rounded-md text-sm font-medium transition-all ${
+                    useBulbMode
+                      ? 'bg-orange-500 text-white shadow-md'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-600'
+                  }`}
+                  title="Salt Mode"
+                >
+                  <span>🧂</span>
+                </button>
+                <button
+                  onClick={() => setUseBulbMode(false)}
+                  className={`flex items-center gap-1 px-2 py-1 rounded-md text-sm font-medium transition-all ${
+                    !useBulbMode
+                      ? 'bg-slate-500 text-white shadow-md'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-600'
+                  }`}
+                  title="NoSalt Mode"
+                >
+                  <span>🚫</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div className="h-32"></div>
+        </div>
+      )}
     </div>
   );
 };
