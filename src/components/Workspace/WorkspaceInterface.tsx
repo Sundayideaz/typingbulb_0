@@ -14,6 +14,7 @@ import ThemeToggle from '../ThemeToggle';
 // Firebase connection indicator removed
 import { useTheme } from '../../contexts/ThemeContext';
 
+
 type ExtendedWorkspaceView = WorkspaceView | 'nodes' | 'connections' | 'scenarios' | 'integration-guide' | 'keyword-categories' | 'settings' | 'layers';
 
 const WorkspaceInterface: React.FC = () => {
@@ -42,7 +43,8 @@ const WorkspaceInterface: React.FC = () => {
     // 4. Other Tools
     { id: 'testing', name: 'Testing Suite', icon: TestTube, description: 'Test and validate', category: 'other' },
     { id: 'debug', name: 'Debug Panel', icon: Bug, description: 'Advanced debugging', category: 'other' },
-    { id: 'storage', name: 'Data Storage', icon: Database, description: 'Manage saved data', category: 'other' }
+    { id: 'storage', name: 'Data Storage', icon: Database, description: 'Manage saved data', category: 'other' },
+
   ];
 
   const handleProjectSelect = (projectId: string) => {
@@ -100,6 +102,7 @@ const WorkspaceInterface: React.FC = () => {
         return <ScenarioManager />;
       case 'settings':
         return <ProjectSettingsView />;
+
       default:
         return <ProjectsView onProjectSelect={handleProjectSelect} />;
     }
@@ -346,6 +349,7 @@ const WorkspaceInterface: React.FC = () => {
           renderContent()
         )}
       </div>
+
     </div>
   );
 };

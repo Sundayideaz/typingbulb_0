@@ -248,9 +248,12 @@ export const useNetworkState = () => {
       
       try {
         // First try the full search keyword
+        console.log(`🔍 [TICKER DEBUG] Calling companySectorsService.getCompanySector with: "${searchKeyword}"`);
         sectorInfo = await companySectorsService.getCompanySector(searchKeyword);
+        console.log(`📊 [TICKER DEBUG] companySectorsService result:`, sectorInfo);
         if (sectorInfo) {
           matchedCompany = searchKeyword;
+          console.log(`✅ [TICKER DEBUG] Found sector info for company: "${matchedCompany}"`);
         } else if (isSentence) {
           // If it's a multi-word input and no full match, try each word
           for (const word of searchWords) {
@@ -1010,6 +1013,7 @@ export const useNetworkState = () => {
     restoreCheckpoint,
     resetNetwork,
     activationMode,
-    toggleActivationMode
+    toggleActivationMode,
+    updateNetworkState
   };
 };

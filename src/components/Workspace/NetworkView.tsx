@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
 import { Node as NetworkNode } from '../../types';
 import { useNetworkState } from '../../hooks/useNetworkState';
+import { logActivation, logDebug, logWarn } from '../../utils/logger';
 import { useProjectManager } from '../../hooks/useProjectManager';
 import NetworkVisualization from '../../components/NetworkVisualization';
 import NetworkMetrics from './NetworkView/NetworkMetrics';
@@ -317,13 +318,49 @@ const NetworkView: React.FC = () => {
     }
   }, [mode, activateByKeyword, setKeyword]);
 
-  const handleKeywordActivation = useCallback(() => {
+  // Universal activation function (same logic as NetworkControls)
+  const performUniversalActivation = useCallback(async (input: string) => {
+    logActivation('Universal activation initiated', { inputLength: input.length });
+    
+    if (!currentProject?.id) {
+      logWarn('No current project ID available, falling back to keyword activation');
+      await activateByKeyword(input);
+      return;
+    }
+    
+    try {
+      // Import the lookup service dynamically to avoid circular dependencies
+      const UniversalCompanyLookupService = (await import('../../services/universalCompanyLookup')).default;
+      const lookupService = UniversalCompanyLookupService.getInstance();
+      // Try to find company mapping first
+      const companyMapping = await lookupService.findCompany(input, currentProject.id);
+      
+      if (companyMapping) {
+        logDebug('Company mapping found');
+        
+        // Use company name for activation to get proper labels
+        await activateByKeyword(companyMapping.companyName);
+        return;
+      }
+      
+      // Finally fallback to keyword activation
+      logDebug('No company matches found, falling back to keyword activation');
+      await activateByKeyword(input);
+    } catch {
+      logWarn('Error in universal activation, falling back to keyword activation');
+      await activateByKeyword(input);
+    }
+  }, [currentProject?.id, activateByKeyword]);
+
+  const handleKeywordActivation = useCallback(async () => {
     if (keyword && !isProcessing) {
       console.log('%c🚀 KEYWORD ACTIVATION ATTEMPT', 'background: #4a4a4a; color: #ff9; padding: 2px 5px; border-radius: 3px; font-weight: bold;');
       console.log(`Attempting to activate keyword: "${keyword.trim()}"`);
       
       setIsProcessing(true);
-      activateByKeyword(keyword);
+      
+      // Use universal activation logic (same as NetworkControls)
+      await performUniversalActivation(keyword.trim());
       
       // Focus the mobile input after activation
       const mobileInput = document.querySelector('.md\\:hidden input') as HTMLInputElement;
@@ -341,7 +378,7 @@ const NetworkView: React.FC = () => {
         setIsProcessing(false);
       }, 1000);
     }
-  }, [keyword, activateByKeyword, isProcessing]);
+  }, [keyword, performUniversalActivation, isProcessing]);
 
   // Debug effect to track keyword state changes
   useEffect(() => {
@@ -879,7 +916,6 @@ const NetworkView: React.FC = () => {
     
     // Store references to the current values of functions and state
     // This prevents stale closures without requiring these in dependencies
-    const currentActivateByKeyword = activateByKeyword;
     const currentResetNetwork = resetNetwork;
     
     // Clear any previous debounce
@@ -903,8 +939,8 @@ const NetworkView: React.FC = () => {
         // Only set processing state if we're actually activating
         setIsProcessing(true);
         
-        // Activate the keyword using the captured reference
-        currentActivateByKeyword(value.trim());
+        // Activate the keyword using universal activation logic
+        performUniversalActivation(value.trim());
         
         // Clear any existing processing timeout
         if (processingTimeoutRef.current) {
@@ -921,7 +957,7 @@ const NetworkView: React.FC = () => {
         setIsProcessing(false);
       }
     }, debounceDelay); // Use the debounce delay from project settings
-  }, [activateByKeyword, resetNetwork, isTyping, currentProject]); // Include all dependencies
+  }, [performUniversalActivation, resetNetwork, isTyping, currentProject]); // Include all dependencies
   
   // Use a stable reference for the handleKeywordChange function to prevent re-renders
   const handleKeywordChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -957,10 +993,10 @@ const NetworkView: React.FC = () => {
     }
   };
 
-  const handleQuickKeyword = (quickKeyword: string) => {
+  const handleQuickKeyword = async (quickKeyword: string) => {
     setKeyword(quickKeyword);
     setIsProcessing(true);
-    activateByKeyword(quickKeyword);
+    await performUniversalActivation(quickKeyword);
     
     if (processingTimeoutRef.current) {
       clearTimeout(processingTimeoutRef.current);
@@ -3278,8 +3314,8 @@ const NetworkView: React.FC = () => {
                       setShowAIPanel(true);
                       // Set processing state
                       setIsProcessing(true);
-                      // Call activateByKeyword function
-                      activateByKeyword(keyword).then(() => {
+                      // Call performUniversalActivation function
+                      performUniversalActivation(keyword).then(() => {
                         // Reset processing state after activation completes
                         setIsProcessing(false);
                         // Generate and send prompt to LLM automatically
@@ -3316,8 +3352,8 @@ const NetworkView: React.FC = () => {
                     setShowAIPanel(true);
                     // Set processing state
                     setIsProcessing(true);
-                    // Call activateByKeyword function
-                    activateByKeyword(keyword).then(() => {
+                    // Call performUniversalActivation function
+                    performUniversalActivation(keyword).then(() => {
                       // Reset processing state after activation completes
                       setIsProcessing(false);
                       // Generate and send prompt to LLM automatically

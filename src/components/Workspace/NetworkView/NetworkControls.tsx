@@ -2,6 +2,9 @@ import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { ChevronLeft, ChevronRight, Play, RotateCcw, Zap, Search } from 'lucide-react';
 import { NetworkState, Project } from '../../../types';
 import { useNetworkState } from '../../../hooks/useNetworkState';
+import { logActivation, logDebug, logWarn } from '../../../utils/logger';
+import UniversalCompanyLookupService from '../../../services/universalCompanyLookup';
+import { companySectorsService } from '../../../services/companySectorsService';
 
 interface NetworkControlsProps {
   networkState: NetworkState;
@@ -18,7 +21,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   currentProject,
   onReset
 }) => {
-  const { activateByKeyword, runScenario, resetNetwork } = useNetworkState();
+  const { activateByKeyword, runScenario, resetNetwork, updateNetworkState } = useNetworkState();
   const [keyword, setKeyword] = useState('');
   const [selectedScenario, setSelectedScenario] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -61,6 +64,99 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
 
   const quickKeywords = getQuickKeywords();
 
+  // Direct ticker activation function that bypasses activateByKeyword
+  const activateTickerDirectly = async (companyMapping: { ticker: string; companyName: string; sectorName: string }) => {
+    logDebug('Direct ticker activation initiated');
+    
+    if (!networkState) return;
+    
+    try {
+      // Get sector information for the company
+      const sectorInfo = await companySectorsService.getCompanySector(companyMapping.companyName);
+      
+      // Create updated nodes with proper activation and labels
+      const updatedNodes = networkState.nodes.map(node => {
+        // Activate Subject node
+        if (node.name === 'Subject') {
+          return {
+            ...node,
+            activated: true,
+            activationStrength: 1.0,
+            lastActivated: new Date()
+          };
+        }
+        
+        // Activate Company node with company name label
+        if (node.name === 'Company') {
+          return {
+            ...node,
+            activated: true,
+            activationStrength: 1.0,
+            lastActivated: new Date(),
+            activationCategoryName: companyMapping.companyName.toUpperCase()
+          };
+        }
+        
+        // Activate Sectors node with sector name label
+        if (node.name === 'Sectors' && sectorInfo) {
+          return {
+            ...node,
+            activated: true,
+            activationStrength: 1.0,
+            lastActivated: new Date(),
+            activationCategoryName: sectorInfo.categoryName
+          };
+        }
+        
+        // Activate Peers node with peer companies
+        if (node.name === 'Peers' && sectorInfo) {
+          // Get peer companies
+          companySectorsService.getCompaniesBySector(sectorInfo.categoryName).then(peerCompanies => {
+            const peers = peerCompanies
+              .filter(company => company.company_name.toLowerCase() !== companyMapping.companyName.toLowerCase())
+              .slice(0, 5)
+              .map(company => company.company_name.toUpperCase())
+              .join(', ');
+            
+            // Update the network state again with peers
+            const nodesWithPeers = networkState.nodes.map(n => {
+              if (n.name === 'Peers') {
+                return {
+                  ...n,
+                  activated: true,
+                  activationStrength: 1.0,
+                  lastActivated: new Date(),
+                  activationCategoryName: peers
+                };
+              }
+              return n;
+            });
+            
+            updateNetworkState({ ...networkState, nodes: nodesWithPeers }, 'ticker-peers-activation');
+          });
+          
+          return {
+            ...node,
+            activated: true,
+            activationStrength: 1.0,
+            lastActivated: new Date()
+          };
+        }
+        
+        return node;
+      });
+      
+      // Update network state
+      updateNetworkState({ ...networkState, nodes: updatedNodes }, 'ticker-activation');
+      logDebug('Direct ticker activation completed');
+      
+    } catch {
+      logWarn('Error in direct ticker activation, falling back');
+      // Fallback to regular activation
+      await activateByKeyword(companyMapping.companyName);
+    }
+  };
+
   const handleKeywordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newKeyword = e.target.value;
     setKeyword(newKeyword);
@@ -75,15 +171,14 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
     
     setIsProcessing(!!newKeyword.trim());
     
-    debounceTimeoutRef.current = setTimeout(() => {
+    debounceTimeoutRef.current = setTimeout(async () => {
       setIsTyping(false);
       
       if (newKeyword.trim()) {
-        activateByKeyword(newKeyword.trim()).then(() => {
-          processingTimeoutRef.current = setTimeout(() => {
-            setIsProcessing(false);
-          }, 800);
-        });
+        await performUniversalActivation(newKeyword.trim());
+        processingTimeoutRef.current = setTimeout(() => {
+          setIsProcessing(false);
+        }, 800);
       } else {
         resetNetwork();
         setIsProcessing(false);
@@ -91,17 +186,91 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
     }, 150);
   };
 
-  const handleKeywordActivation = async () => {
-    if (keyword.trim()) {
-      setIsProcessing(true);
-      await activateByKeyword(keyword.trim());
+  // Shared universal activation function
+  const performUniversalActivation = async (input: string) => {
+    logActivation('Universal activation initiated', { inputLength: input.length });
+    
+    if (!currentProject?.id) {
+      logWarn('No current project ID available, falling back to keyword activation');
+      await activateByKeyword(input);
+      return;
+    }
+    
+    logDebug('Project ID available for activation');
+    
+    try {
+      const lookupService = UniversalCompanyLookupService.getInstance();
       
-      if (processingTimeoutRef.current) {
-        clearTimeout(processingTimeoutRef.current);
+      // Try to find company mapping first
+      const companyMapping = await lookupService.findCompany(input, currentProject.id);
+      
+      if (companyMapping) {
+        logDebug('Company mapping found');
+        // Available nodes logged in debug mode only
+        
+        // Check if we have a node with this ticker symbol
+        const tickerNode = networkState?.nodes?.find((node: { name: string; id: string }) => 
+          node.name.toUpperCase() === companyMapping.ticker.toUpperCase() ||
+          node.name.toUpperCase().startsWith(companyMapping.ticker.toUpperCase() + '_')
+        );
+        
+        if (tickerNode) {
+          logDebug('Ticker node found for direct activation');
+          // Direct ticker activation - bypass activateByKeyword and set labels directly
+          await activateTickerDirectly(companyMapping);
+          return;
+        } else {
+          logDebug('No ticker node found, using company name activation');
+          // Fallback to company name activation for proper label/peer display
+          await activateByKeyword(companyMapping.companyName);
+        }
       }
       
-      processingTimeoutRef.current = setTimeout(() => setIsProcessing(false), 1000);
+      // If no company mapping found, try sector activation
+      const sectorCompanies = await lookupService.getCompaniesBySector(input, currentProject.id);
+      
+      if (sectorCompanies && sectorCompanies.companies.length > 0) {
+        logDebug('Sector companies found for activation');
+        
+        // Activate all companies in this sector
+        for (const company of sectorCompanies.companies.slice(0, 10)) { // Limit to 10 for performance
+          const companyNode = networkState?.nodes?.find((node: { name: string; id: string }) => 
+            node.name.toLowerCase().includes(company.companyName.toLowerCase()) ||
+            node.name.toUpperCase() === company.ticker.toUpperCase() ||
+            node.name.toUpperCase().startsWith(company.ticker.toUpperCase() + '_')
+          );
+          
+          if (companyNode) {
+            await activateByKeyword(company.ticker);
+          }
+        }
+        return;
+      } else {
+        // No sector matches found
+        logDebug('No sector matches found');
+      }
+      
+      // Finally fallback to keyword activation
+      // No company or sector matches found, falling back to keyword activation
+      logDebug('No company or sector matches found, falling back to keyword activation');
+      await activateByKeyword(input);
+    } catch {
+      logWarn('Error in universal activation, falling back to keyword activation');
+      await activateByKeyword(input);
     }
+  };
+
+  const handleKeywordActivation = async () => {
+    if (!keyword.trim()) return;
+
+    setIsProcessing(true);
+    await performUniversalActivation(keyword.trim());
+    
+    if (processingTimeoutRef.current) {
+      clearTimeout(processingTimeoutRef.current);
+    }
+    
+    processingTimeoutRef.current = setTimeout(() => setIsProcessing(false), 1000);
   };
 
   const handleScenarioRun = () => {

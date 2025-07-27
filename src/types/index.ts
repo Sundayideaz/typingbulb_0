@@ -29,6 +29,8 @@ export interface Node {
   // Category that caused the current activation (for dynamic labels)
   activationCategory?: string;
   activationCategoryName?: string;
+  // Label property for dynamic display (e.g., full company name for ticker nodes)
+  label?: string;
 }
 
 export interface Connection {
