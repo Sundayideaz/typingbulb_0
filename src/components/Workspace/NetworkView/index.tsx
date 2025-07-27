@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useNetworkState } from '../../../hooks/useNetworkState';
 import { useProjectManager } from '../../../hooks/useProjectManager';
 
@@ -23,6 +23,15 @@ const NetworkView: React.FC = () => {
   const [zoomLevel, setZoomLevel] = useState(1.0);
   const [showLabels, setShowLabels] = useState(true);
   // Removed unused showNodeDetails state
+
+  // Comprehensive reset function that mimics the bottom panel reset
+  const handleComprehensiveReset = useCallback(() => {
+    resetNetwork();
+    setSearchTerm('');
+    // Note: keyword, selectedScenario, isProcessing, isTyping, generatedPrompt, 
+    // showAIPanel, aiResponse, and layersVersion are handled in the main NetworkView.tsx
+    // This function provides basic reset for the index view
+  }, [resetNetwork]);
 
   if (!currentProject) {
     return (
@@ -143,6 +152,7 @@ const NetworkView: React.FC = () => {
             isCollapsed={isControlsPanelCollapsed}
             setIsCollapsed={setIsControlsPanelCollapsed}
             currentProject={currentProject}
+            onReset={handleComprehensiveReset}
           />
         )}
 

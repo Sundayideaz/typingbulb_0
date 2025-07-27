@@ -8,13 +8,15 @@ interface NetworkControlsProps {
   isCollapsed: boolean;
   setIsCollapsed: (collapsed: boolean) => void;
   currentProject: Project;
+  onReset: () => void;
 }
 
 const NetworkControls: React.FC<NetworkControlsProps> = ({
   networkState,
   isCollapsed,
   setIsCollapsed,
-  currentProject
+  currentProject,
+  onReset
 }) => {
   const { activateByKeyword, runScenario, resetNetwork } = useNetworkState();
   const [keyword, setKeyword] = useState('');
@@ -116,12 +118,15 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   };
 
   const handleReset = () => {
-    resetNetwork();
+    // Use the comprehensive reset function passed from parent
+    onReset();
+    // Also clear local state
     setKeyword('');
     setSelectedScenario('');
     setIsProcessing(false);
     setIsTyping(false);
     
+    // Clear timeouts
     if (debounceTimeoutRef.current) {
       clearTimeout(debounceTimeoutRef.current);
     }
@@ -179,9 +184,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
               <Play className="w-5 h-5 text-green-600 dark:text-green-400" />
             </div>
             
-            <div className="p-2 bg-slate-100 dark:bg-slate-800 rounded-lg">
-              <RotateCcw className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-            </div>
+            {/* Removed decorative RotateCcw icon to avoid confusion */}
           </div>
         </div>
 

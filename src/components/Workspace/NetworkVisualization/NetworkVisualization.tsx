@@ -144,7 +144,7 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
       if (event.ctrlKey) return; // Allow browser zoom with Ctrl+wheel
       try {
         event.preventDefault();
-      } catch (_) {
+      } catch {
         // Ignore preventDefault error in passive event listeners
       }
       
@@ -206,11 +206,8 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
     
     // Custom touch handlers for mobile
     const touchStartHandler = (event: TouchEvent) => {
-      try {
-        event.preventDefault();
-      } catch (_) {
-        // Ignore preventDefault error in passive event listeners
-      }
+      // Don't call preventDefault() here as it's often blocked by passive listeners
+      // Instead, handle the event without trying to prevent default behavior
       
       if (event.touches.length === 1) {
         // Single touch - start dragging
@@ -230,11 +227,8 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
     };
     
     const touchMoveHandler = (event: TouchEvent) => {
-      try {
-        event.preventDefault();
-      } catch (_) {
-        // Ignore preventDefault error in passive event listeners
-      }
+      // Handle the event without trying to prevent default behavior
+      // This avoids passive event listener errors
       
       if (event.touches.length === 1 && isDragging) {
         // Single touch drag
@@ -272,25 +266,24 @@ export const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
       }
     };
     
-    const touchEndHandler = (event: TouchEvent) => {
-      try {
-        event.preventDefault();
-      } catch (_) {
-        // Ignore preventDefault error in passive event listeners
-      }
+    const touchEndHandler = () => {
+      // No need to call preventDefault() here
       isDragging = false;
       lastDistance = 0;
     };
     
-    // Add all event listeners with non-passive option
+    // Add mouse event listeners with non-passive option
     svgElement.addEventListener('wheel', wheelHandler, { passive: false });
     svgElement.addEventListener('mousedown', mouseDownHandler, { passive: false });
     svgElement.addEventListener('mousemove', mouseMoveHandler, { passive: false });
     svgElement.addEventListener('mouseup', mouseUpHandler, { passive: false });
     svgElement.addEventListener('mouseleave', mouseUpHandler, { passive: false });
-    svgElement.addEventListener('touchstart', touchStartHandler, { passive: false });
-    svgElement.addEventListener('touchmove', touchMoveHandler, { passive: false });
-    svgElement.addEventListener('touchend', touchEndHandler, { passive: false });
+    
+    // Add touch event listeners - accept passive behavior for better performance
+    // This avoids the console warnings about preventDefault in passive listeners
+    svgElement.addEventListener('touchstart', touchStartHandler);
+    svgElement.addEventListener('touchmove', touchMoveHandler);
+    svgElement.addEventListener('touchend', touchEndHandler);
     
     // Set initial cursor
     svgElement.style.cursor = 'grab';

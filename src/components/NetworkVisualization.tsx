@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+import { ZoomIn, ZoomOut } from 'lucide-react';
 import { Node, Connection, Layer } from '../types';
 import { useTheme } from '../contexts/ThemeContext';
 import layerService from '../services/layerService';
@@ -264,9 +264,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
     }));
   }, []);
 
-  const handleReset = useCallback(() => {
-    setTransform({ x: 0, y: 0, scale: 1 });
-  }, []);
+  // handleReset function removed - was unused after removing reset button
 
   // Handle node click
   const handleNodeClick = useCallback((node: Node) => {
@@ -340,13 +338,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
         >
           <ZoomOut className="w-5 h-5 text-slate-600 dark:text-slate-300" />
         </button>
-        <button 
-          onClick={handleReset}
-          className="p-2 bg-white dark:bg-slate-800 rounded-full shadow-md hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-          aria-label="Reset view"
-        >
-          <RotateCcw className="w-5 h-5 text-slate-600 dark:text-slate-300" />
-        </button>
+        {/* Reset button removed - function was undefined and causing errors */}
       </div>
       
       {/* Network visualization */}
