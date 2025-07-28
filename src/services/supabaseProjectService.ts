@@ -12,7 +12,7 @@ export class SupabaseProjectService {
    */
   async getAllProjects(userId: string): Promise<Project[]> {
     try {
-      console.log('🔍 Fetching all projects for user:', userId);
+
       
       const { data, error } = await supabase
         .from('projects')
@@ -26,7 +26,7 @@ export class SupabaseProjectService {
       }
       
       if (!data || data.length === 0) {
-        console.log('ℹ️ No projects found for user');
+
         return [];
       }
       
@@ -55,7 +55,7 @@ export class SupabaseProjectService {
         };
       });
       
-      console.log(`✅ Fetched ${projects.length} projects`);
+
       return projects;
     } catch (error) {
       console.error('❌ Failed to fetch projects:', error);
@@ -68,7 +68,7 @@ export class SupabaseProjectService {
    */
   async getProject(projectId: string, userId: string): Promise<Project | null> {
     try {
-      console.log(`🔍 Fetching project ${projectId} for user ${userId}`);
+
       
       const { data, error } = await supabase
         .from('projects')
@@ -83,7 +83,7 @@ export class SupabaseProjectService {
       }
       
       if (!data) {
-        console.log(`ℹ️ Project ${projectId} not found`);
+
         return null;
       }
       
@@ -110,7 +110,7 @@ export class SupabaseProjectService {
         settings: settings
       };
       
-      console.log(`✅ Fetched project: ${project.name}`);
+
       return project;
     } catch (error) {
       console.error(`❌ Failed to fetch project ${projectId}:`, error);
@@ -123,7 +123,7 @@ export class SupabaseProjectService {
    */
   async createProject(name: string, description: string, userId: string, layers?: Layer[]): Promise<Project | null> {
     try {
-      console.log(`🔧 Creating new project "${name}" for user ${userId}`);
+
       
       const settings = this.getDefaultSettings();
       
@@ -137,6 +137,7 @@ export class SupabaseProjectService {
         name,
         description,
         createdAt: new Date(),
+
         lastModified: new Date(),
         networkState: this.getEmptyNetworkState(),
         settings: settings
@@ -161,7 +162,7 @@ export class SupabaseProjectService {
         return null;
       }
       
-      console.log(`✅ Created new project: ${newProject.name} (${newProject.id})`);
+
       return newProject;
     } catch (error) {
       console.error('❌ Failed to create project:', error);
@@ -174,7 +175,7 @@ export class SupabaseProjectService {
    */
   async updateProject(project: Project, userId: string): Promise<boolean> {
     try {
-      console.log(`🔄 Updating project ${project.id} for user ${userId}`);
+
       
       // First check if the project exists in Supabase
       const { data: existingProject, error: fetchError } = await supabase
@@ -190,7 +191,7 @@ export class SupabaseProjectService {
       }
       
       if (!existingProject) {
-        console.log(`⚠️ Project ${project.id} not found in Supabase, creating it instead`);
+
         // Project doesn't exist in Supabase, create it
         const { error: insertError } = await supabase
           .from('projects')
@@ -211,7 +212,7 @@ export class SupabaseProjectService {
           return false;
         }
         
-        console.log(`✅ Created missing project in Supabase: ${project.name} (${project.id})`);
+
         return true;
       }
       
@@ -242,8 +243,8 @@ export class SupabaseProjectService {
         return false;
       }
       
-      console.log(`✅ Updated project in Supabase: ${project.name} (${project.id})`);
-      console.log(`✅ Previous name: ${existingProject.name}, New name: ${project.name}`);
+
+
       return true;
     } catch (error) {
       console.error(`❌ Failed to update project ${project.id}:`, error);
@@ -256,7 +257,7 @@ export class SupabaseProjectService {
    */
   async deleteProject(projectId: string, userId: string): Promise<boolean> {
     try {
-      console.log(`🗑️ Deleting project ${projectId} for user ${userId}`);
+
       
       const { error } = await supabase
         .from('projects')
@@ -269,7 +270,7 @@ export class SupabaseProjectService {
         return false;
       }
       
-      console.log(`✅ Deleted project ${projectId}`);
+
       return true;
     } catch (error) {
       console.error(`❌ Failed to delete project ${projectId}:`, error);
@@ -282,7 +283,7 @@ export class SupabaseProjectService {
    */
   async duplicateProject(projectId: string, userId: string): Promise<Project | null> {
     try {
-      console.log(`🔄 Duplicating project ${projectId} for user ${userId}`);
+
       
       // First, get the original project
       const originalProject = await this.getProject(projectId, userId);
@@ -298,6 +299,7 @@ export class SupabaseProjectService {
         name: `${originalProject.name} (Copy)`,
         description: originalProject.description,
         createdAt: new Date(),
+
         lastModified: new Date(),
         networkState: JSON.parse(JSON.stringify(originalProject.networkState)), // Deep clone
         settings: JSON.parse(JSON.stringify(originalProject.settings)) // Deep clone
@@ -322,7 +324,7 @@ export class SupabaseProjectService {
         return null;
       }
       
-      console.log(`✅ Duplicated project: ${duplicatedProject.name} (${duplicatedProject.id})`);
+
       return duplicatedProject;
     } catch (error) {
       console.error(`❌ Failed to duplicate project ${projectId}:`, error);
@@ -337,7 +339,7 @@ export class SupabaseProjectService {
    */
   async importProject(projectData: Record<string, unknown>, userId: string): Promise<Project | null> {
     try {
-      console.log('📥 Importing project for user:', userId);
+
       
       // Generate a unique name to avoid duplicates
       const baseName = (projectData.name as string) || 'Imported Project';
@@ -349,6 +351,7 @@ export class SupabaseProjectService {
         name: newName,
         description: (projectData.description as string) || `Imported on ${new Date().toLocaleDateString()}`,
         createdAt: new Date(),
+
         lastModified: new Date(),
         networkState: (projectData.networkState as NetworkState) || this.getEmptyNetworkState(),
         settings: (projectData.settings as ProjectSettings) || this.getDefaultSettings()
@@ -373,7 +376,7 @@ export class SupabaseProjectService {
         return null;
       }
       
-      console.log(`✅ Imported project: ${newProject.name}`);
+
       return newProject;
     } catch (error) {
       console.error('❌ Failed to import project:', error);
@@ -411,28 +414,32 @@ export class SupabaseProjectService {
         name: 'Input Layer',
         position: 0,
         color: '#3B82F6', // Blue
-        createdAt: new Date()
+        createdAt: new Date(),
+        updatedAt: new Date()
       },
       {
         id: crypto.randomUUID(),
         name: 'Hidden Layer 1',
         position: 1,
         color: '#8B5CF6', // Purple
-        createdAt: new Date()
+        createdAt: new Date(),
+        updatedAt: new Date()
       },
       {
         id: crypto.randomUUID(),
         name: 'Hidden Layer 2',
         position: 2,
         color: '#EC4899', // Pink
-        createdAt: new Date()
+        createdAt: new Date(),
+        updatedAt: new Date()
       },
       {
         id: crypto.randomUUID(),
         name: 'Output Layer',
         position: 3,
         color: '#10B981', // Green
-        createdAt: new Date()
+        createdAt: new Date(),
+        updatedAt: new Date()
       }
     ];
     
@@ -459,7 +466,7 @@ export class SupabaseProjectService {
    */
   async saveLastSelectedProjectId(projectId: string, userId: string): Promise<boolean> {
     try {
-      console.log(`💾 Saving last selected project ${projectId} for user ${userId}`);
+
       
       // Save to session storage as a backup mechanism
       sessionStorage.setItem('last-selected-project-id', projectId);
@@ -476,15 +483,15 @@ export class SupabaseProjectService {
       if (error) {
         // Log the error but don't fail the operation - we'll use session storage as fallback
         console.warn(`⚠️ Could not save project preference to cloud: ${error.message}`);
-        console.log(`ℹ️ Project preference saved to session storage instead`);
+
         return true; // Return true since we have a fallback
       }
       
-      console.log(`✅ Saved last selected project ${projectId} to cloud`);
+
       return true;
     } catch (error) {
       console.warn(`⚠️ Failed to save last selected project ${projectId}:`, error);
-      console.log(`ℹ️ Using session storage fallback for project preference`);
+
       sessionStorage.setItem('last-selected-project-id', projectId);
       return true; // Return true since we have a fallback
     }
@@ -496,7 +503,7 @@ export class SupabaseProjectService {
    */
   async getLastSelectedProjectId(userId: string): Promise<string | null> {
     try {
-      console.log(`🔍 Getting last selected project for user ${userId}`);
+
       
       // Try to get from Supabase first
       const { data, error } = await supabase
@@ -506,12 +513,12 @@ export class SupabaseProjectService {
         .single();
       
       if (error) {
-        console.log(`ℹ️ No last selected project found in cloud for user ${userId}`);
+
         
         // Try to get from session storage as fallback
         const sessionProjectId = sessionStorage.getItem('last-selected-project-id');
         if (sessionProjectId) {
-          console.log(`💾 Found last selected project in session storage: ${sessionProjectId}`);
+
           return sessionProjectId;
         }
         
@@ -519,11 +526,11 @@ export class SupabaseProjectService {
       }
       
       if (!data || !data.last_selected_project_id) {
-        console.log(`ℹ️ No last selected project found for user ${userId}`);
+
         return null;
       }
       
-      console.log(`✅ Found last selected project ${data.last_selected_project_id}`);
+
       return data.last_selected_project_id;
     } catch (error) {
       console.error(`❌ Failed to get last selected project for user ${userId}:`, error);

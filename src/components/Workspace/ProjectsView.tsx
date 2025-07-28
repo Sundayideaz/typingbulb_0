@@ -53,16 +53,12 @@ const ProjectsView: React.FC<ProjectsViewProps> = ({ onProjectSelect }) => {
       return;
     }
     
-    console.log('Projects in ProjectsView:', projects.map(p => p?.name || 'Unnamed'));
+
     if (projects.length > 0 && !projectsLoaded) {
       setProjectsLoaded(true);
     }
   }, [projects, projectsLoaded]);
 
-  useEffect(() => {
-    console.log('[ProjectsView State] importJson length:', importJson.length, 'isImporting:', isImporting);
-  }, [importJson, isImporting]);
-  
   // Ensure projects is always an array even if undefined
   const safeProjects = Array.isArray(projects) ? projects : [];
 
@@ -259,7 +255,7 @@ const ProjectsView: React.FC<ProjectsViewProps> = ({ onProjectSelect }) => {
     // Force sync on component mount - disabled as we're now using cloud-only approach
     const timer = setTimeout(() => {
       // No longer needed with cloud-only approach
-      console.log('🔄 Cloud-only sync approach active - automatic sync disabled');
+  
     }, 500);
     
     return () => clearTimeout(timer);

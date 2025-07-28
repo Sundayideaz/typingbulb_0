@@ -33,7 +33,7 @@ class ProjectStorageManager implements IProjectStorage {
 
   // Set the current user ID for project isolation
   setCurrentUser(userId: string | null): void {
-    console.log('Setting current user for project storage:', userId);
+
     this.currentUserId = userId;
     // Set the user ID in the Supabase project storage
     supabaseProjectStorage.setCurrentUser(userId);
@@ -41,9 +41,9 @@ class ProjectStorageManager implements IProjectStorage {
 
   async getAllProjects(): Promise<Project[]> {
     try {
-      console.log('Getting projects for user:', this.currentUserId);
+
       const projects = await supabaseProjectStorage.getAllProjects();
-      console.log('Found', projects.length, 'projects');
+
       return projects;
     } catch (error: unknown) {
       console.error('Failed to load projects:', error);
@@ -99,12 +99,10 @@ class ProjectStorageManager implements IProjectStorage {
 
   async getCurrentProjectId(): Promise<string | null> {
     try {
-      console.log(`Getting current project ID for user ${this.currentUserId}`);
       // Get current project ID from localStorage as a fallback
       if (this.currentUserId) {
         const key = `typing-bulb-current-project-${this.currentUserId}`;
         const id = localStorage.getItem(key);
-        console.log(`Retrieved current project ID for user ${this.currentUserId}:`, id);
         return id;
       }
       return null;
@@ -115,7 +113,6 @@ class ProjectStorageManager implements IProjectStorage {
   }
 
   async setCurrentProject(projectId: string | null): Promise<void> {
-    console.log(`Setting current project for user ${this.currentUserId}:`, projectId);
     // Store current project ID in localStorage as a fallback since supabaseProjectStorage doesn't have this method
     try {
       if (this.currentUserId) {
@@ -164,11 +161,15 @@ class ProjectStorageManager implements IProjectStorage {
         console.log('Importing project with scenarios:', data.scenarios);
         // Check if connections also exist in the data
         // If nodes and connections/scenarios exist, use the extended import format
-        return await supabaseProjectStorage.importFromProjectComponents(
-          data.nodes,
-          data.connections || [], // Pass connections or an empty array
-          data.scenarios || [], // Pass scenarios or an empty array
-          data.projectName || data.name || 'Imported Project',
+        return await supabaseProjectStorage.importFromStandardFormat(
+          {
+            name: data.projectName || data.name || 'Imported Project',
+            networkState: {
+              nodes: data.nodes,
+              connections: data.connections || [],
+              scenarios: data.scenarios || []
+            }
+          },
           existingProjects
         );
       } else if (data.networkState) {

@@ -38,27 +38,15 @@ export const useProjectManager = () => {
   }, [unifiedState]);
 
   const updateProject = useCallback(async (projectId: string, updates: Partial<Project>) => {
-    console.log('🔄 SUPABASE API: Starting project update operation', {
-      projectId,
-      hasSettings: !!updates.settings,
-      hasNetworkState: !!updates.networkState,
-      timestamp: new Date().toISOString()
-    });
-    
     try {
       await projectStorage.updateProject(projectId, updates);
-      console.log('✅ SUPABASE API: Project update successful', {
-        projectId,
-        timestamp: new Date().toISOString()
-      });
       // Note: We're not doing forceSync here to avoid disrupting typing
       // The UI will update when the user navigates or refreshes
       return true;
     } catch (error) {
-      console.error('❌ SUPABASE API: Project update failed', {
+      console.error('Project update failed:', {
         projectId,
-        errorMessage: error instanceof Error ? error.message : String(error),
-        timestamp: new Date().toISOString()
+        errorMessage: error instanceof Error ? error.message : String(error)
       });
       return false;
     }

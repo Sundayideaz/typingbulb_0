@@ -36,7 +36,6 @@ class LayerService {
   // Set the current project ID for syncing
   public setProjectId(projectId: string | null): void {
     this.projectId = projectId;
-    console.log('🔄 LayerService: Project ID set to:', projectId);
   }
   
   // Get the current project ID
@@ -54,31 +53,26 @@ class LayerService {
   // Subscribe to layer changes
   public subscribe(callback: (event: LayerEvent) => void): () => void {
     this.subscribers.push(callback);
-    console.log('🔔 LayerService: New subscriber added, total subscribers:', this.subscribers.length);
     
     // Return unsubscribe function
     return () => {
       this.subscribers = this.subscribers.filter(cb => cb !== callback);
-      console.log('🔕 LayerService: Subscriber removed, remaining subscribers:', this.subscribers.length);
     };
   }
   
   // Notify all subscribers of a change
   private notifySubscribers(event: LayerEvent): void {
-    console.log(`📢 LayerService: Notifying ${this.subscribers.length} subscribers of event:`, event.type);
     this.subscribers.forEach(callback => {
       try {
         callback(event);
       } catch (error) {
-        console.error('❌ LayerService: Error in subscriber callback:', error);
+        console.error('LayerService: Error in subscriber callback:', error);
       }
     });
   }
 
   // Initialize with project layers or default empty array
   public initialize(layers: Layer[] = []): void {
-    console.log('🔄 LayerService: Initializing with layers:', layers);
-    
     // Ensure all layers have required properties
     const validLayers = layers.map(layer => ({
       ...layer,
@@ -88,7 +82,6 @@ class LayerService {
     }));
     
     this.layers = [...validLayers].sort((a, b) => a.position - b.position);
-    console.log('✅ LayerService: Initialization complete, layers:', this.layers);
     
     // Notify subscribers
     this.notifySubscribers({
@@ -157,7 +150,6 @@ class LayerService {
     };
 
     this.layers = [...this.layers, newLayer];
-    console.log('✅ LayerService: Added new layer:', newLayer);
     
     // Notify subscribers
     this.notifySubscribers({
@@ -187,7 +179,7 @@ class LayerService {
       ...this.layers.slice(layerIndex + 1)
     ];
 
-    console.log('✅ LayerService: Updated layer:', updatedLayer);
+
     
     // Notify subscribers
     this.notifySubscribers({
@@ -216,7 +208,7 @@ class LayerService {
           : layer
       );
 
-    console.log('✅ LayerService: Deleted layer:', id);
+
     
     // Notify subscribers
     this.notifySubscribers({

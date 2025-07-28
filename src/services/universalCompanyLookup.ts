@@ -216,7 +216,7 @@ class UniversalCompanyLookupService {
     
     const mappings = await this.getAllCompanyMappings(projectId);
     if (mappings.length === 0) {
-      console.log('❌ No company mappings available');
+
       return null;
     }
 
@@ -259,7 +259,7 @@ class UniversalCompanyLookupService {
     
     const mappings = await this.getAllCompanyMappings(projectId);
     if (mappings.length === 0) {
-      console.log('❌ No company mappings available');
+
       return null;
     }
 

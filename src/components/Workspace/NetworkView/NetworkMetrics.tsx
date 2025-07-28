@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { NetworkState, Node } from '../../../types';
-import { useProjectManager } from '../../../hooks/useProjectManager';
 import layerService from '../../../services/layerService';
 
 interface NetworkMetricsProps {
@@ -12,22 +11,18 @@ const NetworkMetrics: React.FC<NetworkMetricsProps> = ({
   networkState,
   activeNodes
 }) => {
-  // Get current project to access layer information
-  const { currentProject } = useProjectManager();
   const [layerCount, setLayerCount] = useState<number>(0);
   
-  // Calculate layer count whenever networkState or currentProject changes
+  // Calculate layer count from layerService
   useEffect(() => {
     // Use layerService as the single source of truth for layer count
     const layers = layerService.getLayers();
     const count = layers.length;
     
-    console.log('🔢 Layer count from layerService:', count);
+
     setLayerCount(count);
   }, [/* Only depend on layerService changes */]);
   
-  // Debug log to check if layer information is available
-  console.log('Current project settings:', currentProject?.settings);
   return (
     <div className="bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border-b border-slate-200 dark:border-slate-700 p-3 flex-shrink-0 transition-colors duration-300">
       {/* Ensure we're using 5 columns to display all metrics */}

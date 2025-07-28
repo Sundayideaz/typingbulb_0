@@ -21,7 +21,6 @@ class SupabaseProjectStorage {
   private currentUser: string | null = null;
   
   setCurrentUser(userId: string | null): void {
-    console.log('Setting current user for Supabase project storage:', userId);
     this.currentUser = userId;
   }
   
@@ -75,12 +74,7 @@ class SupabaseProjectStorage {
       // Allow demo mode for testing - use a demo user ID if not logged in
       const userId = this.currentUser || 'demo-user-for-testing';
       
-      // Log the authentication state for debugging
-      console.log('Creating project with auth state:', { userId, isLoggedIn: !!this.currentUser });
-    
       const now = new Date();
-
-      console.log('Creating project with networkState:', project.networkState);
       
       // Prepare the project data for Supabase - let Supabase generate the ID
       const supabaseProject = {
@@ -93,8 +87,6 @@ class SupabaseProjectStorage {
         updated_at: now.toISOString()
       };
       
-      console.log('🚀 SUPABASE_CREATE: Inserting project into database:', { name: project.name, userId });
-      
       const { data, error } = await supabase
         .from(PROJECTS_TABLE)
         .insert(supabaseProject)
@@ -102,11 +94,10 @@ class SupabaseProjectStorage {
         .single();
         
       if (error) {
-        console.error('❌ SUPABASE_CREATE_ERROR:', JSON.stringify(error, null, 2));
+        console.error('Failed to create project:', error.message);
         throw new Error(`Failed to create project: ${error.message}`);
       }
       
-      console.log('✅ SUPABASE_CREATE_SUCCESS: Project created with ID:', data.id);
       return this.mapToProject(data);
     } catch (error) {
       console.error('Error creating project:', error);
@@ -116,7 +107,6 @@ class SupabaseProjectStorage {
   
   async updateProject(projectId: string, updates: Partial<Project>): Promise<Project> {
     try {
-      console.log('🔄 SUPABASE_UPDATE: Attempting to update project:', projectId);
       
       // First check if the project exists
       const { data: existingProject, error: checkError } = await supabase
@@ -126,7 +116,7 @@ class SupabaseProjectStorage {
         .single();
         
       if (checkError || !existingProject) {
-        console.error('❌ SUPABASE_UPDATE_ERROR: Project not found in database:', projectId);
+        console.error('Project not found in database:', projectId);
         throw new Error(`Project with ID ${projectId} does not exist in the database. This usually means the project was created locally but failed to sync to Supabase.`);
       }
       
@@ -152,20 +142,9 @@ class SupabaseProjectStorage {
           layers: updates.settings.layers || []
         };
         
-        // Log layer information for debugging
-        console.log('💾 SUPABASE_UPDATE: Saving layers count:', settings.layers?.length || 0);
-        if (settings.layers?.length > 0) {
-          console.log('💾 SUPABASE_UPDATE: First layer ID:', settings.layers[0]?.id || 'unknown');
-        }
-        
         // Convert settings object to JSON string before saving to Supabase
         // This fixes the "[object Object]" parsing error
         updateData.settings = JSON.stringify(settings);
-        console.log('💾 SUPABASE_UPDATE: Settings stringified for storage:', typeof updateData.settings);
-        
-        console.log('💾 SUPABASE_UPDATE: Saving settings with keywordDebounceDelay:', settings.keywordDebounceDelay);
-        console.log('💾 SUPABASE_UPDATE: Saving keyword categories count:', settings.keywordCategories?.length || 0);
-        console.log('💾 SUPABASE_UPDATE: Saving keywords count:', settings.keywords?.length || 0);
       }
       
       const { data, error } = await supabase
@@ -176,11 +155,9 @@ class SupabaseProjectStorage {
         .single();
         
       if (error) {
-        console.error(`❌ SUPABASE_UPDATE_ERROR: Failed to update project ${projectId}:`, error);
+        console.error(`Failed to update project ${projectId}:`, error);
         throw error;
       }
-      
-      console.log('✅ SUPABASE_UPDATE_SUCCESS: Project updated successfully:', projectId);
       return this.mapToProject(data);
     } catch (error) {
       console.error(`Error updating project ${projectId}:`, error);
@@ -227,7 +204,6 @@ class SupabaseProjectStorage {
 
       if (project.nodes) {
         const parsedData = JSON.parse(project.nodes);
-        console.log('Mapping project, parsed data from DB:', parsedData);
 
         // Backwards compatibility check for old format (array of nodes)
         if (Array.isArray(parsedData)) {
@@ -250,11 +226,9 @@ class SupabaseProjectStorage {
         try {
           // Check if settings is already an object (happens when Supabase returns JSONB as object)
           if (typeof project.settings === 'object') {
-            console.log('🔍 PARSE_SETTINGS: Settings already an object, no parsing needed');
             settings = project.settings;
           } else {
-            // Parse string to object
-            console.log('🔍 PARSE_SETTINGS: Parsing settings string:', typeof project.settings);
+            // Parse the JSON string
             settings = JSON.parse(project.settings);
           }
         } catch (error) {

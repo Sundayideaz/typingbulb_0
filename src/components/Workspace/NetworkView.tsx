@@ -233,12 +233,6 @@ const NetworkView: React.FC = () => {
   useEffect(() => {
     if (currentProject?.settings?.layers) {
       // Create a string representation of layer positions to detect rearrangement
-      const layerPositionsSignature = currentProject.settings.layers
-        .map(layer => `${layer.id}:${layer.position}`)
-        .sort()
-        .join('|');
-      
-      console.log('Layer positions updated:', layerPositionsSignature);
       setLayersVersion(prev => prev + 1);
       
       // Validate selectedLayer against current layers
@@ -264,7 +258,7 @@ const NetworkView: React.FC = () => {
       
       // Only reset if the project ID has actually changed
       if (previousProjectIdRef.current !== currentProjectId) {
-        console.log('Project changed, resetting network view state for:', currentProject.name);
+    
         setKeyword('');
         setSelectedScenario('');
         setIsProcessing(false);
@@ -370,7 +364,7 @@ const NetworkView: React.FC = () => {
 
   // Debug effect to track keyword state changes
   useEffect(() => {
-    console.log('🔍 KEYWORD STATE CHANGED:', keyword);
+
   }, [keyword]);
 
   // Auto-generate prompt whenever nodes are activated or keyword changes
@@ -380,9 +374,9 @@ const NetworkView: React.FC = () => {
       
       // Always generate a prompt if there are activated nodes or a keyword
       if (activatedNodes.length > 0 || (keyword && keyword.trim() !== '')) {
-        console.log('Generating prompt for:', keyword, 'with', activatedNodes.length, 'activated nodes');
+    
         const prompt = generateLLMPrompt(keyword, networkState);
-        console.log('Generated prompt:', prompt);
+    
         setGeneratedPrompt(prompt);
         
         // Always show the prompt area when we have activated nodes or a keyword
@@ -423,17 +417,9 @@ const NetworkView: React.FC = () => {
     console.log('  - Network State:', networkState ? '✅ Available' : '❌ Missing');
     console.log('  - User Auth:', user ? '✅ Authenticated' : '❌ Not Authenticated');
     
-    if (user) {
-      console.log('👤 User Details:');
-      console.log('  - User ID:', user.id);
-      console.log('  - User Email:', user.email || 'No email');
-    }
+
     
-    if (currentProject) {
-      console.log('📁 Project Details:');
-      console.log('  - Project ID:', currentProject.id);
-      console.log('  - Project Name:', currentProject.name);
-    }
+
     
     if (!currentProject || !networkState) {
       console.warn('❌ SAVE FAILED: Missing project or network state');
@@ -860,11 +846,10 @@ const NetworkView: React.FC = () => {
     if (networkState) {
       const activatedNodes = networkState.nodes.filter(node => node.activated);
       if (activatedNodes.length > 0 || (keyword && keyword.trim() !== '')) {
-        console.log('🔄 Auto-generating prompt for desktop activation...');
+  
         const prompt = generateLLMPrompt(keyword, networkState);
         setGeneratedPrompt(prompt);
         setShowLLMPrompt(true);
-        console.log('✅ Auto-generated prompt:', prompt.substring(0, 100) + '...');
       }
     }
   }, [keyword, networkState]);

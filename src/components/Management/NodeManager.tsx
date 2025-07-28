@@ -49,7 +49,6 @@ const NodeManager: React.FC = () => {
   
   // Handle node deletion with confirmation
   const handleDeleteNode = useCallback((node: Node) => {
-    console.log('Delete requested for node:', node.id, node.name);
     
     // Ensure we have a valid node ID
     if (!node || !node.id) {
@@ -165,7 +164,6 @@ const NodeManager: React.FC = () => {
   // Load available keywords and categories
   useEffect(() => {
     if (currentProject) {
-      console.log('🔄 KEYWORDS: Loading keywords for current project', currentProject.id);
       setAvailableKeywords(getStoredKeywords(currentProject));
       
       // Also load categories

@@ -15,7 +15,7 @@ const LAYER_4_ID = '15c2644e-ea41-414e-809f-df55a4fc336a';
  */
 export const generateLLMPrompt = (query: string, networkState: NetworkState): string => {
   // [DEBUG] generateLLMPrompt called!
-  console.log('[DEBUG] generateLLMPrompt called!');
+
   if (!networkState || !query) {
     return query;
   }

@@ -125,7 +125,6 @@ const GICSImporter: React.FC = () => {
       setSuccess(true);
       
       // Navigate back to app after successful import
-      console.log('🔄 GICS IMPORT: Navigating back to /app...');
       setTimeout(() => {
         navigate('/app');
       }, 2000);
@@ -203,18 +202,7 @@ const GICSImporter: React.FC = () => {
               color="primary"
               onClick={async () => {
                 if (currentProject?.id) {
-                  console.log('🔄 GICS IMPORT: Reloading project data...');
                   await loadProject(currentProject.id);
-                  console.log('✅ GICS IMPORT: Project data reloaded');
-                  
-                  // Debug: Check what's actually in the project settings now
-                  console.log('🔍 GICS IMPORT: Current project after reload:', {
-                    hasSettings: !!currentProject.settings,
-                    hasKeywordCategories: !!(currentProject.settings?.keywordCategories),
-                    categoriesCount: currentProject.settings?.keywordCategories?.length || 0,
-                    hasKeywords: !!(currentProject.settings?.keywords),
-                    keywordsCount: currentProject.settings?.keywords?.length || 0
-                  });
                 }
               }}
             >

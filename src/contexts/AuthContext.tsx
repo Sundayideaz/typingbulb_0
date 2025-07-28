@@ -37,15 +37,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }));
         
         if (user) {
-          console.log('✅ Production Auth: User session restored:', user.email);
           // Set the current user ID in the ProjectStorageManager for user isolation
           projectStorage.setCurrentUser(user.id);
-          console.log('👤 Auth Context: Set current user in project storage:', user.id);
         } else {
-          console.log('ℹ️ Production Auth: No existing session found');
           // Clear the current user ID in the ProjectStorageManager
           projectStorage.setCurrentUser(null);
-          console.log('👤 Auth Context: Cleared current user in project storage');
         }
       } catch (error) {
         console.error('❌ Production Auth: Initialization error:', error);
@@ -72,8 +68,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }));
       // Set the current user ID in the ProjectStorageManager for user isolation
       projectStorage.setCurrentUser(user.id);
-      console.log('👤 Auth Context: Set current user in project storage:', user.id);
-      console.log('🎉 Production Auth: Login successful for:', user.email);
     } catch (error) {
       console.error('❌ Production Auth: Login failed:', error);
       setAuthState(prev => ({
@@ -97,8 +91,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }));
       // Set the current user ID in the ProjectStorageManager for user isolation
       projectStorage.setCurrentUser(user.id);
-      console.log('👤 Auth Context: Set current user in project storage:', user.id);
-      console.log('🎉 Production Auth: Registration successful for:', user.email);
     } catch (error) {
       console.error('❌ Production Auth: Registration failed:', error);
       setAuthState(prev => ({

@@ -48,7 +48,7 @@ const WorkspaceInterface: React.FC = () => {
   ];
 
   const handleProjectSelect = (projectId: string) => {
-    console.log('Project selected in WorkspaceInterface:', projectId);
+
     // When a project is selected, switch to network view
     setActiveView('network');
     setIsMobileSidebarOpen(false);

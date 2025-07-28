@@ -406,27 +406,13 @@ const KeywordCategoriesManager: React.FC = () => {
             keywords: keywordManager.keywords
           };
           
-          console.log('🔍 SUPABASE: Sending update to Supabase...');
           await updateProject(currentProject.id, { settings: updatedSettings });
-          console.log('✅ SUPABASE: Update successful', { 
-            timestamp: new Date().toISOString() 
-          });
           
           // Also save to localStorage as backup
           localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(categoryManager.categories));
           localStorage.setItem(STORAGE_KEY_KEYWORDS, JSON.stringify(keywordManager.keywords));
-          console.log('💾 LOCAL: Data saved to localStorage');
-          
-          // Don't force refresh here to prevent infinite loops
-          console.log('✅ SAVE: Data saved successfully to both Supabase and localStorage');
         } catch (error) {
-          console.error('❌ SAVE: Failed to save keyword data:', error);
-          console.error('❌ SUPABASE ERROR DETAILS:', {
-            projectId: currentProject?.id,
-            errorMessage: error instanceof Error ? error.message : String(error),
-            errorStack: error instanceof Error ? error.stack : 'No stack trace',
-            timestamp: new Date().toISOString()
-          });
+          console.error('Failed to save keyword data:', error);
           
           // Try to save to localStorage as backup even if Supabase fails
           try {

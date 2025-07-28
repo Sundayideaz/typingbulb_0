@@ -13,14 +13,14 @@ const PROFILE_STORAGE_KEY = 'typingbulb_user_profile';
 class SupabaseAuthService {
   async login({ email, password }: LoginCredentials): Promise<User> {
     try {
-      console.log('🔐 Attempting to sign in with email:', email);
+
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password
       });
 
       if (error) throw error;
-      console.log('✅ Supabase authentication successful');
+
       
       const fallbackProfile = {
         id: data.user.id,
@@ -53,7 +53,7 @@ class SupabaseAuthService {
               .single();
               
             if (!createError && newProfile) {
-              console.log('✅ Created missing user profile');
+
               return this.mapSupabaseUser(data.user, newProfile);
             }
           } catch (createProfileError) {
@@ -67,7 +67,7 @@ class SupabaseAuthService {
             .from('users')
             .update({ last_login: new Date().toISOString() })
             .eq('id', data.user.id);
-          console.log('✅ Updated last login timestamp');
+
         } catch (updateError) {
           console.warn('⚠️ Could not update lastLogin timestamp:', updateError);
         }
@@ -97,7 +97,7 @@ class SupabaseAuthService {
 
   async register({ email, password, firstName, lastName }: RegisterCredentials): Promise<User> {
     try {
-      console.log('🔐 Attempting to register with:', { email, firstName, lastName });
+
 
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -119,7 +119,7 @@ class SupabaseAuthService {
         throw new Error('Registration failed: No user data returned.');
       }
 
-      console.log('✅ User signed up in Supabase Auth. Profile will be created by a trigger.');
+
 
       const tempProfile = {
         first_name: firstName,
@@ -149,7 +149,7 @@ class SupabaseAuthService {
       console.error('❌ Logout error:', error);
       throw error;
     }
-    console.log('✅ User logged out successfully');
+
   }
 
   async getCurrentUser(): Promise<User | null> {
@@ -200,7 +200,7 @@ class SupabaseAuthService {
   async requestPasswordReset({ email }: ResetPasswordRequest) {
     const resetUrl = `${window.location.origin}/auth/reset-password`;
     
-    console.log(`🔄 Sending password reset email with redirect to: ${resetUrl}`);
+
     
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: resetUrl,
@@ -211,13 +211,13 @@ class SupabaseAuthService {
       throw error;
     }
     
-    console.log('✅ Password reset email sent');
+
   }
 
   async confirmPasswordReset({ token, password }: ResetPasswordConfirm) {
     try {
       if (token) {
-        console.log('🔑 Using provided token for password reset');
+
         
         const currentUrl = new URL(window.location.href);
         currentUrl.searchParams.set('access_token', token);
@@ -237,7 +237,7 @@ class SupabaseAuthService {
       }
       
       localStorage.removeItem('supabase_reset_token');
-      console.log('✅ Password updated successfully');
+
     } catch (error) {
       console.error('❌ Password reset confirmation error:', error);
       throw error;
@@ -249,7 +249,7 @@ class SupabaseAuthService {
       if (!profile) {
         const storedProfile = this.getStoredProfile(authUser.id);
         if (storedProfile) {
-          console.log('✅ Using locally stored profile as fallback');
+
           profile = storedProfile;
         }
       }
@@ -292,7 +292,7 @@ class SupabaseAuthService {
       const profiles = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) || '{}');
       profiles[userId] = profile;
       localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profiles));
-      console.log('✅ Stored profile locally as fallback');
+
     } catch (error) {
       console.error('❌ Failed to store profile locally:', error);
     }

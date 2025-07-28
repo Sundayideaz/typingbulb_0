@@ -3,18 +3,16 @@ import { Zap, RotateCcw, Search, Play, ChevronRight } from 'lucide-react';
 import { useNetworkState } from '../../../hooks/useNetworkState';
 import DatabaseDrivenCompanyLookupService from '../../../services/databaseDrivenCompanyLookup';
 import { companySectorsService } from '../../../services/companySectorsService';
+import { Node as NetworkNode, Connection, NetworkState } from '../../../types';
 
 interface NetworkControlsProps {
-  networkState: {
-    nodes: Array<{ id: string; name: string; activated: boolean; [key: string]: unknown }>;
-    connections: Array<{ id: string; activated: boolean; [key: string]: unknown }>;
-    [key: string]: unknown;
-  };
+  networkState: NetworkState;
   isCollapsed: boolean;
   setIsCollapsed: (collapsed: boolean) => void;
   currentProject: { id: string; name: string };
   onReset: () => void;
   sendToLLM?: () => void;
+  setShowAIPanel?: React.Dispatch<React.SetStateAction<boolean>>;
   useBulbMode?: boolean;
   setUseBulbMode?: (mode: boolean) => void;
   setParentKeyword?: (keyword: string) => void;
@@ -27,6 +25,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   currentProject,
   onReset,
   sendToLLM,
+  setShowAIPanel: _,
   useBulbMode = true,
   setUseBulbMode,
   setParentKeyword
@@ -61,8 +60,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
         const allCompanyMappings = await lookupService.getAllCompanyMappings();
         const allDatabaseNames = allCompanyMappings.map(mapping => mapping.companyName);
         
-        console.log('🔍 DEBUG: All database company names:', allDatabaseNames);
-        console.log('🔍 DEBUG: Looking for "roche" in database:', allDatabaseNames.find(name => name.toLowerCase().includes('roche')));
+
         
         const databaseCompanyNames = allDatabaseNames
           .filter(name => {
@@ -85,32 +83,26 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
 
             
             if (!isKnownCompany && name.length <= 6 && /^[A-Z]{2,}$/i.test(name.replace(/[^A-Z]/gi, ''))) {
-              console.log(`❌ FILTERED: Short ticker-like: "${name}"`);
               return false;
             }
             
             // Skip common ticker patterns
             if (/^[A-Z]{1,6}$/.test(name)) {
-              console.log(`❌ FILTERED: Ticker pattern: "${name}"`);
               return false;
             }
             
             // Only allow names that have lowercase letters or spaces (real company names)
             if (!/[a-z\s]/.test(name)) {
-              console.log(`❌ FILTERED: No lowercase/spaces: "${name}"`);
               return false;
             }
             
-            console.log(`✅ PASSED: "${name}"`);
             return true;
           })
           .map(name => {
             // Capitalize first letter of each word for display
-            const formatted = name.split(' ').map(word => 
+            return name.split(' ').map(word => 
               word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
             ).join(' ');
-            console.log(`🎨 FORMATTED: "${name}" → "${formatted}"`);
-            return formatted;
           });
         
         // Combine sectors and database company names only, limit to 10 total
@@ -119,10 +111,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
           .sort()
           .slice(0, 10);
       
-        console.log('📝 Quick Keywords List (Database Companies + Sectors):', keywords);
-        console.log('📝 Total sectors:', sectors.length);
-        console.log('📝 Total database company names (filtered):', databaseCompanyNames.length);
-        console.log('📝 Total company mappings (from database):', allCompanyMappings.length);
+        // Quick keywords loaded successfully
         
         setQuickKeywords(keywords);
       } catch (error) {
@@ -134,11 +123,11 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
         }
         
         const fallbackKeywords = networkState.nodes
-          .filter((node: any) => node.name && node.name.trim() !== '')
-          .map((node: any) => node.name)
+          .filter((node: NetworkNode) => node.name && node.name.trim() !== '')
+          .map((node: NetworkNode) => node.name)
           .sort();
         
-        console.log('📝 Fallback Quick Keywords:', fallbackKeywords);
+        // Using fallback keywords from node names
         setQuickKeywords(fallbackKeywords);
       }
     };
@@ -162,25 +151,19 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
       const lookupService = DatabaseDrivenCompanyLookupService.getInstance();
       
       // Database-driven approach: Always try sector lookup first
-      console.log(`Trying sector activation for: "${input}"`);
-      
-      // Get all company-sector mappings from database
       const companySectorMappings = await companySectorsService.getCompanySectorMappings();
       
       // Check if input matches any sector name (case insensitive)
-      const matchingSector = Object.values(companySectorMappings).find((mapping: any) => 
+      const matchingSector = Object.values(companySectorMappings).find((mapping: { categoryName: string; categoryId: string; description?: string }) => 
         mapping.categoryName?.toLowerCase() === input.toLowerCase()
       );
       
       if (matchingSector) {
-        console.log(`Sector match found: ${(matchingSector as any).categoryName}`);
         
         // Get all companies in this sector
         const companiesInSector = Object.entries(companySectorMappings)
-          .filter(([, mapping]: [string, any]) => mapping.categoryName?.toLowerCase() === input.toLowerCase())
+          .filter(([, mapping]: [string, { categoryName: string; categoryId: string; description?: string }]) => mapping.categoryName?.toLowerCase() === input.toLowerCase())
           .map(([company]) => company);
-        
-        console.log(`Found ${companiesInSector.length} companies in sector: ${(matchingSector as any).categoryName}`);
         
         // Activate the sector keyword first
         await activateByKeyword(input);
@@ -192,34 +175,26 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
           try {
             const companyMapping = await lookupService.findCompany(company);
             if (companyMapping) {
-              console.log(`Activating company: ${companyMapping.ticker}`);
               await activateByKeyword(companyMapping.ticker);
             }
           } catch (error) {
             console.warn(`Failed to activate company ${company}:`, error);
           }
         }
-        
-        console.log(`Sector activation complete: ${(matchingSector as any).categoryName} with ${representativeCompanies.length} companies`);
         return;
       }
       
-      console.log('No sector match found, trying company lookup');
-      
       // Try company lookup with multiple name formats
-      console.log(`🔍 COMPANY LOOKUP: Searching for "${input}" in project ${currentProject.id}`);
       let companyMapping = await lookupService.findCompany(input);
       
       // If not found with formatted name, try with lowercase version (database format)
       if (!companyMapping) {
         const lowercaseInput = input.toLowerCase();
-        console.log(`🔍 RETRY: Searching for lowercase version "${lowercaseInput}"`);
         companyMapping = await lookupService.findCompany(lowercaseInput);
       }
       
       // If still not found, try direct database lookup
       if (!companyMapping) {
-        console.log(`🔍 DIRECT DB LOOKUP: Checking company_sectors table for "${input}"`);
         const companySectorMappings = await companySectorsService.getCompanySectorMappings();
         
         // Try to find company in database mappings (case insensitive)
@@ -228,9 +203,8 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
         );
         
         if (dbCompanyName) {
-          console.log(`✅ FOUND IN DATABASE: "${dbCompanyName}"`);
           // Try to find corresponding ticker in nodes
-          const matchingNode = networkState?.nodes?.find((node: any) => 
+          const matchingNode = networkState?.nodes?.find((node: NetworkNode) => 
             node.name && (
               node.name.toLowerCase() === dbCompanyName.toLowerCase() ||
               node.name.toLowerCase().includes(dbCompanyName.toLowerCase()) ||
@@ -254,25 +228,12 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
         });
         
         // Activate the found ticker
-        console.log(`🎯 Activating found ticker: "${companyMapping.ticker}"`);
         await activateByKeyword(companyMapping.ticker);
         return;
       }
       
-      // If no company mapping found, fall back to keyword activation
-      console.log(`❌ NO COMPANY MAPPING FOUND for "${input}"`);
-      console.log('🔄 Falling back to direct keyword activation');
-      
-      // Check what nodes/keywords are available that might match
-      console.log('🔍 Available node names for comparison:');
-      networkState?.nodes?.forEach((node: any, index: number) => {
-        if (node.name && node.name.toLowerCase().includes(input.toLowerCase())) {
-          console.log(`  📍 Potential match - Node ${index + 1}: "${node.name}"`);
-        }
-      });
-      
       await activateByKeyword(input);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Universal activation failed:', error);
       // Fallback to regular keyword activation
       await activateByKeyword(input);
@@ -335,21 +296,16 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
     const trimmedValue = value.trim();
     
     // Check if the input matches any keyword in any node OR matches a node name directly
-    const isExactKeywordMatch = networkState?.nodes?.some((node: any) => {
+    const isExactKeywordMatch = networkState?.nodes?.some((node: NetworkNode) => {
       // Check if input matches the node name itself (this is what Quick Keywords are!)
       if (node.name && node.name.toLowerCase() === trimmedValue.toLowerCase()) {
-        console.log(`🎯 Found exact NODE NAME match: "${node.name}" === "${trimmedValue}"`);
         return true;
       }
       
       // Also check keywords within the node
       if (!node.keywords || !Array.isArray(node.keywords)) return false;
       const hasMatch = node.keywords.some((keyword: string) => {
-        const match = keyword.toLowerCase() === trimmedValue.toLowerCase();
-        if (match) {
-          console.log(`🎯 Found exact keyword match in node "${node.name}": "${keyword}" === "${trimmedValue}"`);
-        }
-        return match;
+        return keyword.toLowerCase() === trimmedValue.toLowerCase();
       });
       return hasMatch;
     }) || false;
@@ -365,61 +321,19 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
     
     const shouldActivateImmediately = isExactKeywordMatch || isQuickKeywordMatch;
     
-    console.log('🎯 Real-time input change:', { 
-      value: trimmedValue, 
-      isExactKeywordMatch,
-      isQuickKeywordMatch,
-      shouldActivateImmediately,
-      quickKeywords: quickKeywords,
-      networkStateAvailable: !!networkState,
-      totalNodes: networkState?.nodes?.length || 0
-    });
-    
-    // Detailed debugging for "Roche" specifically
-    if (trimmedValue.toLowerCase() === 'roche') {
-      console.log('🔍 ROCHE DEBUG - Checking all nodes for "Roche" (name OR keyword):');
-      networkState?.nodes?.forEach((node: any, index: number) => {
-        const nameMatch = node.name && node.name.toLowerCase() === 'roche';
-        const keywordMatch = node.keywords && Array.isArray(node.keywords) && 
-          node.keywords.some((k: string) => k.toLowerCase() === 'roche');
-        
-        console.log(`Node ${index + 1}: "${node.name}"`, {
-          nameMatch,
-          keywords: node.keywords,
-          keywordMatch,
-          anyMatch: nameMatch || keywordMatch
-        });
-      });
-      
-      console.log('🔍 ROCHE DEBUG - Quick keywords containing "Roche":');
-      const rocheInQuickKeywords = quickKeywords.filter(k => k.toLowerCase().includes('roche'));
-      console.log('Roche matches in quickKeywords:', rocheInQuickKeywords);
-    }
+    // Real-time input processing
     
     if (shouldActivateImmediately && trimmedValue) {
-      console.log('🚀 IMMEDIATE ACTIVATION TRIGGERED FOR TYPED INPUT:', trimmedValue);
-      console.log('🚀 Typed input activation path started');
       setIsTyping(false);
       // Clear any existing debounce to prevent conflicts
       if (debounceTimeoutRef.current) {
         clearTimeout(debounceTimeoutRef.current);
       }
-      console.log('🚀 Calling handleKeywordActivation from typed input');
       handleKeywordActivation(trimmedValue);
     } else {
-      console.log('⏱️ DEBOUNCED ACTIVATION SCHEDULED FOR:', trimmedValue);
-      console.log('⏱️ Reason for debounce:', {
-        shouldActivateImmediately,
-        trimmedValueExists: !!trimmedValue,
-        isExactKeywordMatch,
-        isQuickKeywordMatch
-      });
       debounceTimeoutRef.current = setTimeout(() => {
-        console.log('⏱️ DEBOUNCED ACTIVATION EXECUTING FOR:', trimmedValue);
-        console.log('⏱️ Debounced activation path started');
         setIsTyping(false);
         if (trimmedValue) {
-          console.log('⏱️ Calling handleKeywordActivation from debounced input');
           handleKeywordActivation(trimmedValue);
         }
       }, 300); // 300ms debounce
@@ -472,7 +386,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
 
   const activeNodes = useMemo(() => {
     if (!networkState?.nodes) return [];
-    return networkState.nodes.filter((n: any) => n.activated);
+    return networkState.nodes.filter((n: NetworkNode) => n.activated);
   }, [networkState?.nodes]);
 
   // Collapsed Panel
@@ -632,7 +546,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                       </span>
                     </div>
                     <div className="text-xs text-green-700 dark:text-green-400">
-                      {activeNodes.length} nodes responding • {(networkState?.connections?.filter((c: any) => c.activated)?.length || 0)} connections active
+                      {activeNodes.length} nodes responding • {(networkState?.connections?.filter((c: Connection) => c.activated)?.length || 0)} connections active
                     </div>
                   </div>
                 )}

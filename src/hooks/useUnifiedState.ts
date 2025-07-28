@@ -76,7 +76,7 @@ class UnifiedStateManager {
       return this.initializationPromise;
     }
 
-    console.log('🚀 Initializing unified state manager for user:', userId || 'anonymous');
+
     
     this.initializationPromise = this.performInitialization(userId);
     return this.initializationPromise;
@@ -93,7 +93,7 @@ class UnifiedStateManager {
         this.notify();
         
         const cloudProjects = await projectStorage.getAllProjects();
-        console.log('☁️ Loaded projects from Supabase:', cloudProjects.length);
+  
         
         this.state.projects = cloudProjects;
         this.state.syncStatus = 'synced';
@@ -112,7 +112,7 @@ class UnifiedStateManager {
               
               // Initialize layerService with the current project's layers
               if (currentProject.settings?.layers) {
-                console.log('📊 Initializing layerService with project layers:', currentProject.settings.layers.length);
+  
                 layerService.initialize(currentProject.settings.layers);
               } else {
                 console.warn('⚠️ No layers found in current project settings, initializing with empty array');
@@ -125,7 +125,7 @@ class UnifiedStateManager {
               
               // Initialize layerService with the first project's layers
               if (cloudProjects[0].settings?.layers) {
-                console.log('📊 Initializing layerService with first project layers:', cloudProjects[0].settings.layers.length);
+
                 layerService.initialize(cloudProjects[0].settings.layers);
               } else {
                 console.warn('⚠️ No layers found in first project settings, initializing with empty array');
@@ -139,7 +139,7 @@ class UnifiedStateManager {
             
             // Initialize layerService with the first project's layers
             if (cloudProjects[0].settings?.layers) {
-              console.log('📊 Initializing layerService with first project layers:', cloudProjects[0].settings.layers.length);
+
               layerService.initialize(cloudProjects[0].settings.layers);
             } else {
               console.warn('⚠️ No layers found in first project settings, initializing with empty array');
@@ -148,7 +148,8 @@ class UnifiedStateManager {
           }
         }
         
-        console.log('🔄 Loaded projects from Supabase, total:', cloudProjects.length);
+        // Removed total project count logging
+        
       } catch (error) {
         console.error('❌ Failed to load projects from Supabase:', error);
         this.state.syncStatus = 'error';
@@ -159,14 +160,7 @@ class UnifiedStateManager {
       this.lastUserId = userId || null;
       this.notify();
       
-      console.log('✅ Unified state initialized:', {
-        projectsCount: this.state.projects.length,
-        currentProject: this.state.currentProject?.name,
-        syncStatus: this.state.syncStatus
-      });
-      
-      // Log all project names for debugging
-      console.log('📋 Available projects:', this.state.projects.map(p => p.name));
+
     } catch (error) {
       console.error('❌ Failed to initialize unified state:', error);
       this.state.loading = false;
@@ -258,7 +252,7 @@ class UnifiedStateManager {
   }
 
   async switchProject(projectId: string) {
-    console.log('🔄 Switching to project:', projectId);
+
     
     const project = this.state.projects.find(p => p.id === projectId);
     if (!project) {
@@ -268,7 +262,7 @@ class UnifiedStateManager {
 
     // Initialize layerService with the project's layers
     if (project.settings?.layers) {
-      console.log('📊 Initializing layerService with project layers:', project.settings.layers.length);
+
       layerService.initialize(project.settings.layers);
     } else {
       console.warn('⚠️ No layers found in project settings, initializing with empty array');
@@ -281,7 +275,7 @@ class UnifiedStateManager {
   }
 
   async createProject(name: string, description: string = '') {
-    console.log('🆕 Creating project:', name);
+
     
     try {
       // No default layers - everything should be database-driven
@@ -316,7 +310,7 @@ class UnifiedStateManager {
       });
       
       // Initialize layerService with empty layers array
-      console.log('📊 Initializing layerService with empty layers array for new project');
+
       layerService.initialize(emptyLayers);
       
       this.state.projects.push(newProject);
@@ -332,7 +326,7 @@ class UnifiedStateManager {
   }
 
   async deleteProject(projectId: string) {
-    console.log('🗑️ Deleting project:', projectId);
+
     
     try {
       await projectStorage.deleteProject(projectId);

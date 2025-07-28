@@ -92,16 +92,11 @@ class Logger {
     }
   }
 
-  debug(message: string, context?: LogContext): void {
+  debug(_message: string, _context?: LogContext): void { // eslint-disable-line @typescript-eslint/no-unused-vars
     if (!this.shouldLog(LogLevel.DEBUG)) return;
     
-    const { message: sanitizedMessage, context: sanitizedContext } = this.sanitizeForProduction(message, context);
-    
-    if (sanitizedContext) {
-      console.log(`🔍 ${sanitizedMessage}`, sanitizedContext);
-    } else {
-      console.log(`🔍 ${sanitizedMessage}`);
-    }
+    // Database logging disabled for production security
+    // Sanitization removed to avoid unused variable warnings
   }
 
   // Activation-specific logging
