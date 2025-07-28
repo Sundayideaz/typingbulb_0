@@ -1,13 +1,13 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Node as NetworkNode } from '../../types';
 import { useNetworkState } from '../../hooks/useNetworkState';
-import { logActivation, logDebug, logWarn } from '../../utils/logger';
+import { logActivation } from '../../utils/logger';
 import { useProjectManager } from '../../hooks/useProjectManager';
 import NetworkVisualization from '../../components/NetworkVisualization';
 import NetworkMetrics from './NetworkView/NetworkMetrics';
-import KeywordInput from './NetworkView/KeywordInput';
+import NetworkControls from './NetworkView/NetworkControls';
 import EnhancedPromptDisplay from './NetworkView/EnhancedPromptDisplay';
-import { Menu, X, Search, ChevronLeft, ChevronRight, Filter, Eye, EyeOff, Download, MessageSquare, BrainCircuit, Loader2, Zap, Play, RotateCcw, CircleChevronRight } from 'lucide-react';
+import { Menu, X, Search, ChevronLeft, ChevronRight, Filter, Eye, EyeOff, Download, MessageSquare, BrainCircuit, Loader2, Zap, Play, CircleChevronRight } from 'lucide-react';
 import SettingsButton from '../Settings/SettingsButton';
 import MissingAPIKeyMessage from '../Settings/MissingAPIKeyMessage';
 import LLMCostDisplay from '../AI/LLMCostDisplay';
@@ -31,8 +31,7 @@ interface OpenAIResponsesAPIFormat {
   output?: OpenAIResponseItem[];
 }
 
-// Use React.memo to prevent re-renders when props haven't changed
-const MemoizedKeywordInput = memo(KeywordInput);
+// NetworkControls component now handles keyword input with sector activation
 
 const NetworkView: React.FC = () => {
   const { currentProject } = useProjectManager();
@@ -65,6 +64,9 @@ const NetworkView: React.FC = () => {
   });
   const [isFullscreenResizing, setIsFullscreenResizing] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
+  // Interactive Controls panel resize state
+  const [controlsPanelWidth, setControlsPanelWidth] = useState(480);
+  const [isControlsResizing, setIsControlsResizing] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1.0);
   const [showLabels, setShowLabels] = useState(true);
   // Multi-provider API key management
@@ -216,8 +218,6 @@ const NetworkView: React.FC = () => {
     }
   }), []);
   
-
-  
   const debounceTimeoutRef = useRef<NodeJS.Timeout>();
   const processingTimeoutRef = useRef<NodeJS.Timeout>();
 
@@ -286,7 +286,48 @@ const NetworkView: React.FC = () => {
     }
   }, [currentProject]);
 
+  // Interactive Controls panel resize handlers
+  const handleControlsMouseDown = useCallback((e: React.MouseEvent) => {
+    console.log('Controls resize handle clicked');
+    e.preventDefault();
+    setIsControlsResizing(true);
+  }, []);
 
+  const handleControlsMouseMove = useCallback((e: MouseEvent) => {
+    if (!isControlsResizing) return;
+    
+    const newWidth = e.clientX;
+    // Constrain width between 300px and 800px
+    const constrainedWidth = Math.max(300, Math.min(800, newWidth));
+    console.log('Resizing controls panel to:', constrainedWidth);
+    setControlsPanelWidth(constrainedWidth);
+  }, [isControlsResizing]);
+
+  const handleControlsMouseUp = useCallback(() => {
+    setIsControlsResizing(false);
+  }, []);
+
+  // Add global mouse event listeners for controls panel resizing
+  useEffect(() => {
+    if (isControlsResizing) {
+      document.addEventListener('mousemove', handleControlsMouseMove);
+      document.addEventListener('mouseup', handleControlsMouseUp);
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+    } else {
+      document.removeEventListener('mousemove', handleControlsMouseMove);
+      document.removeEventListener('mouseup', handleControlsMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    }
+
+    return () => {
+      document.removeEventListener('mousemove', handleControlsMouseMove);
+      document.removeEventListener('mouseup', handleControlsMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, [isControlsResizing, handleControlsMouseMove, handleControlsMouseUp]);
 
   const quickKeywords = useMemo(() => {
     if (!networkState || !networkState.nodes || networkState.nodes.length === 0) {
@@ -318,67 +359,14 @@ const NetworkView: React.FC = () => {
     }
   }, [mode, activateByKeyword, setKeyword]);
 
-  // Universal activation function (same logic as NetworkControls)
+  // Simple activation function - just use keyword activation
+  // NetworkControls handles the complex universal activation logic
   const performUniversalActivation = useCallback(async (input: string) => {
-    logActivation('Universal activation initiated', { inputLength: input.length });
-    
-    if (!currentProject?.id) {
-      logWarn('No current project ID available, falling back to keyword activation');
-      await activateByKeyword(input);
-      return;
-    }
-    
-    try {
-      // Import the lookup service dynamically to avoid circular dependencies
-      const UniversalCompanyLookupService = (await import('../../services/universalCompanyLookup')).default;
-      const lookupService = UniversalCompanyLookupService.getInstance();
-      // Try to find company mapping first
-      const companyMapping = await lookupService.findCompany(input, currentProject.id);
-      
-      if (companyMapping) {
-        logDebug('Company mapping found');
-        
-        // Use company name for activation to get proper labels
-        await activateByKeyword(companyMapping.companyName);
-        return;
-      }
-      
-      // Finally fallback to keyword activation
-      logDebug('No company matches found, falling back to keyword activation');
-      await activateByKeyword(input);
-    } catch {
-      logWarn('Error in universal activation, falling back to keyword activation');
-      await activateByKeyword(input);
-    }
-  }, [currentProject?.id, activateByKeyword]);
+    logActivation('NetworkView activation - delegating to keyword activation', { inputLength: input.length });
+    await activateByKeyword(input);
+  }, [activateByKeyword]);
 
-  const handleKeywordActivation = useCallback(async () => {
-    if (keyword && !isProcessing) {
-      console.log('%c🚀 KEYWORD ACTIVATION ATTEMPT', 'background: #4a4a4a; color: #ff9; padding: 2px 5px; border-radius: 3px; font-weight: bold;');
-      console.log(`Attempting to activate keyword: "${keyword.trim()}"`);
-      
-      setIsProcessing(true);
-      
-      // Use universal activation logic (same as NetworkControls)
-      await performUniversalActivation(keyword.trim());
-      
-      // Focus the mobile input after activation
-      const mobileInput = document.querySelector('.md\\:hidden input') as HTMLInputElement;
-      if (mobileInput) {
-        // Use setTimeout to ensure focus is maintained after React re-renders
-        setTimeout(() => {
-          mobileInput.focus();
-          // Set isTyping to true to maintain focus
-          setIsTyping(true);
-        }, 50);
-      }
-      
-      // Clear processing state after a short delay
-      setTimeout(() => {
-        setIsProcessing(false);
-      }, 1000);
-    }
-  }, [keyword, performUniversalActivation, isProcessing]);
+  // handleKeywordActivation removed - now handled by NetworkControls component
 
   // Debug effect to track keyword state changes
   useEffect(() => {
@@ -865,7 +853,21 @@ const NetworkView: React.FC = () => {
     } finally {
       setIsLoadingAIResponse(false);
     }
-  }, [generatedPrompt, currentApiKey, selectedAIProvider, aiProviders, setShowApiKeyInput, setAIResponse, setShowAIPanel, setIsLoadingAIResponse, useBulbMode, costTracker, savePromptEnhancement, responseStructureItems]);
+  }, [generatedPrompt, currentApiKey, selectedAIProvider, aiProviders, setShowApiKeyInput, setAIResponse, setShowAIPanel, setPendingLLMRequest, setIsLoadingAIResponse, useBulbMode, responseStructureItems, costTracker, savePromptEnhancement]);
+
+  // Auto-generate prompt when keyword or networkState changes (mobile framework pattern)
+  useEffect(() => {
+    if (networkState) {
+      const activatedNodes = networkState.nodes.filter(node => node.activated);
+      if (activatedNodes.length > 0 || (keyword && keyword.trim() !== '')) {
+        console.log('🔄 Auto-generating prompt for desktop activation...');
+        const prompt = generateLLMPrompt(keyword, networkState);
+        setGeneratedPrompt(prompt);
+        setShowLLMPrompt(true);
+        console.log('✅ Auto-generated prompt:', prompt.substring(0, 100) + '...');
+      }
+    }
+  }, [keyword, networkState]);
 
   // Listen for localStorage changes to refresh API keys
   useEffect(() => {
@@ -903,78 +905,20 @@ const NetworkView: React.FC = () => {
     };
   }, [refreshApiKeys, pendingLLMRequest, selectedAIProvider, sendToLLM]);
 
-  // Internal function that handles the actual keyword change logic
-  const handleKeywordChangeInternal = useCallback((value: string) => {
-    
-    // Update the keyword state immediately to reflect user input
-    setKeyword(value);
-    
-    // Only update typing state if it's not already set
-    if (!isTyping) {
-      setIsTyping(true);
-    }
-    
-    // Store references to the current values of functions and state
-    // This prevents stale closures without requiring these in dependencies
-    const currentResetNetwork = resetNetwork;
-    
-    // Clear any previous debounce
-    if (debounceTimeoutRef.current) {
-      clearTimeout(debounceTimeoutRef.current);
-    }
-    
-    // Get the debounce delay from project settings or use default
-    // Ensure we have a valid number by using a default of 500ms if the setting is missing or invalid
-    const debounceDelay = 
-      currentProject?.settings?.keywordDebounceDelay && 
-      typeof currentProject.settings.keywordDebounceDelay === 'number' ? 
-      currentProject.settings.keywordDebounceDelay : 500;
-    
-    // Set a new debounce with the delay from project settings
-    debounceTimeoutRef.current = setTimeout(() => {
-      // End typing state
-      setIsTyping(false);
-      
-      if (value.trim()) {
-        // Only set processing state if we're actually activating
-        setIsProcessing(true);
-        
-        // Activate the keyword using universal activation logic
-        performUniversalActivation(value.trim());
-        
-        // Clear any existing processing timeout
-        if (processingTimeoutRef.current) {
-          clearTimeout(processingTimeoutRef.current);
-        }
-        
-        // Set a timeout to clear processing state
-        processingTimeoutRef.current = setTimeout(() => {
-          setIsProcessing(false);
-        }, Math.min(debounceDelay, 1000)); // Use debounce delay but cap at 1000ms for processing indicator
-      } else {
-        console.log('Clearing input, resetting network');
-        currentResetNetwork();
-        setIsProcessing(false);
-      }
-    }, debounceDelay); // Use the debounce delay from project settings
-  }, [performUniversalActivation, resetNetwork, isTyping, currentProject]); // Include all dependencies
+  // handleKeywordChangeInternal removed - now handled by NetworkControls component
   
-  // Use a stable reference for the handleKeywordChange function to prevent re-renders
-  const handleKeywordChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    handleKeywordChangeInternal(value);
-  }, [handleKeywordChangeInternal]);
-
-  // We're using the inline onChange handler directly in the JSX instead of this function
-  // This ensures the keyword state is updated immediately without any issues
+  // handleKeywordChange removed - now handled by NetworkControls component
 
   useEffect(() => {
+    const debounceTimeout = debounceTimeoutRef.current;
+    const processingTimeout = processingTimeoutRef.current;
+    
     return () => {
-      if (debounceTimeoutRef.current) {
-        clearTimeout(debounceTimeoutRef.current);
+      if (debounceTimeout) {
+        clearTimeout(debounceTimeout);
       }
-      if (processingTimeoutRef.current) {
-        clearTimeout(processingTimeoutRef.current);
+      if (processingTimeout) {
+        clearTimeout(processingTimeout);
       }
     };
   }, [currentProject]);
@@ -1099,16 +1043,7 @@ const NetworkView: React.FC = () => {
               <div className="flex-1 overflow-y-auto p-4 space-y-6">
                 {currentProject && networkState?.nodes && networkState.nodes.length > 0 ? (
                   <>
-                    {/* Keyword Input */}
-                    <div>
-                      <MemoizedKeywordInput 
-                        keyword={keyword}
-                        isProcessing={isProcessing}
-                        isTyping={isTyping}
-                        onKeywordChange={handleKeywordChange}
-                        onKeywordActivation={handleKeywordActivation}
-                      />
-                    </div>
+
 
                     {/* Current Activation Status */}
                     {keyword && activeNodes.length > 0 && (
@@ -1205,14 +1140,6 @@ const NetworkView: React.FC = () => {
           
           <div className="flex items-center space-x-2">
             <button
-              onClick={handleReset}
-              className="flex items-center space-x-2 p-2 bg-slate-700/80 hover:bg-slate-600/80 text-white rounded-lg transition-colors"
-              title="Reset Network"
-            >
-              <RotateCcw className="w-5 h-5" />
-              <span>Reset Network</span>
-            </button>
-            <button
               onClick={toggleFullscreen}
               className="p-2 bg-slate-700/80 hover:bg-slate-600/80 text-white rounded-lg transition-colors"
               title="Exit Fullscreen"
@@ -1270,16 +1197,7 @@ const NetworkView: React.FC = () => {
             <span>{Math.round((filteredConnections.filter(c => c.activated).length / filteredConnections.length || 0) * 100)}% CU</span>
           </div>
           
-          {/* Keyword Input - Now at the top */}
-          <div className="mb-3">
-            <MemoizedKeywordInput
-              keyword={keyword}
-              onKeywordChange={handleKeywordChange}
-              onKeywordActivation={handleKeywordActivation}
-              isProcessing={isProcessing}
-              isTyping={isTyping}
-            />
-          </div>
+
           
           {/* Action Buttons Row - Now below the input */}
           <div className="flex items-center space-x-3">
@@ -2112,15 +2030,19 @@ const NetworkView: React.FC = () => {
             )}
             
             {/* Expanded Panel */}
-            <div className={`
-              fixed md:relative inset-y-0 left-0 z-50 md:z-auto
-              ${isControlsPanelCollapsed ? 'w-16' : 'w-32 md:w-80 lg:w-96 xl:w-80'}
-              bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border-r border-slate-200 dark:border-slate-700
-              transform transition-transform duration-300 ease-in-out
-              ${isMobileControlsOpen && !showAIPanel ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-              ${isControlsPanelCollapsed ? 'hidden md:hidden' : (showAIPanel ? 'hidden md:block' : 'block')}
-              overflow-y-auto flex-shrink-0
-            `}>
+            <div 
+              className={`
+                fixed md:relative inset-y-0 left-0 z-50 md:z-auto
+                bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border-r border-slate-200 dark:border-slate-700
+                transform transition-transform duration-300 ease-in-out
+                ${isMobileControlsOpen && !showAIPanel ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+                ${isControlsPanelCollapsed ? 'hidden md:hidden' : (showAIPanel ? 'hidden md:block' : 'block')}
+                overflow-y-auto flex-shrink-0 relative
+              `}
+              style={{ 
+                width: isControlsPanelCollapsed ? '64px' : `${controlsPanelWidth}px` 
+              }}
+            >
               <div className={`${isControlsPanelCollapsed ? 'p-2' : 'p-2 md:p-6'} space-y-2 md:space-y-6`}>
                 {/* Mobile Close Button */}
                 <div className="md:hidden flex items-center justify-between mb-2">
@@ -2198,7 +2120,7 @@ const NetworkView: React.FC = () => {
                   <>
                     {/* Keyword Input */}
                     <div className="space-y-4">
-                      <div>
+                      <div style={{ display: 'none' }}>
                         <h4 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Real-time Activation</h4>
                         <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
                           Type keywords to activate relevant nodes instantly
@@ -2206,16 +2128,23 @@ const NetworkView: React.FC = () => {
                       </div>
                       
                       <div className="space-y-3">
-                        <MemoizedKeywordInput
-                          keyword={keyword}
-                          isProcessing={isProcessing}
-                          isTyping={isTyping}
-                          onKeywordChange={handleKeywordChange}
-                          onKeywordActivation={handleKeywordActivation}
+                        <NetworkControls 
+                          networkState={networkState}
+                          isCollapsed={false}
+                          setIsCollapsed={() => {}}
+                          currentProject={currentProject}
+                          onReset={handleReset}
+                          // LLM Framework props (adopted from mobile)
+                          sendToLLM={sendToLLM}
+                          setShowAIPanel={setShowAIPanel}
+                          useBulbMode={useBulbMode}
+                          setUseBulbMode={setUseBulbMode}
+                          // Parent keyword state for auto-prompt generation
+                          setParentKeyword={setKeyword}
                         />
                         
-                        {/* Quick Keywords - Hidden on mobile */}
-                        <div className="hidden md:block space-y-2">
+                        {/* Quick Keywords - Hidden on mobile - DUPLICATE HIDDEN */}
+                        <div className="hidden md:block space-y-2" style={{ display: 'none' }}>
                           <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                             Quick Keywords from {currentProject.name}:
                           </p>
@@ -2274,9 +2203,9 @@ const NetworkView: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Scenarios */}
+                    {/* Scenarios - DUPLICATE HIDDEN */}
                     {networkState.scenarios.length > 0 && (
-                      <div className="space-y-4">
+                      <div className="space-y-4" style={{ display: 'none' }}>
                         <h4 className="font-medium text-slate-800 dark:text-slate-200">Test Scenarios</h4>
                         
                         <div className="space-y-2">
@@ -2323,25 +2252,7 @@ const NetworkView: React.FC = () => {
                       </div>
                     )}
 
-                    {/* Reset */}
-                    <button
-                      onClick={() => {
-                        resetNetwork();
-                        setKeyword('');
-                        setSelectedScenario('');
-                        setIsProcessing(false);
-                        setIsTyping(false);
-                        setGeneratedPrompt(''); // Clear any generated prompt
-                        setShowAIPanel(false); // Hide AI panel if open
-                        setAIResponse(''); // Clear any AI response
-                        // Force UI update by incrementing layersVersion
-                        setLayersVersion(prev => prev + 1);
-                      }}
-                      className="w-full flex items-center justify-center space-x-2 py-2 bg-slate-600 dark:bg-slate-700 text-white rounded-lg hover:bg-slate-700 dark:hover:bg-slate-600 active:bg-slate-800 dark:active:bg-slate-500 transition-colors touch-manipulation"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                      <span>Reset Network</span>
-                    </button>
+
                   </>
                 ) : (
                   /* Empty project message */
@@ -2359,6 +2270,17 @@ const NetworkView: React.FC = () => {
                   </div>
                 )}
               </div>
+              
+              {/* Resize Handle */}
+              {!isControlsPanelCollapsed && (
+                <div
+                  className="absolute top-0 right-0 w-2 h-full bg-slate-200 dark:bg-slate-700 hover:bg-blue-500 cursor-col-resize transition-colors z-10"
+                  onMouseDown={handleControlsMouseDown}
+                  title="Drag to resize panel"
+                >
+                  <div className="absolute top-1/2 right-0 transform -translate-y-1/2 w-1 h-12 bg-slate-400 dark:bg-slate-500 rounded-l-sm" />
+                </div>
+              )}
             </div>
           </>
         )}
@@ -3314,8 +3236,8 @@ const NetworkView: React.FC = () => {
                       setShowAIPanel(true);
                       // Set processing state
                       setIsProcessing(true);
-                      // Call performUniversalActivation function
-                      performUniversalActivation(keyword).then(() => {
+                      // Call activateByKeyword function
+                      activateByKeyword(keyword).then(() => {
                         // Reset processing state after activation completes
                         setIsProcessing(false);
                         // Generate and send prompt to LLM automatically
@@ -3353,7 +3275,7 @@ const NetworkView: React.FC = () => {
                     // Set processing state
                     setIsProcessing(true);
                     // Call performUniversalActivation function
-                    performUniversalActivation(keyword).then(() => {
+                    activateByKeyword(keyword).then(() => {
                       // Reset processing state after activation completes
                       setIsProcessing(false);
                       // Generate and send prompt to LLM automatically

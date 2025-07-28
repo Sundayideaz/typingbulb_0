@@ -572,7 +572,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                   </text>
                   
                   {/* Dynamic category labels for activated nodes */}
-                  {node.activated && node.activationCategoryName && (node.name === 'Sectors' || node.name === 'Company' || node.name === 'Peers') && (
+                  {node.activated && node.activationCategoryName && node.activationCategoryName !== 'Unknown Category' && (node.name === 'Sectors' || node.name === 'Company' || node.name === 'Peers') && (
                     <>
                       {/* Category label background */}
                       <rect

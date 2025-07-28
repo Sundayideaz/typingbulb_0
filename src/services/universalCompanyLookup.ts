@@ -199,6 +199,21 @@ class UniversalCompanyLookupService {
   async findCompany(input: string, projectId: string): Promise<CompanyMapping | null> {
     logDebug('Looking up company for input', { inputLength: input.length });
     
+    // Define broad sector terms that should prioritize sector activation over company activation
+    const sectorPriorityTerms = [
+      'technology', 'tech', 'healthcare', 'health care', 'finance', 'financial', 'banking',
+      'energy', 'oil', 'gas', 'utilities', 'consumer', 'retail', 'industrial', 'materials',
+      'telecommunications', 'telecom', 'real estate', 'biotech', 'pharmaceutical', 'pharma'
+    ];
+    
+    const inputLower = input.toLowerCase().trim();
+    
+    // For broad sector terms, return null to force sector lookup instead of company lookup
+    if (sectorPriorityTerms.includes(inputLower)) {
+      logDebug(`Sector priority term "${input}" detected - skipping company lookup to prioritize sector activation`);
+      return null;
+    }
+    
     const mappings = await this.getAllCompanyMappings(projectId);
     if (mappings.length === 0) {
       console.log('❌ No company mappings available');
@@ -248,10 +263,28 @@ class UniversalCompanyLookupService {
       return null;
     }
 
-    const sectorCompanies = mappings.filter(m => 
-      m.sectorName.toLowerCase().includes(sectorName.toLowerCase())
-    );
-    logDebug('Found companies in sector', { count: sectorCompanies.length });
+    // Normalize search term and sector names to handle space variations
+    const normalizeForMatching = (text: string) => {
+      return text.toLowerCase()
+        .replace(/\s+/g, '') // Remove all spaces
+        .trim();
+    };
+    
+    const normalizedSearchTerm = normalizeForMatching(sectorName);
+    
+    const sectorCompanies = mappings.filter(m => {
+      const normalizedSectorName = normalizeForMatching(m.sectorName);
+      // Try both exact match and contains match
+      return normalizedSectorName === normalizedSearchTerm || 
+             normalizedSectorName.includes(normalizedSearchTerm) ||
+             normalizedSearchTerm.includes(normalizedSectorName);
+    });
+    
+    logDebug('Found companies in sector', { 
+      searchTerm: sectorName,
+      normalizedSearchTerm,
+      count: sectorCompanies.length 
+    });
 
     if (sectorCompanies.length === 0) {
       return null;

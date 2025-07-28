@@ -29,18 +29,21 @@ export class TickerMappingAdmin {
   /**
    * Test a specific input to see what it resolves to
    */
-  static async testInput(input: string): Promise<void> {
+  static async testInput(input: string, projectId?: string): Promise<void> {
     console.log(`\n🧪 Testing input: "${input}"`);
     console.log('='.repeat(30));
     
-    const company = await this.service.findCompany(input);
+    // Use a default project ID if none provided
+    const testProjectId = projectId || 'test-project-id';
+    
+    const company = await this.service.findCompany(input, testProjectId);
     if (company) {
       console.log(`✅ Found company: ${company.ticker} (${company.companyName}) in ${company.sectorName}`);
     } else {
       console.log(`❌ No company found for: ${input}`);
       
       // Check if it's a sector
-      const sector = await this.service.getCompaniesBySector(input);
+      const sector = await this.service.getCompaniesBySector(input, testProjectId);
       if (sector) {
         console.log(`🏭 Found sector: ${sector.sectorName} with ${sector.companies.length} companies`);
         sector.companies.forEach(c => console.log(`  - ${c.ticker} (${c.companyName})`));

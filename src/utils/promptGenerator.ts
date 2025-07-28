@@ -1,5 +1,6 @@
 import { NetworkState, Node } from '../types';
 import { nodeInstructionsService } from '../services/nodeInstructionsService';
+import { extractContextualInfoEnhanced } from './enhancedContextualExtraction';
 
 // Known layer IDs for Hidden Layer 2 and deeper layers
 const HIDDEN_LAYER_2_ID = 'cdb93091-092f-4178-8a3b-9c1689925d34';
@@ -13,6 +14,8 @@ const LAYER_4_ID = '15c2644e-ea41-414e-809f-df55a4fc336a';
  * @returns A structured prompt that guides the LLM to focus on the activated nodes
  */
 export const generateLLMPrompt = (query: string, networkState: NetworkState): string => {
+  // [DEBUG] generateLLMPrompt called!
+  console.log('[DEBUG] generateLLMPrompt called!');
   if (!networkState || !query) {
     return query;
   }
@@ -25,27 +28,22 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState): st
     return query;
   }
 
-  // Extract all companies, sectors, and peers from activated nodes
-  let companyNames: string[] = [];
-  let sectorNames: string[] = [];
-  let peerCompaniesList: string[] = [];
+  // DEBUG: Log all activated nodes and their key props
+  console.log('[DEBUG] Activated nodes:', activatedNodes.map(node => ({
+    id: node.id,
+    name: node.name,
+    activationCategoryName: node.activationCategoryName,
+    activated: node.activated
+  })));
+  // EXTRA DEBUG: Log ALL activated nodes, not just those with activationCategoryName
+  activatedNodes.forEach(node => {
+    console.log(`[DEBUG] ALL Activated Node: name=${node.name}, activationCategoryName=${node.activationCategoryName}, activated=${node.activated}`);
+  });
 
-  const activatedNodesWithCategory = activatedNodes.filter(node => node.activationCategoryName);
-
-  // Collect all companies
-  companyNames = activatedNodesWithCategory
-    .filter(node => node.name === 'Company')
-    .map(node => node.activationCategoryName!);
-
-  // Collect all sectors
-  sectorNames = activatedNodesWithCategory
-    .filter(node => node.name === 'Sectors')
-    .map(node => node.activationCategoryName!);
-
-  // Collect all peers
-  peerCompaniesList = activatedNodesWithCategory
-    .filter(node => node.name === 'Peers')
-    .map(node => node.activationCategoryName!);
+  // ENHANCED: Extract contextual info using both old and new methods
+  const contextualInfo = extractContextualInfoEnhanced(activatedNodes);
+  
+  console.log('[DEBUG] Enhanced contextual extraction:', contextualInfo);
 
   // Extract relevant information from activated nodes
   const nodeInfo = activatedNodes.map(node => ({
@@ -82,34 +80,27 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState): st
   // Generate a structured prompt that guides the LLM
   let prompt = `Question: ${query}\n\n`;
   
+  // DEBUG: Will we build contextual section?
+  if (contextualInfo.companies.length || contextualInfo.sectors.length || contextualInfo.peers.length) {
+    console.log('[DEBUG] Building contextual section!');
+  } else {
+    console.log('[DEBUG] No contextual section: all contextual arrays empty');
+  }
   // Add sector and peer context to the prompt if available
-  if (companyNames.length || sectorNames.length || peerCompaniesList.length) {
+  if (contextualInfo.companies.length || contextualInfo.sectors.length || contextualInfo.peers.length) {
     prompt += '=== CONTEXTUAL INFORMATION ===\n';
     
-    if (companyNames.length > 1) {
-      prompt += `Focus Companies: ${companyNames.join(', ')}\n`;
-    } else if (companyNames.length === 1) {
-      prompt += `Focus Company: ${companyNames[0]}\n`;
+    // Add contextual information to the prompt
+    if (contextualInfo.focusCompany) {
+      prompt += `Focus Company: ${contextualInfo.focusCompany}\n`;
     }
-
-    if (companyNames.length > 1 && sectorNames.length > 1) {
-      // Map each company to its sector if possible (assume order matches)
-      const companySectorPairs = companyNames.map((c, i) => `${c}: ${sectorNames[i] || ''}`);
-      prompt += `Sector Context: ${companySectorPairs.join(' | ')}\n`;
-    } else if (sectorNames.length === 1 && companyNames.length === 1) {
-      prompt += `Sector Context: ${sectorNames[0]} sector\n`;
-    } else if (sectorNames.length > 0) {
-      prompt += `Sector Context: ${sectorNames.join(', ')}\n`;
+    
+    if (contextualInfo.sectors.length > 0) {
+      prompt += `Sector Context: ${contextualInfo.sectors.join(', ')}\n`;
     }
-
-    if (companyNames.length > 1 && peerCompaniesList.length > 1) {
-      // Map each company to its peer group if possible (assume order matches)
-      const companyPeerPairs = companyNames.map((c, i) => `${c}: ${peerCompaniesList[i] || ''}`);
-      prompt += `Peer Companies: ${companyPeerPairs.join(' | ')}\n`;
-    } else if (peerCompaniesList.length === 1 && companyNames.length === 1) {
-      prompt += `Peer Companies: ${peerCompaniesList[0]}\n`;
-    } else if (peerCompaniesList.length > 0) {
-      prompt += `Peer Companies: ${peerCompaniesList.join(', ')}\n`;
+    
+    if (contextualInfo.peers.length > 0) {
+      prompt += `Peer Companies: ${contextualInfo.peers.join(', ')}\n`;
     }
 
     prompt += '=== END CONTEXTUAL INFORMATION ===\n\n';

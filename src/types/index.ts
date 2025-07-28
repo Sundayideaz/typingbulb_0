@@ -31,6 +31,16 @@ export interface Node {
   activationCategoryName?: string;
   // Label property for dynamic display (e.g., full company name for ticker nodes)
   label?: string;
+  // Enhanced fields for contextual extraction
+  nodeType?: string;
+  metadata?: {
+    contextual_type?: string;
+    can_represent_companies?: boolean;
+    can_represent_sectors?: boolean;
+    sector_name?: string;
+    [key: string]: unknown;
+  };
+  auto_generated?: boolean;
 }
 
 export interface Connection {

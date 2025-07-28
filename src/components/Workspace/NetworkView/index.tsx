@@ -1,17 +1,21 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useEffect } from 'react'; // Cleaned up unused imports
 import { useNetworkState } from '../../../hooks/useNetworkState';
 import { useProjectManager } from '../../../hooks/useProjectManager';
 
 import NetworkViewHeader from './NetworkViewHeader';
 import NetworkMetrics from './NetworkMetrics';
 import NetworkVisualization from '../../NetworkVisualization';
-import NetworkControls from './NetworkControls';
 import NetworkFooter from './NetworkFooter';
 import FullscreenView from './FullscreenView';
-import AIPromptPanel from '../AIPromptPanel/AIPromptPanel';
+import EnhancedPromptDisplay from './EnhancedPromptDisplay';
+import NetworkControls from './NetworkControls';
+import { generateLLMPrompt } from '../../../utils/promptGenerator';
+import type { Node, Connection, NetworkState } from '../../../types';
 // Removed ActivationControls import - using NetworkControls instead
 
 const NetworkView: React.FC = () => {
+  // Remove unused variables and imports below as needed
+  // Hooks must be called unconditionally at the top
   const { currentProject } = useProjectManager();
   const { networkState, resetNetwork, activationMode, toggleActivationMode } = useNetworkState();
   const [searchTerm, setSearchTerm] = useState('');
@@ -19,19 +23,36 @@ const NetworkView: React.FC = () => {
   const [selectedLayer, setSelectedLayer] = useState<number | null>(null);
   const [mode, setMode] = useState<'analysis' | 'interactive'>('interactive');
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isControlsPanelCollapsed, setIsControlsPanelCollapsed] = useState(false);
+
+  // --- LLM Prompt State ---
+  const [keyword, setKeyword] = useState('');
+  const [generatedPrompt, setGeneratedPrompt] = useState('');
+  const [showLLMPrompt, setShowLLMPrompt] = useState(false);
+  const [showEnhancedPrompt, setShowEnhancedPrompt] = useState(false);
+  const [promptCopied, setPromptCopied] = useState(false);
+
+  // --- END LLM Prompt State ---
+  // (All hooks are already declared above; duplicate declarations removed)
+
+
   const [zoomLevel, setZoomLevel] = useState(1.0);
   const [showLabels, setShowLabels] = useState(true);
-  // Removed unused showNodeDetails state
 
-  // Comprehensive reset function that mimics the bottom panel reset
-  const handleComprehensiveReset = useCallback(() => {
-    resetNetwork();
-    setSearchTerm('');
-    // Note: keyword, selectedScenario, isProcessing, isTyping, generatedPrompt, 
-    // showAIPanel, aiResponse, and layersVersion are handled in the main NetworkView.tsx
-    // This function provides basic reset for the index view
-  }, [resetNetwork]);
+  // --- Prompt Generation Effect ---
+  useEffect(() => {
+    if (networkState) {
+      const activatedNodes = networkState.nodes.filter(node => node.activated);
+      if (activatedNodes.length > 0 || (keyword && keyword.trim() !== '')) {
+        const prompt = generateLLMPrompt(keyword, networkState);
+        setGeneratedPrompt(prompt);
+        setShowLLMPrompt(true);
+      } else {
+        setShowLLMPrompt(false);
+        setGeneratedPrompt('');
+      }
+    }
+  }, [keyword, networkState]);
+  // --- END Prompt Generation Effect ---
 
   if (!currentProject) {
     return (
@@ -46,39 +67,32 @@ const NetworkView: React.FC = () => {
     );
   }
 
-  if (!networkState) {
-    return (
-      <div className="p-6 text-center text-slate-500 dark:text-slate-400">
-        <div className="flex items-center justify-center h-full">
-          <div className="text-center">
-            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p>Loading network state for {currentProject.name}...</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const filteredNodes = networkState.nodes.filter(node => {
+    if (networkState) {
+      const activatedNodes = networkState.nodes.filter(node => node.activated);
+      if (activatedNodes.length > 0 || (keyword && keyword.trim() !== '')) {
+        const prompt = generateLLMPrompt(keyword, networkState);
+        setGeneratedPrompt(prompt);
+        setShowLLMPrompt(true);
+      } else {
+        setShowLLMPrompt(false);
     const matchesSearch = node.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         node.keywords.some(k => k.toLowerCase().includes(searchTerm.toLowerCase()));
+                         node.keywords.some((k: string) => k.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesLayer = selectedLayer === null || node.layer === selectedLayer;
     const matchesActive = showInactive || node.activated;
     
     return matchesSearch && matchesLayer && matchesActive;
-  });
+  }) || [];
 
-  const filteredConnections = networkState.connections.filter(conn => {
-    const fromNode = networkState.nodes.find(n => n.id === conn.fromNodeId);
-    const toNode = networkState.nodes.find(n => n.id === conn.toNodeId);
+  const filteredConnections = networkState?.connections?.filter((conn: Connection) => {
+    const fromNode = networkState.nodes.find((n: Node) => n.id === conn.fromNodeId);
+    const toNode = networkState.nodes.find((n: Node) => n.id === conn.toNodeId);
     
-    return filteredNodes.some(n => n.id === fromNode?.id) && 
-           filteredNodes.some(n => n.id === toNode?.id);
-  });
+    return filteredNodes.some((n: Node) => n.id === fromNode?.id) && 
+           filteredNodes.some((n: Node) => n.id === toNode?.id);
+  }) || [];
 
-  const activeNodes = networkState.nodes.filter(n => n.activated);
+  const activeNodes = networkState?.nodes?.filter((n: Node) => n.activated) || [];
 
-  // Fullscreen component
   if (isFullscreen) {
     return (
       <FullscreenView 
@@ -140,22 +154,22 @@ const NetworkView: React.FC = () => {
       />
 
       {/* Network Metrics - Always displayed when nodes exist */}
-      {networkState.nodes.length > 0 && (
-        <NetworkMetrics networkState={networkState} activeNodes={activeNodes} />
+      {(networkState?.nodes?.length ?? 0) > 0 && (
+        <NetworkMetrics networkState={networkState!} activeNodes={activeNodes as import('../../../../types').Node[]} />
       )}
 
       <div className="h-full flex">
-        {/* Left Panel - Interactive Controls */}
-        {mode === 'interactive' && (
-          <NetworkControls 
-            networkState={networkState}
-            isCollapsed={isControlsPanelCollapsed}
-            setIsCollapsed={setIsControlsPanelCollapsed}
+        {/* Controls Panel (left) */}
+        <div className="hidden md:block w-60 bg-slate-50 dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
+          <NetworkControls
+            networkState={networkState!}
+            isCollapsed={false}
+            setIsCollapsed={() => {}}
             currentProject={currentProject}
-            onReset={handleComprehensiveReset}
+            onReset={resetNetwork}
+            setParentKeyword={setKeyword}
           />
-        )}
-
+        </div>
         {/* Main Content */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Simple zoom and view controls */}
@@ -217,16 +231,41 @@ const NetworkView: React.FC = () => {
               />
             </div>
 
-            {/* AI Prompt Panel - Shows when nodes are activated */}
-            {networkState.nodes.some(node => node.activated) && (
-              <div className="border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-                <AIPromptPanel
-                  useBulbMode={true}
-                  networkState={networkState}
-                  onResponseReceived={(response) => {
-                    console.log('AI Response received:', response);
-                  }}
-                />
+            {/* --- LLM Prompt Panel (Bottom) --- */}
+            {showLLMPrompt && (
+              <div className="border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0">
+                <div className="max-w-6xl mx-auto px-4 pt-3 pb-2">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-slate-700 dark:text-slate-300">Generated Prompt</span>
+                      <button 
+                        onClick={() => setShowEnhancedPrompt(!showEnhancedPrompt)}
+                        className="ml-2 px-2 py-1 text-xs rounded bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 hover:bg-purple-200 dark:hover:bg-purple-800/50 transition-colors"
+                        title="Show AI enhancements added to prompt"
+                      >{showEnhancedPrompt ? 'Hide' : 'Show'} Enhancements</button>
+                      <button
+                        onClick={() => {
+                          if (generatedPrompt) {
+                            navigator.clipboard.writeText(generatedPrompt);
+                            setPromptCopied(true);
+                            setTimeout(() => setPromptCopied(false), 2000);
+                          }
+                        }}
+                        className={`ml-2 px-2 py-1 text-xs rounded bg-blue-600 hover:bg-blue-700 text-white transition-colors ${promptCopied ? 'bg-green-600' : ''}`}
+                        title="Copy prompt to clipboard"
+                      >{promptCopied ? 'Copied!' : 'Copy Prompt'}</button>
+                    </div>
+                  </div>
+                  <div className="mb-2">
+                    <pre className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap overflow-x-auto max-h-40 overflow-y-auto bg-slate-50 dark:bg-slate-900 p-2 rounded border">{generatedPrompt}</pre>
+                  </div>
+                  {showEnhancedPrompt && (
+                    <div className="mb-2">
+                      <EnhancedPromptDisplay keyword={keyword} networkState={networkState!} generatedPrompt={generatedPrompt} />
+                    </div>
+                  )}
+                  {/* Optionally, add send-to-LLM button here if needed */}
+                </div>
               </div>
             )}
           </div>
@@ -236,7 +275,7 @@ const NetworkView: React.FC = () => {
             currentProject={currentProject}
             filteredNodes={filteredNodes}
             filteredConnections={filteredConnections}
-            networkState={networkState}
+            networkState={networkState!}
           />
         </div>
       </div>

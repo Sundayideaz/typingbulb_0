@@ -1,17 +1,23 @@
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, Play, RotateCcw, Zap, Search } from 'lucide-react';
-import { NetworkState, Project } from '../../../types';
+import { Zap, RotateCcw, Search, Play, ChevronRight } from 'lucide-react';
 import { useNetworkState } from '../../../hooks/useNetworkState';
-import { logActivation, logDebug, logWarn } from '../../../utils/logger';
-import UniversalCompanyLookupService from '../../../services/universalCompanyLookup';
+import DatabaseDrivenCompanyLookupService from '../../../services/databaseDrivenCompanyLookup';
 import { companySectorsService } from '../../../services/companySectorsService';
 
 interface NetworkControlsProps {
-  networkState: NetworkState;
+  networkState: {
+    nodes: Array<{ id: string; name: string; activated: boolean; [key: string]: unknown }>;
+    connections: Array<{ id: string; activated: boolean; [key: string]: unknown }>;
+    [key: string]: unknown;
+  };
   isCollapsed: boolean;
   setIsCollapsed: (collapsed: boolean) => void;
-  currentProject: Project;
+  currentProject: { id: string; name: string };
   onReset: () => void;
+  sendToLLM?: () => void;
+  useBulbMode?: boolean;
+  setUseBulbMode?: (mode: boolean) => void;
+  setParentKeyword?: (keyword: string) => void;
 }
 
 const NetworkControls: React.FC<NetworkControlsProps> = ({
@@ -19,279 +25,424 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   isCollapsed,
   setIsCollapsed,
   currentProject,
-  onReset
+  onReset,
+  sendToLLM,
+  useBulbMode = true,
+  setUseBulbMode,
+  setParentKeyword
 }) => {
-  const { activateByKeyword, runScenario, resetNetwork, updateNetworkState } = useNetworkState();
+  const { activateByKeyword } = useNetworkState();
   const [keyword, setKeyword] = useState('');
-  const [selectedScenario, setSelectedScenario] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const debounceTimeoutRef = useRef<NodeJS.Timeout>();
   const processingTimeoutRef = useRef<NodeJS.Timeout>();
 
-  // Generate dynamic quick keywords from current project's nodes
-  const getQuickKeywords = useCallback(() => {
-    if (!networkState || !networkState.nodes || networkState.nodes.length === 0) {
-      return [];
-    }
-    
-    // Get all keywords from the current project's nodes
-    const allKeywords = networkState.nodes.reduce((acc, node) => {
-      return acc.concat(node.keywords);
-    }, [] as string[]);
-    
-    if (allKeywords.length === 0) {
-      return [];
-    }
-    
-    // Count keyword frequency
-    const keywordCounts = allKeywords.reduce((acc, keyword) => {
-      const cleanKeyword = keyword.toLowerCase().trim();
-      if (cleanKeyword) {
-        acc[cleanKeyword] = (acc[cleanKeyword] || 0) + 1;
+  // State for quick keywords loaded from companies and sectors
+  const [quickKeywords, setQuickKeywords] = useState<string[]>([]);
+  
+  // Load quick keywords from companies and sectors
+  useEffect(() => {
+    const loadQuickKeywords = async () => {
+      if (!currentProject?.id) {
+        console.log('🚨 No current project available for quickKeywords');
+        setQuickKeywords([]);
+        return;
       }
-      return acc;
-    }, {} as Record<string, number>);
-    
-    // Sort by frequency and take top 6
-    const sortedKeywords = Object.entries(keywordCounts)
-      .sort(([, a], [, b]) => b - a)
-      .slice(0, 6)
-      .map(([keyword]) => keyword);
-    
-    return sortedKeywords;
-  }, [networkState]);
-
-  const quickKeywords = getQuickKeywords();
-
-  // Direct ticker activation function that bypasses activateByKeyword
-  const activateTickerDirectly = async (companyMapping: { ticker: string; companyName: string; sectorName: string }) => {
-    logDebug('Direct ticker activation initiated');
-    
-    if (!networkState) return;
-    
-    try {
-      // Get sector information for the company
-      const sectorInfo = await companySectorsService.getCompanySector(companyMapping.companyName);
       
-      // Create updated nodes with proper activation and labels
-      const updatedNodes = networkState.nodes.map(node => {
-        // Activate Subject node
-        if (node.name === 'Subject') {
-          return {
-            ...node,
-            activated: true,
-            activationStrength: 1.0,
-            lastActivated: new Date()
-          };
-        }
+      try {
+        // Use the database-driven service for consistency
+        const lookupService = DatabaseDrivenCompanyLookupService.getInstance();
         
-        // Activate Company node with company name label
-        if (node.name === 'Company') {
-          return {
-            ...node,
-            activated: true,
-            activationStrength: 1.0,
-            lastActivated: new Date(),
-            activationCategoryName: companyMapping.companyName.toUpperCase()
-          };
-        }
+        // Get all sectors from database
+        const sectors = await lookupService.getAllSectors();
         
-        // Activate Sectors node with sector name label
-        if (node.name === 'Sectors' && sectorInfo) {
-          return {
-            ...node,
-            activated: true,
-            activationStrength: 1.0,
-            lastActivated: new Date(),
-            activationCategoryName: sectorInfo.categoryName
-          };
-        }
+        // Get all company mappings from database
+        const allCompanyMappings = await lookupService.getAllCompanyMappings();
+        const allDatabaseNames = allCompanyMappings.map(mapping => mapping.companyName);
         
-        // Activate Peers node with peer companies
-        if (node.name === 'Peers' && sectorInfo) {
-          // Get peer companies
-          companySectorsService.getCompaniesBySector(sectorInfo.categoryName).then(peerCompanies => {
-            const peers = peerCompanies
-              .filter(company => company.company_name.toLowerCase() !== companyMapping.companyName.toLowerCase())
-              .slice(0, 5)
-              .map(company => company.company_name.toUpperCase())
-              .join(', ');
+        console.log('🔍 DEBUG: All database company names:', allDatabaseNames);
+        console.log('🔍 DEBUG: Looking for "roche" in database:', allDatabaseNames.find(name => name.toLowerCase().includes('roche')));
+        
+        const databaseCompanyNames = allDatabaseNames
+          .filter(name => {
+            // Filter out any ticker-like names completely
+            if (!name || name.trim() === '') {
+              console.log(`❌ FILTERED: Empty name`);
+              return false;
+            }
             
-            // Update the network state again with peers
-            const nodesWithPeers = networkState.nodes.map(n => {
-              if (n.name === 'Peers') {
-                return {
-                  ...n,
-                  activated: true,
-                  activationStrength: 1.0,
-                  lastActivated: new Date(),
-                  activationCategoryName: peers
-                };
-              }
-              return n;
-            });
+            // Skip if it's all uppercase (likely a ticker)
+            if (name === name.toUpperCase() && /^[A-Z]+$/.test(name)) {
+              console.log(`❌ FILTERED: All uppercase ticker-like: "${name}"`);
+              return false;
+            }
             
-            updateNetworkState({ ...networkState, nodes: nodesWithPeers }, 'ticker-peers-activation');
+            // Skip if it's short and looks like a ticker (but allow known company names)
+            const knownCompanyNames = ['roche', 'apple', 'google', 'amazon', 'meta', 'intel', 'nvidia', 'pfizer', 'merck', 'ford', 'tesla', 'toyota', 'bmw', 'gm'];
+            const isKnownCompany = knownCompanyNames.includes(name.toLowerCase());
+            
+
+            
+            if (!isKnownCompany && name.length <= 6 && /^[A-Z]{2,}$/i.test(name.replace(/[^A-Z]/gi, ''))) {
+              console.log(`❌ FILTERED: Short ticker-like: "${name}"`);
+              return false;
+            }
+            
+            // Skip common ticker patterns
+            if (/^[A-Z]{1,6}$/.test(name)) {
+              console.log(`❌ FILTERED: Ticker pattern: "${name}"`);
+              return false;
+            }
+            
+            // Only allow names that have lowercase letters or spaces (real company names)
+            if (!/[a-z\s]/.test(name)) {
+              console.log(`❌ FILTERED: No lowercase/spaces: "${name}"`);
+              return false;
+            }
+            
+            console.log(`✅ PASSED: "${name}"`);
+            return true;
+          })
+          .map(name => {
+            // Capitalize first letter of each word for display
+            const formatted = name.split(' ').map(word => 
+              word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+            ).join(' ');
+            console.log(`🎨 FORMATTED: "${name}" → "${formatted}"`);
+            return formatted;
           });
-          
-          return {
-            ...node,
-            activated: true,
-            activationStrength: 1.0,
-            lastActivated: new Date()
-          };
+        
+        // Combine sectors and database company names only, limit to 10 total
+        const keywords = [...sectors, ...databaseCompanyNames]
+          .filter(keyword => keyword && keyword.trim() !== '')
+          .sort()
+          .slice(0, 10);
+      
+        console.log('📝 Quick Keywords List (Database Companies + Sectors):', keywords);
+        console.log('📝 Total sectors:', sectors.length);
+        console.log('📝 Total database company names (filtered):', databaseCompanyNames.length);
+        console.log('📝 Total company mappings (from database):', allCompanyMappings.length);
+        
+        setQuickKeywords(keywords);
+      } catch (error) {
+        console.error('❌ Error loading quick keywords:', error);
+        // Fallback to node names if services fail
+        if (!networkState?.nodes) {
+          setQuickKeywords([]);
+          return;
         }
         
-        return node;
-      });
-      
-      // Update network state
-      updateNetworkState({ ...networkState, nodes: updatedNodes }, 'ticker-activation');
-      logDebug('Direct ticker activation completed');
-      
-    } catch {
-      logWarn('Error in direct ticker activation, falling back');
-      // Fallback to regular activation
-      await activateByKeyword(companyMapping.companyName);
-    }
-  };
-
-  const handleKeywordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newKeyword = e.target.value;
-    setKeyword(newKeyword);
-    setIsTyping(true);
-    
-    if (debounceTimeoutRef.current) {
-      clearTimeout(debounceTimeoutRef.current);
-    }
-    if (processingTimeoutRef.current) {
-      clearTimeout(processingTimeoutRef.current);
-    }
-    
-    setIsProcessing(!!newKeyword.trim());
-    
-    debounceTimeoutRef.current = setTimeout(async () => {
-      setIsTyping(false);
-      
-      if (newKeyword.trim()) {
-        await performUniversalActivation(newKeyword.trim());
-        processingTimeoutRef.current = setTimeout(() => {
-          setIsProcessing(false);
-        }, 800);
-      } else {
-        resetNetwork();
-        setIsProcessing(false);
+        const fallbackKeywords = networkState.nodes
+          .filter((node: any) => node.name && node.name.trim() !== '')
+          .map((node: any) => node.name)
+          .sort();
+        
+        console.log('📝 Fallback Quick Keywords:', fallbackKeywords);
+        setQuickKeywords(fallbackKeywords);
       }
-    }, 150);
-  };
+    };
+    
+    loadQuickKeywords();
+  }, [currentProject?.id, networkState?.nodes]);
 
   // Shared universal activation function
-  const performUniversalActivation = async (input: string) => {
-    logActivation('Universal activation initiated', { inputLength: input.length });
+  const performUniversalActivation = useCallback(async (input: string) => {
+    console.log('🎯 Universal activation initiated', { inputLength: input.length });
     
     if (!currentProject?.id) {
-      logWarn('No current project ID available, falling back to keyword activation');
+      console.warn('No current project ID available, falling back to keyword activation');
       await activateByKeyword(input);
       return;
     }
     
-    logDebug('Project ID available for activation');
+    console.log('Project ID available for activation');
     
     try {
-      const lookupService = UniversalCompanyLookupService.getInstance();
+      const lookupService = DatabaseDrivenCompanyLookupService.getInstance();
       
-      // Try to find company mapping first
-      const companyMapping = await lookupService.findCompany(input, currentProject.id);
+      // Database-driven approach: Always try sector lookup first
+      console.log(`Trying sector activation for: "${input}"`);
       
-      if (companyMapping) {
-        logDebug('Company mapping found');
-        // Available nodes logged in debug mode only
+      // Get all company-sector mappings from database
+      const companySectorMappings = await companySectorsService.getCompanySectorMappings();
+      
+      // Check if input matches any sector name (case insensitive)
+      const matchingSector = Object.values(companySectorMappings).find((mapping: any) => 
+        mapping.categoryName?.toLowerCase() === input.toLowerCase()
+      );
+      
+      if (matchingSector) {
+        console.log(`Sector match found: ${(matchingSector as any).categoryName}`);
         
-        // Check if we have a node with this ticker symbol
-        const tickerNode = networkState?.nodes?.find((node: { name: string; id: string }) => 
-          node.name.toUpperCase() === companyMapping.ticker.toUpperCase() ||
-          node.name.toUpperCase().startsWith(companyMapping.ticker.toUpperCase() + '_')
-        );
+        // Get all companies in this sector
+        const companiesInSector = Object.entries(companySectorMappings)
+          .filter(([, mapping]: [string, any]) => mapping.categoryName?.toLowerCase() === input.toLowerCase())
+          .map(([company]) => company);
         
-        if (tickerNode) {
-          logDebug('Ticker node found for direct activation');
-          // Direct ticker activation - bypass activateByKeyword and set labels directly
-          await activateTickerDirectly(companyMapping);
-          return;
-        } else {
-          logDebug('No ticker node found, using company name activation');
-          // Fallback to company name activation for proper label/peer display
-          await activateByKeyword(companyMapping.companyName);
-        }
-      }
-      
-      // If no company mapping found, try sector activation
-      const sectorCompanies = await lookupService.getCompaniesBySector(input, currentProject.id);
-      
-      if (sectorCompanies && sectorCompanies.companies.length > 0) {
-        logDebug('Sector companies found for activation');
+        console.log(`Found ${companiesInSector.length} companies in sector: ${(matchingSector as any).categoryName}`);
         
-        // Activate all companies in this sector
-        for (const company of sectorCompanies.companies.slice(0, 10)) { // Limit to 10 for performance
-          const companyNode = networkState?.nodes?.find((node: { name: string; id: string }) => 
-            node.name.toLowerCase().includes(company.companyName.toLowerCase()) ||
-            node.name.toUpperCase() === company.ticker.toUpperCase() ||
-            node.name.toUpperCase().startsWith(company.ticker.toUpperCase() + '_')
-          );
-          
-          if (companyNode) {
-            await activateByKeyword(company.ticker);
+        // Activate the sector keyword first
+        await activateByKeyword(input);
+        
+        // Then activate representative companies (limit to 5 for performance)
+        const representativeCompanies = companiesInSector.slice(0, 5);
+        
+        for (const company of representativeCompanies) {
+          try {
+            const companyMapping = await lookupService.findCompany(company);
+            if (companyMapping) {
+              console.log(`Activating company: ${companyMapping.ticker}`);
+              await activateByKeyword(companyMapping.ticker);
+            }
+          } catch (error) {
+            console.warn(`Failed to activate company ${company}:`, error);
           }
         }
+        
+        console.log(`Sector activation complete: ${(matchingSector as any).categoryName} with ${representativeCompanies.length} companies`);
         return;
-      } else {
-        // No sector matches found
-        logDebug('No sector matches found');
       }
       
-      // Finally fallback to keyword activation
-      // No company or sector matches found, falling back to keyword activation
-      logDebug('No company or sector matches found, falling back to keyword activation');
+      console.log('No sector match found, trying company lookup');
+      
+      // Try company lookup with multiple name formats
+      console.log(`🔍 COMPANY LOOKUP: Searching for "${input}" in project ${currentProject.id}`);
+      let companyMapping = await lookupService.findCompany(input);
+      
+      // If not found with formatted name, try with lowercase version (database format)
+      if (!companyMapping) {
+        const lowercaseInput = input.toLowerCase();
+        console.log(`🔍 RETRY: Searching for lowercase version "${lowercaseInput}"`);
+        companyMapping = await lookupService.findCompany(lowercaseInput);
+      }
+      
+      // If still not found, try direct database lookup
+      if (!companyMapping) {
+        console.log(`🔍 DIRECT DB LOOKUP: Checking company_sectors table for "${input}"`);
+        const companySectorMappings = await companySectorsService.getCompanySectorMappings();
+        
+        // Try to find company in database mappings (case insensitive)
+        const dbCompanyName = Object.keys(companySectorMappings).find(name => 
+          name.toLowerCase() === input.toLowerCase()
+        );
+        
+        if (dbCompanyName) {
+          console.log(`✅ FOUND IN DATABASE: "${dbCompanyName}"`);
+          // Try to find corresponding ticker in nodes
+          const matchingNode = networkState?.nodes?.find((node: any) => 
+            node.name && (
+              node.name.toLowerCase() === dbCompanyName.toLowerCase() ||
+              node.name.toLowerCase().includes(dbCompanyName.toLowerCase()) ||
+              dbCompanyName.toLowerCase().includes(node.name.toLowerCase())
+            )
+          );
+          
+          if (matchingNode) {
+            console.log(`✅ MATCHING NODE FOUND: "${matchingNode.name}"`);
+            await activateByKeyword(matchingNode.name);
+            return;
+          }
+        }
+      }
+      
+      if (companyMapping) {
+        console.log('✅ COMPANY MAPPING FOUND:', { 
+          input: input,
+          ticker: companyMapping.ticker,
+          companyName: companyMapping.companyName || 'N/A'
+        });
+        
+        // Activate the found ticker
+        console.log(`🎯 Activating found ticker: "${companyMapping.ticker}"`);
+        await activateByKeyword(companyMapping.ticker);
+        return;
+      }
+      
+      // If no company mapping found, fall back to keyword activation
+      console.log(`❌ NO COMPANY MAPPING FOUND for "${input}"`);
+      console.log('🔄 Falling back to direct keyword activation');
+      
+      // Check what nodes/keywords are available that might match
+      console.log('🔍 Available node names for comparison:');
+      networkState?.nodes?.forEach((node: any, index: number) => {
+        if (node.name && node.name.toLowerCase().includes(input.toLowerCase())) {
+          console.log(`  📍 Potential match - Node ${index + 1}: "${node.name}"`);
+        }
+      });
+      
       await activateByKeyword(input);
-    } catch {
-      logWarn('Error in universal activation, falling back to keyword activation');
+    } catch (error: any) {
+      console.error('Universal activation failed:', error);
+      // Fallback to regular keyword activation
       await activateByKeyword(input);
     }
-  };
+  }, [activateByKeyword, currentProject?.id, networkState?.nodes]);
 
-  const handleKeywordActivation = async () => {
-    if (!keyword.trim()) return;
-
+  // Handle keyword activation with immediate UI feedback
+  const handleKeywordActivation = useCallback(async (keywordToActivate?: string) => {
+    const targetKeyword = keywordToActivate || keyword.trim();
+    
+    if (!targetKeyword) {
+      return;
+    }
+    
     setIsProcessing(true);
-    await performUniversalActivation(keyword.trim());
     
-    if (processingTimeoutRef.current) {
-      clearTimeout(processingTimeoutRef.current);
+    try {
+      console.log('🎯 Activating keyword:', targetKeyword);
+      console.log('🔄 Network state before activation:', {
+        totalNodes: networkState?.nodes?.length || 0,
+        activatedNodes: networkState?.nodes?.filter(n => n.activated)?.length || 0
+      });
+      
+      await performUniversalActivation(targetKeyword);
+      
+      // Add a small delay to ensure state propagation
+      await new Promise(resolve => setTimeout(resolve, 50));
+      
+      console.log('✅ Keyword activation complete');
+      console.log('🔄 Network state after activation:', {
+        totalNodes: networkState?.nodes?.length || 0,
+        activatedNodes: networkState?.nodes?.filter(n => n.activated)?.length || 0
+      });
+    } catch (error) {
+      console.error('❌ Error activating keyword:', error);
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [keyword, performUniversalActivation, networkState]);
+
+  // Handle keyword input changes with debouncing
+  const handleKeywordChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setKeyword(value);
+    
+    // Sync with parent if provided
+    if (setParentKeyword) {
+      setParentKeyword(value);
     }
     
-    processingTimeoutRef.current = setTimeout(() => setIsProcessing(false), 1000);
-  };
-
-  const handleScenarioRun = () => {
-    if (selectedScenario) {
-      setIsProcessing(true);
-      runScenario(selectedScenario);
-      
-      if (processingTimeoutRef.current) {
-        clearTimeout(processingTimeoutRef.current);
+    // Clear existing timeout
+    if (debounceTimeoutRef.current) {
+      clearTimeout(debounceTimeoutRef.current);
+    }
+    
+    // Set typing state
+    setIsTyping(true);
+    
+    // Check for exact keyword match in any node - activate immediately (case insensitive)
+    const trimmedValue = value.trim();
+    
+    // Check if the input matches any keyword in any node OR matches a node name directly
+    const isExactKeywordMatch = networkState?.nodes?.some((node: any) => {
+      // Check if input matches the node name itself (this is what Quick Keywords are!)
+      if (node.name && node.name.toLowerCase() === trimmedValue.toLowerCase()) {
+        console.log(`🎯 Found exact NODE NAME match: "${node.name}" === "${trimmedValue}"`);
+        return true;
       }
       
-      processingTimeoutRef.current = setTimeout(() => setIsProcessing(false), 3000);
+      // Also check keywords within the node
+      if (!node.keywords || !Array.isArray(node.keywords)) return false;
+      const hasMatch = node.keywords.some((keyword: string) => {
+        const match = keyword.toLowerCase() === trimmedValue.toLowerCase();
+        if (match) {
+          console.log(`🎯 Found exact keyword match in node "${node.name}": "${keyword}" === "${trimmedValue}"`);
+        }
+        return match;
+      });
+      return hasMatch;
+    }) || false;
+    
+    // Also check if it matches a quick keyword (node name)
+    const isQuickKeywordMatch = quickKeywords.some(keyword => {
+      const match = keyword.toLowerCase() === trimmedValue.toLowerCase();
+      if (match) {
+        console.log(`🎯 Found quick keyword match: "${keyword}" === "${trimmedValue}"`);
+      }
+      return match;
+    });
+    
+    const shouldActivateImmediately = isExactKeywordMatch || isQuickKeywordMatch;
+    
+    console.log('🎯 Real-time input change:', { 
+      value: trimmedValue, 
+      isExactKeywordMatch,
+      isQuickKeywordMatch,
+      shouldActivateImmediately,
+      quickKeywords: quickKeywords,
+      networkStateAvailable: !!networkState,
+      totalNodes: networkState?.nodes?.length || 0
+    });
+    
+    // Detailed debugging for "Roche" specifically
+    if (trimmedValue.toLowerCase() === 'roche') {
+      console.log('🔍 ROCHE DEBUG - Checking all nodes for "Roche" (name OR keyword):');
+      networkState?.nodes?.forEach((node: any, index: number) => {
+        const nameMatch = node.name && node.name.toLowerCase() === 'roche';
+        const keywordMatch = node.keywords && Array.isArray(node.keywords) && 
+          node.keywords.some((k: string) => k.toLowerCase() === 'roche');
+        
+        console.log(`Node ${index + 1}: "${node.name}"`, {
+          nameMatch,
+          keywords: node.keywords,
+          keywordMatch,
+          anyMatch: nameMatch || keywordMatch
+        });
+      });
+      
+      console.log('🔍 ROCHE DEBUG - Quick keywords containing "Roche":');
+      const rocheInQuickKeywords = quickKeywords.filter(k => k.toLowerCase().includes('roche'));
+      console.log('Roche matches in quickKeywords:', rocheInQuickKeywords);
     }
-  };
+    
+    if (shouldActivateImmediately && trimmedValue) {
+      console.log('🚀 IMMEDIATE ACTIVATION TRIGGERED FOR TYPED INPUT:', trimmedValue);
+      console.log('🚀 Typed input activation path started');
+      setIsTyping(false);
+      // Clear any existing debounce to prevent conflicts
+      if (debounceTimeoutRef.current) {
+        clearTimeout(debounceTimeoutRef.current);
+      }
+      console.log('🚀 Calling handleKeywordActivation from typed input');
+      handleKeywordActivation(trimmedValue);
+    } else {
+      console.log('⏱️ DEBOUNCED ACTIVATION SCHEDULED FOR:', trimmedValue);
+      console.log('⏱️ Reason for debounce:', {
+        shouldActivateImmediately,
+        trimmedValueExists: !!trimmedValue,
+        isExactKeywordMatch,
+        isQuickKeywordMatch
+      });
+      debounceTimeoutRef.current = setTimeout(() => {
+        console.log('⏱️ DEBOUNCED ACTIVATION EXECUTING FOR:', trimmedValue);
+        console.log('⏱️ Debounced activation path started');
+        setIsTyping(false);
+        if (trimmedValue) {
+          console.log('⏱️ Calling handleKeywordActivation from debounced input');
+          handleKeywordActivation(trimmedValue);
+        }
+      }, 300); // 300ms debounce
+    }
+  }, [setParentKeyword, handleKeywordActivation, quickKeywords, networkState]);
+  
+  // Handle quick keyword selection
+  const handleQuickKeyword = useCallback((quickKeyword: string) => {
+    console.log('🔥 QUICK KEYWORD CLICKED:', quickKeyword);
+    console.log('🔥 Quick keyword activation path started');
+    setKeyword(quickKeyword);
+    if (setParentKeyword) {
+      setParentKeyword(quickKeyword);
+    }
+    console.log('🔥 Calling handleKeywordActivation from quick keyword click');
+    handleKeywordActivation(quickKeyword);
+  }, [handleKeywordActivation, setParentKeyword]);
 
   const handleReset = () => {
     // Use the comprehensive reset function passed from parent
     onReset();
     // Also clear local state
     setKeyword('');
-    setSelectedScenario('');
     setIsProcessing(false);
     setIsTyping(false);
     
@@ -304,31 +455,25 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
     }
   };
 
-  const handleQuickKeyword = async (quickKeyword: string) => {
-    setKeyword(quickKeyword);
-    setIsProcessing(true);
-    await activateByKeyword(quickKeyword);
-    
-    if (processingTimeoutRef.current) {
-      clearTimeout(processingTimeoutRef.current);
-    }
-    
-    processingTimeoutRef.current = setTimeout(() => setIsProcessing(false), 1000);
-  };
-
   // Cleanup timeouts
   useEffect(() => {
+    const debounceTimeout = debounceTimeoutRef.current;
+    const processingTimeout = processingTimeoutRef.current;
+    
     return () => {
-      if (debounceTimeoutRef.current) {
-        clearTimeout(debounceTimeoutRef.current);
+      if (debounceTimeout) {
+        clearTimeout(debounceTimeout);
       }
-      if (processingTimeoutRef.current) {
-        clearTimeout(processingTimeoutRef.current);
+      if (processingTimeout) {
+        clearTimeout(processingTimeout);
       }
     };
   }, []);
 
-  const activeNodes = useMemo(() => networkState.nodes.filter(n => n.activated), [networkState.nodes]);
+  const activeNodes = useMemo(() => {
+    if (!networkState?.nodes) return [];
+    return networkState.nodes.filter((n: any) => n.activated);
+  }, [networkState?.nodes]);
 
   // Collapsed Panel
   if (isCollapsed) {
@@ -352,8 +497,6 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
             <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
               <Play className="w-5 h-5 text-green-600 dark:text-green-400" />
             </div>
-            
-            {/* Removed decorative RotateCcw icon to avoid confusion */}
           </div>
         </div>
 
@@ -373,40 +516,10 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   }
 
   return (
-    <div className="fixed md:relative inset-y-0 left-0 z-50 md:z-auto w-80 md:w-80 lg:w-96 xl:w-80 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border-r border-slate-200 dark:border-slate-700 overflow-y-auto flex-shrink-0">
+    <div className="fixed md:relative inset-y-0 left-0 z-50 md:z-auto bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border-r border-slate-200 dark:border-slate-700 overflow-y-auto flex-shrink-0 relative">
       <div className="p-4 md:p-6 space-y-4 md:space-y-6">
-        {/* Desktop Header with Collapse Button */}
-        <div className="hidden md:flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-200">Interactive Controls</h3>
-          <button
-            onClick={() => setIsCollapsed(true)}
-            className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-            title="Collapse panel"
-            aria-label="Collapse panel"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Project Info */}
-        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/30 rounded-lg p-3">
-          <div className="flex items-center space-x-2 mb-1">
-            <Zap className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            <span className="text-sm font-medium text-blue-800 dark:text-blue-300">Current Project</span>
-          </div>
-          <div className="text-sm text-slate-800 dark:text-slate-200 font-semibold break-words">{currentProject.name}</div>
-          <div className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-            {networkState.nodes.length} nodes • {networkState.connections.length} connections
-          </div>
-          {networkState.nodes.length === 0 && (
-            <div className="text-xs text-orange-600 dark:text-orange-400 mt-1 font-medium">
-              ⚠️ Empty project - add nodes in Management
-            </div>
-          )}
-        </div>
-
         {/* Only show controls if project has nodes */}
-        {networkState.nodes.length > 0 ? (
+        {(networkState?.nodes?.length || 0) > 0 ? (
           <>
             {/* Keyword Input */}
             <div className="space-y-4">
@@ -435,13 +548,51 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                     )}
                   </div>
                   <button
-                    onClick={handleKeywordActivation}
+                    onClick={() => handleKeywordActivation()}
                     disabled={!keyword.trim() || isProcessing}
                     className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 transition-colors touch-manipulation"
                   >
                     <Zap className="w-4 h-4" />
                   </button>
                 </div>
+                
+                {/* Bulb Mode Toggle - Desktop LLM Framework */}
+                {(sendToLLM && setUseBulbMode) && (
+                  <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-3">
+                    <div className="flex items-center justify-between mb-2">
+                      <h5 className="text-sm font-medium text-slate-800 dark:text-slate-200">AI Enhancement Mode</h5>
+                      <div className="flex bg-slate-100 dark:bg-slate-800 rounded-md p-0.5">
+                        <button
+                          onClick={() => setUseBulbMode(true)}
+                          className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
+                            useBulbMode 
+                              ? 'bg-slate-800 text-white shadow-sm' 
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                          title="Enhanced mode with all TypingBulb refinements"
+                        >
+                          <span>🧂</span>
+                          <span className="hidden sm:inline">Salt</span>
+                        </button>
+                        <button
+                          onClick={() => setUseBulbMode(false)}
+                          className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
+                            !useBulbMode 
+                              ? 'bg-slate-600 text-white shadow-sm' 
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                          title="Raw mode - send original query without enhancements"
+                        >
+                          <span>🚫</span>
+                          <span className="hidden sm:inline">NoSalt</span>
+                        </button>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {useBulbMode ? 'Enhanced prompts with TypingBulb refinements' : 'Raw queries without modifications'}
+                    </p>
+                  </div>
+                )}
                 
                 {/* Quick Keywords */}
                 <div className="space-y-2">
@@ -450,7 +601,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {quickKeywords.length > 0 ? (
-                      quickKeywords.map(quickKeyword => (
+                      quickKeywords.map((quickKeyword: string) => (
                         <button
                           key={quickKeyword}
                           onClick={() => handleQuickKeyword(quickKeyword)}
@@ -481,7 +632,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                       </span>
                     </div>
                     <div className="text-xs text-green-700 dark:text-green-400">
-                      {activeNodes.length} nodes responding • {networkState.connections.filter(c => c.activated).length} connections active
+                      {activeNodes.length} nodes responding • {(networkState?.connections?.filter((c: any) => c.activated)?.length || 0)} connections active
                     </div>
                   </div>
                 )}
@@ -502,55 +653,6 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                 )}
               </div>
             </div>
-
-            {/* Scenarios */}
-            {networkState.scenarios.length > 0 && (
-              <div className="space-y-4">
-                <h4 className="font-medium text-slate-800 dark:text-slate-200">Test Scenarios</h4>
-                
-                <div className="space-y-2">
-                  {networkState.scenarios.map(scenario => (
-                    <div
-                      key={scenario.id}
-                      className={`p-3 border rounded-lg cursor-pointer transition-all touch-manipulation ${
-                        selectedScenario === scenario.id
-                          ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 dark:border-blue-700'
-                          : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 active:bg-slate-50 dark:active:bg-slate-800/50'
-                      }`}
-                      onClick={() => setSelectedScenario(scenario.id)}
-                    >
-                      <div className="font-medium text-slate-800 dark:text-slate-200 break-words">{scenario.name}</div>
-                      <div className="text-sm text-slate-600 dark:text-slate-400 break-words">{scenario.description}</div>
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {scenario.keywords.map(kw => (
-                          <span key={kw} className="px-2 py-1 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs rounded">
-                            {kw}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                
-                <button
-                  onClick={handleScenarioRun}
-                  disabled={!selectedScenario || isProcessing}
-                  className="w-full flex items-center justify-center space-x-2 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 active:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors touch-manipulation"
-                >
-                  {isProcessing && selectedScenario ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Running...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-4 h-4" />
-                      <span>Run Scenario</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
 
             {/* Reset */}
             <button

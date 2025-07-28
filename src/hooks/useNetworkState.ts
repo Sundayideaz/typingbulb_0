@@ -3,7 +3,8 @@ import { NetworkState, Node, Connection, Scenario, ActivationRecord } from '../t
 import { useUnifiedState } from './useUnifiedState';
 import { storage } from '../utils/storage';
 import { determineKeywordCategory } from '../utils/keywordUtils';
-import { companySectorsService } from '../services/companySectorsService';
+
+import DatabaseDrivenCompanyLookupService from '../services/databaseDrivenCompanyLookup';
 
 // Helper function to get category name from category ID
 const getCategoryName = (categoryId: string): string => {
@@ -16,7 +17,11 @@ const getCategoryName = (categoryId: string): string => {
     'a8ae7048-b001-4b23-a7ab-e72174885b24': 'Diabetes Drugs',
     '7d841b97-fe62-4e74-925c-a8bde8f1c0d0': 'Immunology Drugs',
     '90b34f6c-87d7-48cc-9759-9b1ce690737d': 'Infectious Disease Drugs',
-    'cd3bf3fc-ff6e-45a1-9cd4-4f1a0c802c3c': 'Respiratory Drugs'
+    'cd3bf3fc-ff6e-45a1-9cd4-4f1a0c802c3c': 'Respiratory Drugs',
+    // Special categories
+    'company': 'Company',
+    'sectors': 'Sectors',
+    'uncategorized': 'General'
   };
   
   return categoryNames[categoryId] || 'Unknown Category';
@@ -126,24 +131,32 @@ export const useNetworkState = () => {
     for (const candidate of companyCandidates) {
       console.log(`🔍 CHECKING CANDIDATE: "${candidate}"`);
       try {
-        const sectorInfo = await companySectorsService.getCompanySector(candidate);
-        console.log(`📊 SECTOR INFO RESULT for "${candidate}":`, sectorInfo);
-        if (sectorInfo) {
+        // Use database-driven service for consistent lookup
+        const lookupService = DatabaseDrivenCompanyLookupService.getInstance();
+        const companyMapping = await lookupService.findCompany(candidate);
+        console.log(`📊 COMPANY MAPPING RESULT for "${candidate}":`, companyMapping);
+        
+        if (companyMapping) {
           // Get peers for this company/sector
-          const peerCompanies = await companySectorsService.getCompaniesBySector(sectorInfo.categoryName);
+          const peerCompanies = await lookupService.getCompaniesBySector(companyMapping.sectorName);
           const peers = peerCompanies
-            .filter(company => company.company_name.toLowerCase() !== candidate.toLowerCase())
+            .filter(company => company.companyName.toLowerCase() !== candidate.toLowerCase())
             .slice(0, 5)
-            .map(company => company.company_name.toUpperCase());
+            .map(company => company.ticker.toUpperCase());
+          
+          const sectorInfo = {
+            categoryId: companyMapping.sectorName.toLowerCase().replace(/\s+/g, '_'),
+            categoryName: companyMapping.sectorName
+          };
           
           foundCompanies.push({ 
-            name: candidate.toUpperCase(), 
+            name: companyMapping.companyName.toUpperCase(), 
             sectorInfo, 
             peers 
           });
-          console.log(`✅ Found company: ${candidate.toUpperCase()} (Sector: ${sectorInfo.categoryName})`);
+          console.log(`✅ Found company: ${companyMapping.companyName.toUpperCase()} (Sector: ${companyMapping.sectorName})`);
         } else {
-          console.log(`❌ No sector info found for candidate: ${candidate}`);
+          console.log(`❌ No company mapping found for candidate: ${candidate}`);
         }
       } catch (error) {
         console.log(`❌ Error looking up candidate: ${candidate}`, error);
@@ -172,10 +185,16 @@ export const useNetworkState = () => {
       }
       
       // Activate Company node with multiple company names
-      const companyNode = networkState.nodes.find(n => n.name === 'Company');
+      const companyNode = networkState.nodes.find(n => 
+        n.name === 'Company' || 
+        n.nodeType === 'company' || 
+        n.metadata?.contextual_type === 'company' ||
+        n.name.startsWith('Company_')
+      );
       if (companyNode) {
         // Set all companies for multi-company display
         const allCompanyNames = foundCompanies.map(fc => fc.name).join(' | ');
+        console.log(`🏷️ [MULTI-COMPANY] Setting Company node category to: "${allCompanyNames}"`);
         nodeActivationCategories.set(companyNode.id, { 
           categoryId: 'company', 
           categoryName: allCompanyNames 
@@ -193,7 +212,12 @@ export const useNetworkState = () => {
       }
         
       // Activate Sectors node with multiple sectors
-      const sectorsNode = networkState.nodes.find(n => n.name === 'Sectors');
+      const sectorsNode = networkState.nodes.find(n => 
+        n.name === 'Sectors' || 
+        n.nodeType === 'sector' || 
+        n.metadata?.contextual_type === 'sector' ||
+        n.name.startsWith('Sectors_')
+      );
       if (sectorsNode) {
         // Combine all sectors from found companies
         const allSectors = foundCompanies.map(fc => fc.sectorInfo.categoryName);
@@ -213,7 +237,12 @@ export const useNetworkState = () => {
       }
         
       // Activate Peers node with combined peers from all companies
-      const peersNode = networkState.nodes.find(n => n.name === 'Peers');
+      const peersNode = networkState.nodes.find(n => 
+        n.name === 'Peers' || 
+        n.nodeType === 'peer' || 
+        n.metadata?.contextual_type === 'peer' ||
+        n.name.startsWith('Peers_')
+      );
       if (peersNode) {
         // Combine all peers from all found companies
         const allPeers = foundCompanies.flatMap(fc => fc.peers);
@@ -240,35 +269,51 @@ export const useNetworkState = () => {
       console.log(`   Sectors: ${[...new Set(foundCompanies.map(fc => fc.sectorInfo.categoryName))].join(', ')}`);
       console.log(`   Total Peers: ${[...new Set(foundCompanies.flatMap(fc => fc.peers))].length}`);
     } else {
-      // Fallback to single-company logic for backward compatibility
-      console.log(`🔄 No multi-company matches found, trying single-company logic...`);
+      // Fallback: Try database-driven service for single company lookup
+      console.log(`🔄 No multi-company matches found, trying database-driven single-company lookup...`);
       
-      let sectorInfo = null;
+      let companyMapping = null;
       let matchedCompany = '';
       
       try {
+        const lookupService = DatabaseDrivenCompanyLookupService.getInstance();
+        
         // First try the full search keyword
-        console.log(`🔍 [TICKER DEBUG] Calling companySectorsService.getCompanySector with: "${searchKeyword}"`);
-        sectorInfo = await companySectorsService.getCompanySector(searchKeyword);
-        console.log(`📊 [TICKER DEBUG] companySectorsService result:`, sectorInfo);
-        if (sectorInfo) {
-          matchedCompany = searchKeyword;
-          console.log(`✅ [TICKER DEBUG] Found sector info for company: "${matchedCompany}"`);
+        console.log(`🔍 [DATABASE] Trying database lookup for: "${searchKeyword}"`);
+        companyMapping = await lookupService.findCompany(searchKeyword);
+        console.log(`📊 [DATABASE] Database lookup result:`, companyMapping);
+        
+        if (companyMapping) {
+          matchedCompany = companyMapping.companyName;
+          console.log(`✅ [DATABASE] Found company mapping: "${matchedCompany}"`);
         } else if (isSentence) {
           // If it's a multi-word input and no full match, try each word
           for (const word of searchWords) {
-            const wordSectorInfo = await companySectorsService.getCompanySector(word);
-            if (wordSectorInfo) {
-              sectorInfo = wordSectorInfo;
-              matchedCompany = word;
-              console.log(`🏷️ Found company "${word}" in multi-word search: "${keyword}"`);
+            const wordMapping = await lookupService.findCompany(word);
+            if (wordMapping) {
+              companyMapping = wordMapping;
+              matchedCompany = wordMapping.companyName;
+              console.log(`🏷️ Found company "${matchedCompany}" for word "${word}" in search: "${keyword}"`);
               break;
             }
           }
         }
         
-        if (sectorInfo) {
-          // Single company activation logic (existing code)
+        // If database lookup fails, create a fallback entry
+        if (!companyMapping) {
+          console.log(`⚠️ [FALLBACK] No database entry found for "${searchKeyword}", creating fallback mapping`);
+          companyMapping = {
+            ticker: searchKeyword.toUpperCase(),
+            companyName: searchKeyword.charAt(0).toUpperCase() + searchKeyword.slice(1),
+            sectorName: 'Technology', // Default sector
+            description: `${searchKeyword} (fallback mapping)`
+          };
+          matchedCompany = companyMapping.companyName;
+          console.log(`🔧 [FALLBACK] Created fallback mapping:`, companyMapping);
+        }
+        
+        if (companyMapping) {
+          // Single company activation logic using database-driven mapping
           const subjectNode = networkState.nodes.find(n => n.name === 'Subject');
           if (subjectNode) {
             directlyActivatedNodeIds.add(subjectNode.id);
@@ -277,8 +322,14 @@ export const useNetworkState = () => {
             }
           }
           
-          const companyNode = networkState.nodes.find(n => n.name === 'Company');
+          const companyNode = networkState.nodes.find(n => 
+            n.name === 'Company' || 
+            n.nodeType === 'company' || 
+            n.metadata?.contextual_type === 'company' ||
+            n.name.startsWith('Company_')
+          );
           if (companyNode) {
+            console.log(`🏷️ [SINGLE-COMPANY] Setting Company node category to: "${matchedCompany.toUpperCase()}"`);
             nodeActivationCategories.set(companyNode.id, { 
               categoryId: 'company', 
               categoryName: matchedCompany.toUpperCase() 
@@ -289,11 +340,16 @@ export const useNetworkState = () => {
             }
           }
           
-          const sectorsNode = networkState.nodes.find(n => n.name === 'Sectors');
+          const sectorsNode = networkState.nodes.find(n => 
+            n.name === 'Sectors' || 
+            n.nodeType === 'sector' || 
+            n.metadata?.contextual_type === 'sector' ||
+            n.name.startsWith('Sectors_')
+          );
           if (sectorsNode) {
             nodeActivationCategories.set(sectorsNode.id, { 
-              categoryId: sectorInfo.categoryId, 
-              categoryName: sectorInfo.categoryName 
+              categoryId: companyMapping.sectorName.toLowerCase().replace(/\s+/g, '_'), 
+              categoryName: companyMapping.sectorName 
             });
             directlyActivatedNodeIds.add(sectorsNode.id);
             if (!activatedNodes.includes(sectorsNode.id)) {
@@ -301,13 +357,20 @@ export const useNetworkState = () => {
             }
           }
           
-          const peerCompanies = await companySectorsService.getCompaniesBySector(sectorInfo.categoryName);
-          const peersNode = networkState.nodes.find(n => n.name === 'Peers');
+          // Get peer companies using database-driven service
+          const lookupService = DatabaseDrivenCompanyLookupService.getInstance();
+          const peerCompanies = await lookupService.getCompaniesBySector(companyMapping.sectorName);
+          const peersNode = networkState.nodes.find(n => 
+            n.name === 'Peers' || 
+            n.nodeType === 'peer' || 
+            n.metadata?.contextual_type === 'peer' ||
+            n.name.startsWith('Peers_')
+          );
           if (peersNode && peerCompanies.length > 1) {
             const peers = peerCompanies
-              .filter(company => company.company_name.toLowerCase() !== matchedCompany.toLowerCase())
+              .filter(company => company.companyName.toLowerCase() !== matchedCompany.toLowerCase())
               .slice(0, 5)
-              .map(company => company.company_name.toUpperCase())
+              .map(company => company.ticker.toUpperCase())
               .join(', ');
               
             nodeActivationCategories.set(peersNode.id, { 
@@ -333,7 +396,20 @@ export const useNetworkState = () => {
     }
     
     // Determine keyword category early for logging purposes
-    const keywordCategory = determineKeywordCategory(keyword, networkState.nodes);
+    let keywordCategory = determineKeywordCategory(keyword, networkState.nodes);
+    
+    // Special handling: If keyword matches a node name and category is 'uncategorized',
+    // treat it as a company since node names in Quick Keywords are typically companies
+    if (keywordCategory === 'uncategorized') {
+      const matchingNode = networkState.nodes.find(node => 
+        node.name && node.name.toLowerCase() === keyword.toLowerCase()
+      );
+      if (matchingNode) {
+        console.log(`🏢 Node name match found: "${matchingNode.name}" - treating as company`);
+        keywordCategory = 'company';
+      }
+    }
+    
     console.log(`%c🏷️ Category: "${keywordCategory}" determined for keyword: "${keyword}"`, 'color: #fc6; font-weight: bold;');
     
     networkState.nodes.forEach(node => {
@@ -342,20 +418,35 @@ export const useNetworkState = () => {
       // If it's a single word, use exact matching to prevent partial matches like "financial" matching "financials"
       if (!isSentence) {
         // Check direct keyword match in node's manually added keywords
+        console.log(`🔍 [DEBUG] Checking node "${node.name}" for keyword "${searchKeyword}"`);
+        console.log(`🔍 [DEBUG] Node has ${node.keywords.length} keywords`);
+        
         isMatch = node.keywords.some(k => {
           const nodeKeyword = k.toLowerCase().trim();
-          // Ensure exact whole word match (case insensitive)
-          return nodeKeyword === searchKeyword || 
-                 // Also match with word boundaries to prevent partial matches
-                 new RegExp(`\\b${searchKeyword}\\b`, 'i').test(nodeKeyword);
+          const exactMatch = nodeKeyword === searchKeyword;
+          const regexMatch = new RegExp(`\\b${searchKeyword}\\b`, 'i').test(nodeKeyword);
+          
+          if (exactMatch || regexMatch) {
+            console.log(`✅ [DEBUG] KEYWORD MATCH FOUND: "${k}" matches "${searchKeyword}"`);
+            console.log(`✅ [DEBUG] exactMatch: ${exactMatch}, regexMatch: ${regexMatch}`);
+          }
+          
+          return exactMatch || regexMatch;
         }) || node.name.toLowerCase().trim() === searchKeyword || 
            // Also match node name with word boundaries
            new RegExp(`\\b${searchKeyword}\\b`, 'i').test(node.name.toLowerCase().trim());
+           
+        console.log(`🔍 [DEBUG] Node "${node.name}" isMatch result: ${isMatch}`);
         
         if (isMatch) {
           console.log(`🏷️ ${node.name} node activated by DIRECT keyword match`);
           
-          // Skip category assignment for Subject node - it will be handled by Sectors node only
+          // For direct matches, also assign the category from the determined keyword category
+          if (keywordCategory && keywordCategory !== 'uncategorized') {
+            const categoryName = getCategoryName(keywordCategory);
+            nodeActivationCategories.set(node.id, { categoryId: keywordCategory, categoryName });
+            console.log(`🏷️ Direct match: ${node.name} assigned category: ${categoryName} (${keywordCategory})`);
+          }
         }
         
         // Check if keyword is in any of the node's SELECTED categories
@@ -538,13 +629,18 @@ export const useNetworkState = () => {
           (fromNodeHasKeyword || fromNodeHasCategory) && 
           (toNodeHasKeyword || toNodeHasCategory);
         
+        // Special case for company activations: if this is a company ticker activation,
+        // always allow connections to Company and Sectors nodes
+        const isCompanyActivation = /^[A-Z]{2,6}$/.test(keyword.toUpperCase()) && 
+                                   toNode && (toNode.name === 'Company' || toNode.name === 'Sectors');
+        
         // Original logic as fallback
         const matchesConnectionCategories = !conn.activatesOnCategories || 
                                            conn.activatesOnCategories?.includes(keywordCategory) || 
                                            keywordCategory === 'uncategorized';
         
-        // Activate if either condition is met
-        const shouldActivate = bothNodesRelatedToKeyword || matchesConnectionCategories;
+        // Activate if any condition is met
+        const shouldActivate = bothNodesRelatedToKeyword || matchesConnectionCategories || isCompanyActivation;
         
         // Enhanced debugging for connection activation
         console.log(
@@ -612,10 +708,14 @@ export const useNetworkState = () => {
           
           // Propagate category information from source node to target node
           const sourceCategoryInfo = nodeActivationCategories.get(conn.fromNodeId);
-          if (sourceCategoryInfo) {
-            // Always propagate category info, even if target already has some
+          const targetCategoryInfo = nodeActivationCategories.get(conn.toNodeId);
+          
+          if (sourceCategoryInfo && !targetCategoryInfo) {
+            // Only propagate if target doesn't already have category info
             nodeActivationCategories.set(conn.toNodeId, sourceCategoryInfo);
             console.log(`🏷️ Propagating category "${sourceCategoryInfo.categoryName}" from ${fromNodeName} to ${toNodeName}`);
+          } else if (targetCategoryInfo) {
+            console.log(`🏷️ Skipping propagation - ${toNodeName} already has category: "${targetCategoryInfo.categoryName}"`);
           }
           
           // Add to activated nodes list if not already included
