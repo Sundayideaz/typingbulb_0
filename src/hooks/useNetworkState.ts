@@ -101,8 +101,10 @@ export const useNetworkState = () => {
     const NON_COMPANY_WORDS = [
       "earnings", "revenue", "growth", "profit", "sales", "income", "margin", "report", "results", "forecast", "guidance", "dividend", "stock", "price", "share", "valuation"
     ];
+    // Split on delimiters but preserve & in company names like "Procter & Gamble"
+    // Only split on standalone "and" or comparison operators, not on &
     const companyCandidates = keyword
-      .split(/,| and | & |\/| vs\.?| versus| compare/i)
+      .split(/,|\s+and\s+|\/|\s+vs\.?\s+|\s+versus\s+|\s+compare\s+/i)
       .map(s => s.trim())
       .filter(Boolean)
       .filter(candidate => !NON_COMPANY_WORDS.includes(candidate.toLowerCase()));
@@ -115,14 +117,13 @@ export const useNetworkState = () => {
     
     const foundCompanies: { name: string, sectorInfo: SectorInfo, peers: string[] }[] = [];
     
-    // Detect comparison type for better logging
+    // Detect comparison type for better logging (removed ampersand as delimiter)
     const comparisonType = /\bvs\.?\b/i.test(keyword) ? 'vs' : 
                           /\bversus\b/i.test(keyword) ? 'versus' : 
                           /\bcompare\b/i.test(keyword) ? 'compare' : 
                           /\band\b/i.test(keyword) ? 'and' : 
                           /,/.test(keyword) ? 'comma-separated' : 
-                          /\//.test(keyword) ? 'slash-separated' : 
-                          /&/.test(keyword) ? 'ampersand' : 'multi-word';
+                          /\//.test(keyword) ? 'slash-separated' : 'single-company';
     
     console.log(`🏢 Checking for multiple companies in: "${keyword}" (${comparisonType} format)`);
     console.log(`🔍 Company candidates: [${companyCandidates.join(', ')}]`);
@@ -269,19 +270,175 @@ export const useNetworkState = () => {
       console.log(`   Sectors: ${[...new Set(foundCompanies.map(fc => fc.sectorInfo.categoryName))].join(', ')}`);
       console.log(`   Total Peers: ${[...new Set(foundCompanies.flatMap(fc => fc.peers))].length}`);
     } else {
-      // Fallback: Try database-driven service for single company lookup
-      console.log(`🔄 No multi-company matches found, trying database-driven single-company lookup...`);
+      // === SECTOR-BASED COMPANY RETRIEVAL ===
+      // Try to detect if the keyword matches any sector in the database
+      console.log(`🏢 DATABASE-DRIVEN SECTOR DETECTION STARTING for keyword: "${keyword}"`);
       
-      let companyMapping = null;
-      let matchedCompany = '';
+      let sectorCompaniesFound = false; // Flag to track if sector companies were found
+      
+      // Use database-driven sector detection instead of hardcoded keywords
+      const lookupService = DatabaseDrivenCompanyLookupService.getInstance();
+      const matchingSectors: string[] = [];
+      
+      // Check each word in the search query against database sectors using enhanced method
+      for (const word of searchWords) {
+        const sectorsForWord = await lookupService.findMatchingSectorsEnhanced(word);
+        matchingSectors.push(...sectorsForWord);
+      }
+      
+      // Remove duplicates
+      const uniqueMatchingSectors = [...new Set(matchingSectors)];
+      console.log(`📊 [DATABASE] Found ${uniqueMatchingSectors.length} matching sectors:`, uniqueMatchingSectors);
+      
+      if (uniqueMatchingSectors.length > 0) {
+        console.log(`🎯 [DATABASE] Detected matching sectors: [${uniqueMatchingSectors.join(', ')}]`);
+        
+        // Get all companies for the detected sectors
+        const sectorCompanies: Array<{ companyName: string, ticker: string, sectorInfo: { categoryName: string }, peers: string[] }> = [];
+        
+        for (const matchingSector of uniqueMatchingSectors) {
+          try {
+            console.log(`🔍 [SECTOR] Looking up companies in sector: "${matchingSector}"`);
+            const companiesInSector = await lookupService.getCompaniesBySector(matchingSector);
+            
+            if (companiesInSector && companiesInSector.length > 0) {
+              console.log(`✅ [SECTOR] Found ${companiesInSector.length} companies in sector "${matchingSector}"`);
+              
+              // Convert to the expected format and add to sectorCompanies
+              for (const company of companiesInSector) {
+                // Get peers for this company
+                const peerCompanies = await lookupService.getCompaniesBySector(company.sectorName);
+                const peers = peerCompanies ? peerCompanies.map(p => p.companyName).filter(p => p !== company.companyName) : [];
+                
+                sectorCompanies.push({
+                  companyName: company.companyName,
+                  ticker: company.ticker,
+                  sectorInfo: {
+                    categoryName: company.sectorName
+                  },
+                  peers: peers.slice(0, 10) // Limit peers to prevent overflow
+                });
+              }
+            } else {
+              console.log(`❌ [SECTOR] No companies found for sector: "${matchingSector}"`);
+            }
+          } catch (error) {
+            console.error(`❌ [SECTOR] Error looking up sector "${matchingSector}":`, error);
+          }
+        }
+        
+        if (sectorCompanies.length > 0) {
+          console.log(`🎉 [SECTOR] Successfully found ${sectorCompanies.length} companies across ${uniqueMatchingSectors.length} sector(s)`);
+          sectorCompaniesFound = true; // Set flag to skip single company lookup
+          
+          // Activate Company node with sector-based companies
+          const companyNode = networkState.nodes.find(n => 
+            n.name === 'Company' || 
+            n.nodeType === 'company' || 
+            n.metadata?.contextual_type === 'company' ||
+            n.name.startsWith('Company_')
+          );
+          if (companyNode) {
+            const allCompanyNames = sectorCompanies.map(sc => sc.companyName).join(' | ');
+            console.log(`🏷️ [SECTOR] Setting Company node category to: "${allCompanyNames}"`);
+            nodeActivationCategories.set(companyNode.id, { 
+              categoryId: 'sector_companies', 
+              categoryName: allCompanyNames 
+            });
+            
+            // Store ALL company names in keywords array for visualization
+            companyNode.keywords = sectorCompanies.map(sc => sc.companyName);
+            
+            directlyActivatedNodeIds.add(companyNode.id);
+            if (!activatedNodes.includes(companyNode.id)) {
+              activatedNodes.push(companyNode.id);
+            }
+            
+            console.log(`🏷️ [SECTOR] Company node activated with ${sectorCompanies.length} sector companies`);
+          }
+          
+          // Activate Sectors node with detected sectors
+          const sectorsNode = networkState.nodes.find(n => 
+            n.name === 'Sectors' || 
+            n.nodeType === 'sector' || 
+            n.metadata?.contextual_type === 'sector' ||
+            n.name.startsWith('Sectors_')
+          );
+          if (sectorsNode) {
+            const allSectors = sectorCompanies.map(sc => sc.sectorInfo.categoryName);
+            const uniqueSectors = [...new Set(allSectors)];
+            
+            nodeActivationCategories.set(sectorsNode.id, { 
+              categoryId: 'sector_based',
+              categoryName: uniqueSectors.join(' | ') 
+            });
+            
+            directlyActivatedNodeIds.add(sectorsNode.id);
+            if (!activatedNodes.includes(sectorsNode.id)) {
+              activatedNodes.push(sectorsNode.id);
+            }
+            
+            console.log(`🏷️ [SECTOR] Sectors node activated with sectors: ${uniqueSectors.join(' | ')}`);
+          }
+          
+          // Activate Peers node with combined peers from all sector companies
+          const peersNode = networkState.nodes.find(n => 
+            n.name === 'Peers' || 
+            n.nodeType === 'peer' || 
+            n.metadata?.contextual_type === 'peer' ||
+            n.name.startsWith('Peers_')
+          );
+          if (peersNode) {
+            const allPeers = sectorCompanies.flatMap(sc => sc.peers);
+            const uniquePeers = [...new Set(allPeers)];
+            
+            if (uniquePeers.length > 0) {
+              nodeActivationCategories.set(peersNode.id, { 
+                categoryId: 'sector_peers', 
+                categoryName: uniquePeers.slice(0, 12).join(', ') // Limit to 12 peers for display
+              });
+              
+              directlyActivatedNodeIds.add(peersNode.id);
+              if (!activatedNodes.includes(peersNode.id)) {
+                activatedNodes.push(peersNode.id);
+              }
+              
+              console.log(`🏷️ [SECTOR] Peers node activated with ${uniquePeers.length} sector peers`);
+            }
+          }
+          
+          console.log(`%c🎯 DATABASE-DRIVEN SECTOR ACTIVATION SUMMARY:`, 'background: #2a5934; color: #4ade80; padding: 2px 5px; border-radius: 3px; font-weight: bold;');
+          console.log(`   Matching Sectors: [${uniqueMatchingSectors.join(', ')}]`);
+          console.log(`   Companies: ${sectorCompanies.length}`);
+          console.log(`   Sectors: ${[...new Set(sectorCompanies.map(sc => sc.sectorInfo.categoryName))].join(', ')}`);
+          console.log(`   Total Peers: ${[...new Set(sectorCompanies.flatMap(sc => sc.peers))].length}`);
+          
+          // Skip the single company lookup since we found sector-based companies
+        } else {
+          console.log(`❌ [DATABASE] No companies found for any detected sectors: [${uniqueMatchingSectors.join(', ')}]`);
+          // Continue to single company lookup
+        }
+      } else {
+        console.log(`ℹ️ [DATABASE] No matching sectors found in database for: "${keyword}"`);
+        // Continue to single company lookup
+      }
+      
+      // Database-driven single company lookup (only if no sector companies found)
+      if (!sectorCompaniesFound) {
+        console.log(`🔄 No sector matches found, trying database-driven single-company lookup...`);
+        
+        let companyMapping = null;
+        let matchedCompany = '';
       
       try {
         const lookupService = DatabaseDrivenCompanyLookupService.getInstance();
         
         // First try the full search keyword
-        console.log(`🔍 [DATABASE] Trying database lookup for: "${searchKeyword}"`);
-        companyMapping = await lookupService.findCompany(searchKeyword);
-        console.log(`📊 [DATABASE] Database lookup result:`, companyMapping);
+        console.log(`🔍 [DATABASE] Trying enhanced database lookup for: "${searchKeyword}"`);
+        companyMapping = await lookupService.findCompanyEnhanced(searchKeyword);
+        console.log(`📊 [DATABASE] Enhanced lookup result:`, companyMapping);
+        
+
         
         if (companyMapping) {
           matchedCompany = companyMapping.companyName;
@@ -299,17 +456,29 @@ export const useNetworkState = () => {
           }
         }
         
-        // If database lookup fails, create a fallback entry
+        // If database lookup fails, check if this looks like a natural language query or invalid input
         if (!companyMapping) {
-          console.log(`⚠️ [FALLBACK] No database entry found for "${searchKeyword}", creating fallback mapping`);
-          companyMapping = {
-            ticker: searchKeyword.toUpperCase(),
-            companyName: searchKeyword.charAt(0).toUpperCase() + searchKeyword.slice(1),
-            sectorName: 'Technology', // Default sector
-            description: `${searchKeyword} (fallback mapping)`
-          };
-          matchedCompany = companyMapping.companyName;
-          console.log(`🔧 [FALLBACK] Created fallback mapping:`, companyMapping);
+          const QUERY_INDICATORS = ['what', 'how', 'when', 'where', 'why', 'which', 'who', 'are', 'is', 'do', 'does', 'can', 'will', 'should', 'report', 'show', 'tell', 'find', 'search'];
+          const isLikelyQuery = QUERY_INDICATORS.some(indicator => 
+            searchKeyword.toLowerCase().includes(indicator.toLowerCase())
+          );
+          
+          // Additional checks for invalid company names
+          const isValidCompanyName = searchKeyword.length >= 2 && 
+                                   /^[a-zA-Z0-9\s&.-]+$/.test(searchKeyword) && 
+                                   !searchKeyword.match(/^(test|example|demo|sample)$/i);
+          
+          if (isLikelyQuery) {
+            console.log(`🚫 [QUERY DETECTED] "${searchKeyword}" appears to be a natural language query, not a company name. Skipping fallback mapping.`);
+            // Don't create fallback mapping for queries - leave companyMapping as null
+          } else if (!isValidCompanyName) {
+            console.log(`🚫 [INVALID INPUT] "${searchKeyword}" doesn't appear to be a valid company name. Skipping fallback mapping.`);
+            // Don't create fallback mapping for invalid inputs - leave companyMapping as null
+          } else {
+            console.log(`🚫 [NO FALLBACK] No database entry found for "${searchKeyword}" and no fallback mapping will be created. System is purely database-driven.`);
+            // Don't create any fallback mapping - leave companyMapping as null
+            // This ensures the system is purely database-driven
+          }
         }
         
         if (companyMapping) {
@@ -385,14 +554,25 @@ export const useNetworkState = () => {
           
           console.log(`🏷️ Single company "${matchedCompany}" found - activating relevant nodes`);
         } else {
-          console.log(`❌ Company "${searchKeyword}" not found in database - will check general keyword categories`);
-          // Don't return early - continue to check general keyword categories
+          console.log(`❌ [DATABASE] Company "${searchKeyword}" not found in database. System is purely database-driven - no activation.`);
+          // Return early for purely database-driven system
+          return {
+            ...networkState,
+            nodes: networkState.nodes,
+            connections: networkState.connections
+          };
         }
       } catch (error) {
-        console.error('❌ Error fetching company sector:', error);
-        console.log('🔄 Continuing with general keyword category matching...');
-        // Don't return early - continue to check general keyword categories
+        console.error('❌ [DATABASE] Error during database lookup:', error);
+        console.log('❌ [DATABASE] Database error - no activation in purely database-driven system.');
+        // Return early for purely database-driven system
+        return {
+          ...networkState,
+          nodes: networkState.nodes,
+          connections: networkState.connections
+        };
       }
+      } // End of single company lookup conditional
     }
     
     // Determine keyword category early for logging purposes
@@ -424,7 +604,8 @@ export const useNetworkState = () => {
         isMatch = node.keywords.some(k => {
           const nodeKeyword = k.toLowerCase().trim();
           const exactMatch = nodeKeyword === searchKeyword;
-          const regexMatch = new RegExp(`\\b${searchKeyword}\\b`, 'i').test(nodeKeyword);
+          // For keywords with special characters like &, use exact match instead of regex
+          const regexMatch = searchKeyword.includes('&') ? false : new RegExp(`\\b${searchKeyword}\\b`, 'i').test(nodeKeyword);
           
           if (exactMatch || regexMatch) {
             console.log(`✅ [DEBUG] KEYWORD MATCH FOUND: "${k}" matches "${searchKeyword}"`);
@@ -433,8 +614,8 @@ export const useNetworkState = () => {
           
           return exactMatch || regexMatch;
         }) || node.name.toLowerCase().trim() === searchKeyword || 
-           // Also match node name with word boundaries
-           new RegExp(`\\b${searchKeyword}\\b`, 'i').test(node.name.toLowerCase().trim());
+           // Also match node name with word boundaries (avoid regex for keywords with &)
+           (searchKeyword.includes('&') ? false : new RegExp(`\\b${searchKeyword}\\b`, 'i').test(node.name.toLowerCase().trim()));
            
         console.log(`🔍 [DEBUG] Node "${node.name}" isMatch result: ${isMatch}`);
         
@@ -470,8 +651,8 @@ export const useNetworkState = () => {
                     const categoryKeyword = k.toLowerCase().trim();
                     // Ensure exact whole word match (case insensitive)
                     return categoryKeyword === searchKeyword || 
-                           // Also match with word boundaries to prevent partial matches
-                           new RegExp(`\\b${searchKeyword}\\b`, 'i').test(categoryKeyword);
+                           // Also match with word boundaries (avoid regex for keywords with &)
+                           (searchKeyword.includes('&') ? false : new RegExp(`\\b${searchKeyword}\\b`, 'i').test(categoryKeyword));
                   })) {
                 isMatch = true;
                 // Store the category information for this activation
@@ -748,12 +929,14 @@ export const useNetworkState = () => {
         activationStrength: isActivated ? activationStrength : Math.max(0, node.activationStrength - 0.1),
         lastActivated: isActivated ? new Date() : node.lastActivated,
         activationCategory: isActivated && activationCategoryInfo ? activationCategoryInfo.categoryId : undefined,
-        activationCategoryName: isActivated && activationCategoryInfo ? activationCategoryInfo.categoryName : undefined
+        activationCategoryName: (isActivated && activationCategoryInfo && node.name !== 'Subject') ? activationCategoryInfo.categoryName : undefined
       };
       
-      // Debug: Log category activation for key nodes
-      if (isActivated && result.activationCategoryName && (node.name === 'Sectors' || node.name === 'Subject')) {
+      // Debug: Log category activation for key nodes (Subject excluded from category labels)
+      if (isActivated && result.activationCategoryName && node.name === 'Sectors') {
         console.log(`🏷️ ${node.name} activated with category: ${result.activationCategoryName}`);
+      } else if (isActivated && node.name === 'Subject') {
+        console.log(`🏷️ Subject activated (no category label shown)`);
       }
       
       return result;

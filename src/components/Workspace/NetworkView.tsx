@@ -7,7 +7,7 @@ import NetworkVisualization from '../../components/NetworkVisualization';
 import NetworkMetrics from './NetworkView/NetworkMetrics';
 import NetworkControls from './NetworkView/NetworkControls';
 import EnhancedPromptDisplay from './NetworkView/EnhancedPromptDisplay';
-import { Menu, X, Search, ChevronLeft, ChevronRight, Filter, Eye, EyeOff, Download, MessageSquare, BrainCircuit, Loader2, Zap, Play, CircleChevronRight } from 'lucide-react';
+import { Menu, X, Search, Filter, Eye, EyeOff, Download, MessageSquare, BrainCircuit, Loader2, Zap, Play, CircleChevronRight } from 'lucide-react';
 import SettingsButton from '../Settings/SettingsButton';
 import MissingAPIKeyMessage from '../Settings/MissingAPIKeyMessage';
 import LLMCostDisplay from '../AI/LLMCostDisplay';
@@ -46,23 +46,20 @@ const NetworkView: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [isMobileControlsOpen, setIsMobileControlsOpen] = useState(false);
-  const [isControlsPanelCollapsed, setIsControlsPanelCollapsed] = useState(true);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  // Controls panel is always expanded - no state needed
   const [showLLMPrompt, setShowLLMPrompt] = useState(false);
   const [generatedPrompt, setGeneratedPrompt] = useState('');
   const [promptCopied, setPromptCopied] = useState(false);
 
   const [useBulbMode, setUseBulbMode] = useState(true); // Toggle for enhanced vs raw mode
+  const [isMobile, setIsMobile] = useState(false);
+  
+
   const [showAIPanel, setShowAIPanel] = useState(false);
   const [aiResponse, setAIResponse] = useState('');
   const [isLoadingAIResponse, setIsLoadingAIResponse] = useState(false);
   const [aiPanelWidth, setAiPanelWidth] = useState(480); // Default width in pixels
-  // Fullscreen AI panel width (separate from regular panel)
-  const [fullscreenAiPanelWidth, setFullscreenAiPanelWidth] = useState(() => {
-    const saved = localStorage.getItem('fullscreen_ai_panel_width');
-    return saved ? parseInt(saved, 10) : 480;
-  });
-  const [isFullscreenResizing, setIsFullscreenResizing] = useState(false);
+
   const [isResizing, setIsResizing] = useState(false);
   // Interactive Controls panel resize state
   const [controlsPanelWidth, setControlsPanelWidth] = useState(480);
@@ -119,6 +116,25 @@ const NetworkView: React.FC = () => {
   ]);
   const [newStructureItem, setNewStructureItem] = useState('');
   const [newEnhancementName, setNewEnhancementName] = useState('');
+
+  // Mobile detection
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+  
+  // Mobile keyword activation function will be declared after sendToLLM
+  
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimeoutRef.current) {
+        clearTimeout(debounceTimeoutRef.current);
+      }
+    };
+  }, []);
   
   // AI Enhancements state
   const [aiEnhancements, setAiEnhancements] = useState([
@@ -893,6 +909,25 @@ const NetworkView: React.FC = () => {
   // handleKeywordChangeInternal removed - now handled by NetworkControls component
   
   // handleKeywordChange removed - now handled by NetworkControls component
+  
+  // Mobile keyword activation function
+  const handleKeywordActivation = useCallback(async (targetKeyword: string) => {
+    if (!targetKeyword.trim()) return;
+    
+    setIsProcessing(true);
+    
+    try {
+      console.log('🎯 Mobile keyword activation:', targetKeyword);
+      await activateByKeyword(targetKeyword);
+      
+      // Note: Auto-trigger removed - AI response should only trigger when user clicks Go/Send button
+      console.log('✅ Keyword activated successfully. Use Go/Send button to trigger AI response.');
+    } catch (error) {
+      console.error('❌ Mobile keyword activation failed:', error);
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [activateByKeyword, setIsProcessing]);
 
   useEffect(() => {
     const debounceTimeout = debounceTimeoutRef.current;
@@ -934,13 +969,9 @@ const NetworkView: React.FC = () => {
     processingTimeoutRef.current = setTimeout(() => setIsProcessing(false), 1000);
   };
 
-  const toggleControlsPanel = () => {
-    setIsControlsPanelCollapsed(!isControlsPanelCollapsed);
-  };
+  // Controls panel is always expanded - no toggle function needed
 
-  const toggleFullscreen = () => {
-    setIsFullscreen(!isFullscreen);
-  };
+
 
   if (!currentProject) {
     return (
@@ -995,12 +1026,12 @@ const NetworkView: React.FC = () => {
   const activeNodes = networkState.nodes.filter(n => n.activated);
 
   // Fullscreen component
-  if (isFullscreen) {
+  if (false) {
     return (
       <div className="fixed inset-0 z-[9999] bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950" style={{isolation: 'isolate', contain: 'layout style paint', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden'}}>
         <div className="flex h-full">
         {/* Controls Panel - Same as regular view */}
-        {mode === 'interactive' && !isControlsPanelCollapsed && (
+        {mode === 'interactive' && (
           <div className="w-80 bg-slate-800/95 backdrop-blur-sm border-r border-slate-700 flex-shrink-0 overflow-hidden">
             <div className="h-full flex flex-col">
               {/* Header */}
@@ -1010,16 +1041,9 @@ const NetworkView: React.FC = () => {
                   <button
                     onClick={toggleFullscreen}
                     className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-700 rounded-md transition-colors"
-                    title="Exit Fullscreen"
+                    title="Exit fullscreen"
                   >
                     <X className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={toggleControlsPanel}
-                    className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-700 rounded-md transition-colors"
-                    title="Collapse panel"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -1096,18 +1120,7 @@ const NetworkView: React.FC = () => {
           </div>
         )}
 
-        {/* Expand Button for Collapsed Panel */}
-        {mode === 'interactive' && isControlsPanelCollapsed && (
-          <div className="fixed left-4 top-1/2 transform -translate-y-1/2 z-30">
-            <button
-              onClick={toggleControlsPanel}
-              className="p-2 bg-slate-800/90 backdrop-blur-sm border border-slate-700 rounded-r-lg shadow-lg hover:bg-slate-700 transition-all duration-200 group"
-              title="Expand controls panel"
-            >
-              <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-100 transition-colors" />
-            </button>
-          </div>
-        )}
+        {/* Panel is always expanded in fullscreen mode */}
 
         {/* Main Fullscreen Content */}
         <div className="flex-1 relative">
@@ -1131,6 +1144,86 @@ const NetworkView: React.FC = () => {
             >
               <X className="w-5 h-5" />
             </button>
+          </div>
+        </div>
+
+        {/* PROMINENT FULLSCREEN QUERY INPUT - TOP OF SCREEN */}
+        <div className="absolute top-20 left-1/2 transform -translate-x-1/2 z-30 w-full max-w-2xl px-4">
+          <div className="bg-slate-800/95 backdrop-blur-sm border-2 border-slate-600 rounded-xl p-4 shadow-2xl">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+              <input
+                type="text"
+                value={keyword}
+                onChange={(e) => {
+                  setKeyword(e.target.value);
+                  console.log('⌨️ Typing:', e.target.value);
+                }}
+                onKeyPress={async (e) => {
+                  if (e.key === 'Enter' && keyword.trim() && !isProcessing) {
+                    e.preventDefault();
+                    console.log('🔍 Fullscreen Enter pressed, activating keyword:', keyword.trim());
+                    setIsProcessing(true);
+                    try {
+                      await activateByKeyword(keyword.trim());
+                      console.log('✅ Keyword activation completed');
+                    } catch (error) {
+                      console.error('❌ Keyword activation failed:', error);
+                    } finally {
+                      setIsProcessing(false);
+                    }
+                  }
+                }}
+                placeholder="🔍 Type company, sector, or topic to activate network nodes..."
+                className="w-full pl-12 pr-24 py-3 text-lg border-2 border-slate-600 bg-slate-900/80 text-white placeholder-slate-400 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-200"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck="false"
+                autoCapitalize="off"
+              />
+              
+              {/* Go/Send Button */}
+              <button
+                onClick={async () => {
+                  if (keyword.trim() && !isProcessing) {
+                    console.log('⚡ Fullscreen Go button clicked, activating keyword:', keyword.trim());
+                    setIsProcessing(true);
+                    try {
+                      await activateByKeyword(keyword.trim());
+                      console.log('✅ Keyword activation completed, triggering AI response');
+                      
+                      // Trigger AI response
+                      setTimeout(() => {
+                        setShowAIPanel(true);
+                        if (sendToLLM) sendToLLM();
+                      }, 300);
+                    } catch (error) {
+                      console.error('❌ Keyword activation failed:', error);
+                    } finally {
+                      setIsProcessing(false);
+                    }
+                  }
+                }}
+                disabled={!keyword.trim() || isProcessing}
+                className={`absolute right-3 top-1/2 transform -translate-y-1/2 px-4 py-2 rounded-lg text-sm font-medium flex items-center transition-colors ${
+                  keyword?.trim() && !isProcessing
+                    ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg' 
+                    : 'bg-slate-600 text-slate-400'
+                }`}
+              >
+                {isProcessing ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                    <span>Processing</span>
+                  </>
+                ) : (
+                  <>
+                    <Zap className="w-4 h-4 mr-2" />
+                    <span>Go</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1164,6 +1257,9 @@ const NetworkView: React.FC = () => {
             zoomLevel={zoomLevel}
             showLabels={showLabels}
             className="h-full w-full"
+            hideLabelBackground={true}
+            fontSize={isMobile ? 8 : 9}
+            labelWidth={isMobile ? 60 : 70}
           />
         </div>
         
@@ -1215,7 +1311,7 @@ const NetworkView: React.FC = () => {
               </div>
 
               {/* Pepper Button (AI Enhancements) - Hidden in fullscreen mode */}
-              {useBulbMode && !isFullscreen && (
+              {useBulbMode && !false && (
                 <button
                   onClick={(e) => {
                     e.preventDefault();
@@ -1235,7 +1331,7 @@ const NetworkView: React.FC = () => {
               )}
               
               {/* Pickles Button (Response Structure) - Hidden in fullscreen mode */}
-              {useBulbMode && !isFullscreen && (
+              {useBulbMode && !false && (
                 <button
                   onClick={(e) => {
                     e.preventDefault();
@@ -1255,7 +1351,7 @@ const NetworkView: React.FC = () => {
               )}
               
               {/* Charms Button (Magic) - Hidden in fullscreen mode */}
-              {useBulbMode && !isFullscreen && (
+              {useBulbMode && !false && (
                 <button
                   onClick={(e) => {
                     e.preventDefault();
@@ -1310,7 +1406,7 @@ const NetworkView: React.FC = () => {
         </div>
 
         {/* Fullscreen Prompt Controls - Bottom - DISABLED to prevent duplication */}
-        {(process.env.NODE_ENV === 'never') && showLLMPrompt && isFullscreen && (
+        {(process.env.NODE_ENV === 'never') && showLLMPrompt && false && (
           <div className="absolute bottom-0 left-0 right-0 bg-slate-800/95 backdrop-blur-sm border-t border-slate-700 p-4 z-20">
             <div className="max-w-6xl mx-auto">
               {/* Prompt Summary */}
@@ -1413,6 +1509,8 @@ const NetworkView: React.FC = () => {
                       setShowResponseStructurePanel(false);
                       setShowEnhancedPromptPanel(false);
                       setShowAIPanel(true);
+                      // Ensure we stay in interactive mode to keep controls visible
+                      setMode('interactive');
                       sendToLLM();
                     }}
                     disabled={!generatedPrompt || isLoadingAIResponse}
@@ -1638,7 +1736,7 @@ const NetworkView: React.FC = () => {
         )}
         
         {/* AI Response Panel - Fullscreen (hidden in fullscreen mode) */}
-        {showAIPanel && !isFullscreen && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel && (
+        {showAIPanel && !false && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel && (
           <div 
             ref={aiPanelRef}
             className="flex-shrink-0 bg-slate-800/95 backdrop-blur-sm border-l border-slate-700 overflow-hidden flex flex-col"
@@ -1810,7 +1908,7 @@ const NetworkView: React.FC = () => {
         )}
         
         {/* AI Response Panel - Fullscreen (hidden in fullscreen mode) */}
-        {showAIPanel && !isFullscreen && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel && (
+        {showAIPanel && !false && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel && (
           <div 
             className="w-96 border-l border-slate-700 bg-slate-800/95 backdrop-blur-sm flex-shrink-0 flex flex-col h-full"
             style={{ 
@@ -1863,37 +1961,37 @@ const NetworkView: React.FC = () => {
         </div>
         
         {/* Qi Response Panel - Fullscreen (now in flex layout) */}
-        {showAIPanel && isFullscreen && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel && (
+        {showAIPanel && false && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel && (
           <div
             className="flex-shrink-0 bg-slate-800/95 backdrop-blur-sm border-l border-slate-700 flex flex-col h-full shadow-2xl"
             style={{
-              width: fullscreenAiPanelWidth ? `${Math.min(Math.max(fullscreenAiPanelWidth, 320), Math.min(800, window.innerWidth * 0.4))}px` : '480px',
+              width: aiPanelWidth ? `${Math.min(Math.max(aiPanelWidth, 320), Math.min(800, window.innerWidth * 0.4))}px` : '480px',
               minWidth: '320px',
               maxWidth: '800px',
-              transition: isFullscreenResizing ? 'none' : 'width 0.15s cubic-bezier(.4,0,.2,1)'
+              transition: falseResizing ? 'none' : 'width 0.15s cubic-bezier(.4,0,.2,1)'
             }}
           >
             {/* Resize Handle - Desktop Only */}
             <div
               className={`hidden md:block absolute left-0 top-0 bottom-0 w-1 cursor-col-resize transition-colors z-10 ${
-                isFullscreenResizing
+                falseResizing
                   ? 'bg-blue-500 dark:bg-blue-400'
                   : 'bg-slate-300 dark:bg-slate-600 hover:bg-blue-500 dark:hover:bg-blue-400'
               }`}
               onMouseDown={(e) => {
                 if (window.innerWidth < 768) return;
-                setIsFullscreenResizing(true);
+                setfalseResizing(true);
                 const startX = e.clientX;
-                const startWidth = fullscreenAiPanelWidth;
+                const startWidth = aiPanelWidth;
                 const maxWidth = Math.min(800, window.innerWidth * 0.4);
                 const handleMouseMove = (e: MouseEvent) => {
                   const deltaX = startX - e.clientX;
                   const newWidth = Math.max(320, Math.min(maxWidth, startWidth + deltaX));
-                  setFullscreenAiPanelWidth(newWidth);
+                  setaiPanelWidth(newWidth);
                   localStorage.setItem('fullscreen_ai_panel_width', String(newWidth));
                 };
                 const handleMouseUp = () => {
-                  setIsFullscreenResizing(false);
+                  setfalseResizing(false);
                   document.removeEventListener('mousemove', handleMouseMove);
                   document.removeEventListener('mouseup', handleMouseUp);
                 };
@@ -1910,7 +2008,7 @@ const NetworkView: React.FC = () => {
               <div className="flex items-center">
                 <BrainCircuit className="w-5 h-5 text-blue-500 mr-2" />
                 <h3 className="font-medium text-slate-800 dark:text-slate-200">Qi Response</h3>
-                <span className="text-xs text-slate-500 dark:text-slate-400 hidden md:inline ml-2">({Math.round(fullscreenAiPanelWidth)}px)</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 hidden md:inline ml-2">({Math.round(aiPanelWidth)}px)</span>
               </div>
               <div className="flex items-center space-x-2">
                 <button
@@ -1969,7 +2067,7 @@ const NetworkView: React.FC = () => {
   return (
     <div className="h-full flex flex-col">
       {/* Mobile Controls Toggle */}
-      {mode === 'interactive' && !isFullscreen && !showAIPanel && (
+      {mode === 'interactive' && !false && !showAIPanel && (
         <button
           onClick={() => setIsMobileControlsOpen(true)}
           className="md:hidden fixed top-20 left-4 z-50 p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg"
@@ -1980,55 +2078,31 @@ const NetworkView: React.FC = () => {
       )}
 
       {/* Mobile Controls Overlay */}
-      {isMobileControlsOpen && !isFullscreen && !showAIPanel && (
+      {isMobileControlsOpen && !false && (
         <div className="md:hidden fixed inset-0 bg-black bg-opacity-50 z-40" onClick={() => setIsMobileControlsOpen(false)} />
       )}
 
       <div className="h-full flex">
         {/* Left Panel - Controls (only in interactive mode) */}
-        {mode === 'interactive' && !showAIPanel && (
+        {mode === 'interactive' && (
           <>
-            {/* Collapsed Panel */}
-            {isControlsPanelCollapsed && (
-              <div className="hidden md:flex flex-col items-center w-12 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border-r border-slate-200 dark:border-slate-700 py-4">
-                <button
-                  onClick={toggleControlsPanel}
-                  className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 rounded-lg transition-colors mb-4"
-                  title="Expand controls panel"
-                  aria-label="Expand controls panel"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-                
-                <div className="flex flex-col items-center space-y-4">
-                  <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                    <Zap className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  
-                  <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                    <Play className="w-5 h-5 text-green-600 dark:text-green-400" />
-                  </div>
-                  
-                  {/* Removed decorative RotateCcw icon to avoid confusion */}
-                </div>
-              </div>
-            )}
+            {/* Panel is always expanded - no collapsed state */}
             
-            {/* Expanded Panel */}
+            {/* Always Expanded Panel */}
             <div 
               className={`
                 fixed md:relative inset-y-0 left-0 z-50 md:z-auto
                 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border-r border-slate-200 dark:border-slate-700
                 transform transition-transform duration-300 ease-in-out
-                ${isMobileControlsOpen && !showAIPanel ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-                ${isControlsPanelCollapsed ? 'hidden md:hidden' : (showAIPanel ? 'hidden md:block' : 'block')}
+                ${isMobileControlsOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+                block
                 overflow-y-auto flex-shrink-0 relative
               `}
               style={{ 
-                width: isControlsPanelCollapsed ? '64px' : `${controlsPanelWidth}px` 
+                width: `${controlsPanelWidth}px` 
               }}
             >
-              <div className={`${isControlsPanelCollapsed ? 'p-2' : 'p-2 md:p-6'} space-y-2 md:space-y-6`}>
+              <div className="p-2 md:p-6 space-y-2 md:space-y-6">
                 {/* Mobile Close Button */}
                 <div className="md:hidden flex items-center justify-between mb-2">
                   <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-200">Interactive Mode</h3>
@@ -2067,19 +2141,11 @@ const NetworkView: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Desktop Header with Collapse Button */}
+                {/* Desktop Header - Always Expanded */}
                 <div className="hidden md:flex items-center justify-between">
                   <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-200">Interactive Controls</h3>
                   <div className="flex items-center space-x-2">
                     <SettingsButton size="sm" />
-                    <button
-                      onClick={toggleControlsPanel}
-                      className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
-                      title="Collapse panel"
-                      aria-label="Collapse panel"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
                   </div>
                 </div>
 
@@ -2115,13 +2181,10 @@ const NetworkView: React.FC = () => {
                       <div className="space-y-3">
                         <NetworkControls 
                           networkState={networkState}
-                          isCollapsed={false}
-                          setIsCollapsed={() => {}}
                           currentProject={currentProject}
                           onReset={handleReset}
                           // LLM Framework props (adopted from mobile)
                           sendToLLM={sendToLLM}
-                          setShowAIPanel={setShowAIPanel}
                           useBulbMode={useBulbMode}
                           setUseBulbMode={setUseBulbMode}
                           // Parent keyword state for auto-prompt generation
@@ -2256,8 +2319,7 @@ const NetworkView: React.FC = () => {
                 )}
               </div>
               
-              {/* Resize Handle */}
-              {!isControlsPanelCollapsed && (
+              {/* Resize Handle - Always Available */}
                 <div
                   className="absolute top-0 right-0 w-2 h-full bg-slate-200 dark:bg-slate-700 hover:bg-blue-500 cursor-col-resize transition-colors z-10"
                   onMouseDown={handleControlsMouseDown}
@@ -2265,24 +2327,11 @@ const NetworkView: React.FC = () => {
                 >
                   <div className="absolute top-1/2 right-0 transform -translate-y-1/2 w-1 h-12 bg-slate-400 dark:bg-slate-500 rounded-l-sm" />
                 </div>
-              )}
             </div>
           </>
         )}
 
-        {/* Expand Button for Collapsed Panel */}
-        {mode === 'interactive' && isControlsPanelCollapsed && (
-          <div className="hidden md:block fixed left-12 top-1/2 transform -translate-y-1/2 z-30">
-            <button
-              onClick={toggleControlsPanel}
-              className="p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-r-lg shadow-lg hover:bg-white dark:hover:bg-slate-800 hover:shadow-xl transition-all duration-200 group"
-              title="Expand controls panel"
-              aria-label="Expand controls panel"
-            >
-              <ChevronRight className="w-4 h-4 text-slate-600 dark:text-slate-300 group-hover:text-slate-800 dark:group-hover:text-slate-100 transition-colors" />
-            </button>
-          </div>
-        )}
+        {/* Panel is always expanded - no expand button needed */}
 
         {/* Main Content */}
         <div className="flex-1 flex flex-col min-w-0">
@@ -2304,9 +2353,87 @@ const NetworkView: React.FC = () => {
                     }
                   </p>
                 </div>
+
               </div>
               
               <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-3 sm:space-y-0 sm:space-x-3">
+                {/* Mobile Real-time Activation - Only show on mobile and when interactive */}
+                {mode === 'interactive' && isMobile && (
+                  <div className="w-full sm:w-auto">
+                    <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/30 rounded-lg p-3">
+                      <div className="flex items-center space-x-2 mb-2">
+                        <Zap className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                        <span className="text-sm font-medium text-blue-800 dark:text-blue-300">Real-time Activation</span>
+                      </div>
+                      <div className="flex space-x-2">
+                        <div className="relative flex-1">
+                          <input
+                            type="text"
+                            value={keyword}
+                            onChange={(e) => {
+                              setKeyword(e.target.value);
+                              // Clear existing timeout
+                              if (debounceTimeoutRef.current) {
+                                clearTimeout(debounceTimeoutRef.current);
+                              }
+                              // Set typing state
+                              setIsTyping(true);
+                              // Debounced activation
+                              debounceTimeoutRef.current = setTimeout(() => {
+                                setIsTyping(false);
+                                if (e.target.value.trim()) {
+                                  handleKeywordActivation(e.target.value.trim());
+                                }
+                              }, 300);
+                            }}
+                            onKeyPress={(e) => {
+                              if (e.key === 'Enter' && keyword.trim()) {
+                                if (debounceTimeoutRef.current) {
+                                  clearTimeout(debounceTimeoutRef.current);
+                                }
+                                setIsTyping(false);
+                                handleKeywordActivation(keyword.trim());
+                              }
+                            }}
+                            placeholder="Type keywords..."
+                            className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                          />
+                          {(isProcessing || isTyping) && keyword.trim() && (
+                            <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                              <div className="w-4 h-4 border-2 border-blue-500 dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          onClick={async () => {
+                            if (keyword.trim()) {
+                              if (debounceTimeoutRef.current) {
+                                clearTimeout(debounceTimeoutRef.current);
+                              }
+                              setIsTyping(false);
+                              
+                              // First activate the keyword
+                              await handleKeywordActivation(keyword.trim());
+                              
+                              // Then trigger AI response (this is the Go/Send behavior)
+                              if (sendToLLM && setShowAIPanel) {
+                                setTimeout(() => {
+                                  setShowAIPanel(true);
+                                  sendToLLM();
+                                }, 300);
+                              }
+                            }
+                          }}
+                          disabled={!keyword.trim() || isProcessing}
+                          className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 transition-colors touch-manipulation"
+                        >
+                          <Zap className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
                 {mode === 'interactive' && (
                   <div className="flex items-center space-x-2 text-sm text-slate-600 dark:text-slate-400">
                     <span>{activeNodes.length} active nodes</span>
@@ -2332,16 +2459,7 @@ const NetworkView: React.FC = () => {
                     <span className="hidden sm:inline">Show All</span>
                   </button>
                   
-                  <button
-                    onClick={toggleFullscreen}
-                    className="flex items-center space-x-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 dark:active:bg-slate-600 rounded-lg transition-colors touch-manipulation"
-                  >
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-                    </svg>
-                    <span className="hidden sm:inline">Fullscreen</span>
-                  </button>
-                  
+
                   {/* Zoom Controls */}
                   <div className="flex items-center space-x-1 bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
                     <button 
@@ -2453,7 +2571,7 @@ const NetworkView: React.FC = () => {
 
           {/* Visualization */}
           <div className="flex-1 p-4 min-h-0">
-            {isFullscreen ? (
+            {false ? (
               <NetworkVisualization
                 key={`fullscreen-vis-${layersVersion}`}
                 nodes={filteredNodes}
@@ -2464,6 +2582,9 @@ const NetworkView: React.FC = () => {
                 zoomLevel={zoomLevel}
                 showLabels={showLabels}
                 className="h-full w-full"
+                hideLabelBackground={true}
+                fontSize={isMobile ? 8 : 9}
+                labelWidth={isMobile ? 60 : 70}
               />
             ) : (
               <NetworkVisualization
@@ -2476,6 +2597,9 @@ const NetworkView: React.FC = () => {
                 zoomLevel={zoomLevel}
                 showLabels={showLabels}
                 className="h-full w-full"
+                hideLabelBackground={isMobile}
+                fontSize={isMobile ? 8 : 9}
+                labelWidth={isMobile ? 60 : 70}
               />
             )}
           </div>
@@ -2505,7 +2629,7 @@ const NetworkView: React.FC = () => {
               </div>
               
               {/* Prompt Area - Only shown in regular view (not fullscreen) and hidden on mobile */}
-              {showLLMPrompt && !isFullscreen && (
+              {showLLMPrompt && !false && (
                 <div className="hidden md:block border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-800/50 overflow-hidden">
                   <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-800 px-4 py-2">
                     <div className="flex items-center">
@@ -2792,7 +2916,7 @@ const NetworkView: React.FC = () => {
         </div>
         
         {/* AI Response Panel - Responsive Overlay */}
-        {showAIPanel && !isFullscreen && (
+        {showAIPanel && !false && (
           <>
             {/* Mobile Backdrop Overlay */}
             <div 
@@ -2897,6 +3021,55 @@ const NetworkView: React.FC = () => {
                     className="hidden md:block p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                   >
                     <X className="w-4 h-4" />
+                  </button>
+                </div>
+                
+                {/* Keyword Input in AI Panel */}
+                <div className="mt-3 flex items-center space-x-2">
+                  <div className="relative flex-1">
+                    <input
+                      type="text"
+                      value={keyword}
+                      onChange={(e) => {
+                        setKeyword(e.target.value);
+                        // Set typing state for visual feedback
+                        setIsTyping(true);
+                        setTimeout(() => setIsTyping(false), 1500);
+                      }}
+                      onKeyPress={async (e) => {
+                        if (e.key === 'Enter' && keyword.trim() && !isProcessing) {
+                          // Activate keyword only (no AI response auto-trigger)
+                          await handleKeywordActivation(keyword.trim());
+                        }
+                      }}
+                      placeholder="Enter new keywords..."
+                      className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    />
+                    {(isProcessing || isTyping) && keyword.trim() && (
+                      <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                        <div className="w-4 h-4 border-2 border-blue-500 dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    onClick={async () => {
+                      if (keyword.trim() && !isProcessing) {
+                        // First activate the keyword
+                        await handleKeywordActivation(keyword.trim());
+                        
+                        // Then trigger new AI response
+                        if (sendToLLM) {
+                          setTimeout(() => {
+                            sendToLLM();
+                          }, 300);
+                        }
+                      }
+                    }}
+                    disabled={!keyword.trim() || isProcessing}
+                    className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 transition-colors"
+                    title="Activate keyword and generate new response"
+                  >
+                    <Zap className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -3188,8 +3361,8 @@ const NetworkView: React.FC = () => {
         )}
       </div>
       
-      {/* Mobile Keyword Input - Only shown on mobile and not in fullscreen mode */}
-      {!isFullscreen && (
+      {/* Mobile Keyword Input - Only shown on mobile and not in fullscreen mode AND when top input is not available */}
+      {!false && mode !== 'interactive' && (
         <div className="md:hidden">
           <div className="fixed bottom-0 left-0 right-0 bg-slate-800 border-t border-slate-600 z-[100] p-3">
             {/* Node Activation Summary */}
