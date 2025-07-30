@@ -1,0 +1,264 @@
+.node-details-panel {
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 100;
+  max-height: calc(100vh - 2rem);
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background-color: #f8f9fa;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.panel-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.close-button {
+  background: none;
+  border: none;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: #6c757d;
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.close-button:hover {
+  color: #343a40;
+}
+
+.panel-content {
+  padding: 1rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.node-info {
+  margin-bottom: 1.5rem;
+}
+
+.info-group {
+  margin-bottom: 0.75rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.info-group label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6c757d;
+  margin-bottom: 0.25rem;
+}
+
+.info-value {
+  font-size: 0.875rem;
+  color: #212529;
+}
+
+.info-value.description {
+  white-space: pre-wrap;
+  line-height: 1.4;
+}
+
+.info-group input,
+.info-group textarea {
+  padding: 0.5rem;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 0.875rem;
+}
+
+.info-group textarea {
+  resize: vertical;
+  min-height: 60px;
+}
+
+.status-indicator {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status-indicator.active {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.status-indicator.inactive {
+  background-color: #f8f9fa;
+  color: #6c757d;
+}
+
+.keywords-section {
+  margin-top: 1.5rem;
+}
+
+.keywords-section h4 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  color: #343a40;
+}
+
+.keywords-section h5 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin: 0.75rem 0 0.5rem;
+  color: #495057;
+}
+
+.keyword-input-group {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.keyword-input-group input {
+  flex: 1;
+  padding: 0.5rem;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 0.875rem;
+}
+
+.keyword-input-group button {
+  padding: 0.5rem 0.75rem;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.keyword-category {
+  margin-bottom: 0.75rem;
+}
+
+.keyword-category h6 {
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin: 0.5rem 0 0.25rem;
+  color: #6c757d;
+}
+
+.keyword-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.keyword-chip {
+  display: inline-flex;
+  align-items: center;
+  background-color: #e9ecef;
+  color: #495057;
+  padding: 0.25rem 0.5rem;
+  border-radius: 16px;
+  font-size: 0.75rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keyword-chip.selectable {
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.keyword-chip.selectable:hover {
+  background-color: #dee2e6;
+}
+
+.keyword-chip.selected {
+  background-color: #cce5ff;
+  color: #004085;
+}
+
+.remove-keyword {
+  background: none;
+  border: none;
+  color: #6c757d;
+  font-size: 0.875rem;
+  line-height: 1;
+  padding: 0 0 0 0.25rem;
+  cursor: pointer;
+  margin-left: 0.25rem;
+}
+
+.remove-keyword:hover {
+  color: #dc3545;
+}
+
+.no-keywords {
+  font-size: 0.8125rem;
+  color: #6c757d;
+  font-style: italic;
+  margin: 0.5rem 0;
+}
+
+.panel-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: #f8f9fa;
+  border-top: 1px solid #e9ecef;
+}
+
+.panel-footer button {
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.edit-button {
+  background-color: #007bff;
+  color: white;
+  border: none;
+}
+
+.edit-button:hover {
+  background-color: #0069d9;
+}
+
+.save-button {
+  background-color: #28a745;
+  color: white;
+  border: none;
+}
+
+.save-button:hover {
+  background-color: #218838;
+}
+
+.cancel-button {
+  background-color: #f8f9fa;
+  color: #212529;
+  border: 1px solid #ced4da;
+}
+
+.cancel-button:hover {
+  background-color: #e9ecef;
+}

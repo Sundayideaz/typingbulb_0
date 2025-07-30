@@ -8,10 +8,7 @@ interface CompanyMapping {
   description?: string;
 }
 
-interface SectorCompanies {
-  sectorName: string;
-  companies: CompanyMapping[];
-}
+
 
 /**
  * Database-driven company lookup service that uses real database tables
@@ -140,6 +137,54 @@ class DatabaseDrivenCompanyLookupService {
   }
 
   /**
+   * Get all unique sector names from the database
+   */
+  async getAllSectorNames(): Promise<string[]> {
+    try {
+      const { data, error } = await supabase
+        .from('company_sectors')
+        .select('sector_name')
+        .not('sector_name', 'is', null);
+
+      if (error) {
+        console.error('Error fetching sector names:', error);
+        return [];
+      }
+
+      // Get unique sector names
+      const uniqueSectors = [...new Set(data.map(item => item.sector_name))]
+        .filter(sector => sector && sector.trim().length > 0);
+
+      logDebug('Loaded sector names from database', { count: uniqueSectors.length });
+      return uniqueSectors;
+    } catch (error) {
+      console.error('Failed to load sector names from database:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Check if a keyword matches any sector name from the database
+   */
+  async findMatchingSectors(keyword: string): Promise<string[]> {
+    const allSectors = await this.getAllSectorNames();
+    const keywordLower = keyword.toLowerCase();
+    
+    const matchingSectors = allSectors.filter(sector => {
+      const sectorLower = sector.toLowerCase();
+      return sectorLower.includes(keywordLower) || 
+             keywordLower.includes(sectorLower) ||
+             sectorLower === keywordLower;
+    });
+    
+    if (matchingSectors.length > 0) {
+      logDebug('Found matching sectors', { keyword, sectors: matchingSectors });
+    }
+    
+    return matchingSectors;
+  }
+
+  /**
    * Get all companies in a specific sector
    */
   async getCompaniesBySector(sectorName: string): Promise<CompanyMapping[]> {
@@ -180,12 +225,175 @@ class DatabaseDrivenCompanyLookupService {
   }
 
   /**
+   * Get quick keywords from database (replaces hardcoded arrays)
+   */
+  async getQuickKeywords(): Promise<string[]> {
+    try {
+      const { data, error } = await supabase
+        .from('quick_keywords')
+        .select('keyword')
+        .eq('active', true)
+        .order('priority', { ascending: true });
+      
+      if (error) {
+        console.error('Error fetching quick keywords:', error);
+        return [];
+      }
+      
+      const keywords = data?.map(item => item.keyword) || [];
+      logDebug('Loaded quick keywords from database', { count: keywords.length });
+      return keywords;
+    } catch (error) {
+      console.error('Failed to load quick keywords from database:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Find company using aliases for fuzzy matching
+   */
+  async findCompanyByAlias(searchTerm: string): Promise<CompanyMapping | null> {
+    try {
+      const { data, error } = await supabase
+        .from('company_aliases')
+        .select(`
+          alias,
+          companies (
+            ticker,
+            company_name,
+            sectors (sector_name)
+          )
+        `)
+        .ilike('alias', searchTerm);
+      
+      if (error) {
+        console.error('Error searching company aliases:', error);
+        return null;
+      }
+      
+      if (data && data.length > 0) {
+        const match = data[0];
+        const company = (match as unknown as { companies: { ticker: string; company_name: string; sectors: { sector_name: string } | null } }).companies;
+        const sector = company.sectors;
+        
+        const result: CompanyMapping = {
+          ticker: company.ticker,
+          companyName: company.company_name,
+          sectorName: sector?.sector_name || 'Unknown',
+          description: `Found via alias: ${(match as { alias: string }).alias}`
+        };
+        
+        logDebug('Found company via alias', { 
+          searchTerm, 
+          alias: match.alias,
+          company: result.companyName 
+        });
+        
+        return result;
+      }
+      
+      return null;
+    } catch (error) {
+      console.error('Failed to search company aliases:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Enhanced company search with alias support
+   */
+  async findCompanyEnhanced(searchTerm: string): Promise<CompanyMapping | null> {
+    // First try direct lookup
+    let result = await this.findCompany(searchTerm);
+    
+    // If no direct match, try alias lookup
+    if (!result) {
+      logDebug('Direct lookup failed, trying alias lookup', { searchTerm });
+      result = await this.findCompanyByAlias(searchTerm);
+    }
+    
+    return result;
+  }
+
+  /**
+   * Get sector keywords from database (replaces hardcoded arrays)
+   */
+  async getSectorKeywords(): Promise<Record<string, string[]>> {
+    try {
+      const { data, error } = await supabase
+        .from('sector_keywords')
+        .select(`
+          keyword,
+          sectors (sector_name)
+        `);
+      
+      if (error) {
+        console.error('Error fetching sector keywords:', error);
+        return {};
+      }
+      
+      const sectorKeywords: Record<string, string[]> = {};
+      
+      data?.forEach(item => {
+        const sector = (item.sectors as { sector_name: string } | null)?.sector_name;
+        if (sector) {
+          if (!sectorKeywords[sector]) {
+            sectorKeywords[sector] = [];
+          }
+          sectorKeywords[sector].push(item.keyword);
+        }
+      });
+      
+      logDebug('Loaded sector keywords from database', { 
+        sectors: Object.keys(sectorKeywords).length,
+        totalKeywords: Object.values(sectorKeywords).flat().length
+      });
+      
+      return sectorKeywords;
+    } catch (error) {
+      console.error('Failed to load sector keywords from database:', error);
+      return {};
+    }
+  }
+
+  /**
+   * Enhanced sector matching using database keywords
+   */
+  async findMatchingSectorsEnhanced(keyword: string): Promise<string[]> {
+    const sectorKeywords = await this.getSectorKeywords();
+    const keywordLower = keyword.toLowerCase();
+    const matchingSectors: string[] = [];
+    
+    Object.entries(sectorKeywords).forEach(([sectorName, keywords]) => {
+      const hasMatch = keywords.some(k => {
+        const keywordLowerCase = k.toLowerCase();
+        return keywordLowerCase === keywordLower ||
+               keywordLowerCase.includes(keywordLower) ||
+               keywordLower.includes(keywordLowerCase);
+      });
+      
+      if (hasMatch) {
+        matchingSectors.push(sectorName);
+      }
+    });
+    
+    if (matchingSectors.length > 0) {
+      logDebug('Found matching sectors via database keywords', { 
+        keyword, 
+        sectors: matchingSectors 
+      });
+    }
+    
+    return matchingSectors;
+  }
+
+  /**
    * Clear the cache to force fresh data load
    */
   clearCache(): void {
     this.companyMappingsCache = [];
     this.cacheTimestamp = 0;
-    logDebug('Company mappings cache cleared');
+    logDebug('Cache cleared');
   }
 }
 

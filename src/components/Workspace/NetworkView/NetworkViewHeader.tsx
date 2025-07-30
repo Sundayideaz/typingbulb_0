@@ -9,7 +9,7 @@ interface NetworkViewHeaderProps {
   activeNodes: Node[];
   showInactive: boolean;
   setShowInactive: (show: boolean) => void;
-  toggleFullscreen: () => void;
+
   searchTerm: string;
   setSearchTerm: (term: string) => void;
   selectedLayer: number | null;
@@ -23,7 +23,7 @@ const NetworkViewHeader: React.FC<NetworkViewHeaderProps> = ({
   activeNodes,
   showInactive,
   setShowInactive,
-  toggleFullscreen,
+
   searchTerm,
   setSearchTerm,
   selectedLayer,
@@ -86,16 +86,7 @@ const NetworkViewHeader: React.FC<NetworkViewHeaderProps> = ({
               <span className="hidden sm:inline">Show All</span>
             </button>
             
-            <button
-              onClick={toggleFullscreen}
-              className="flex items-center space-x-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 dark:active:bg-slate-600 rounded-lg transition-colors touch-manipulation"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-              </svg>
-              <span className="hidden sm:inline">Fullscreen</span>
-            </button>
-            
+
             <button
               onClick={handleExport}
               className="flex items-center space-x-2 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 active:bg-green-800 transition-colors touch-manipulation"

@@ -1,8 +1,10 @@
-// Simple test to check if Netflix exists in database
-const { createClient } = require('@supabase/supabase-js');
+// Simple test script to verify database-driven company lookup
+import { createClient } from '@supabase/supabase-js';
+import dotenv from 'dotenv';
+dotenv.config();
 
-const supabaseUrl = 'https://your-project.supabase.co';
-const supabaseKey = 'your-anon-key';
+const supabaseUrl = process.env.VITE_SUPABASE_URL;
+const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY;
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 async function testNetflixDatabase() {

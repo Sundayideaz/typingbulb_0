@@ -42,18 +42,25 @@ export function extractContextualInfoEnhanced(activatedNodes: Node[]): {
         
         // Get sector for this company
         const sectorName = getSectorForCompany(companyName);
-        if (sectorName) {
-          sectors.push(sectorName);
+        if (sectorName && sectorName.trim().length > 1 && sectorName.trim() !== 's' && sectorName.trim() !== 'S') {
+          sectors.push(sectorName.trim());
+        } else if (sectorName) {
+          console.log('[DEBUG] Filtered out invalid sector from getSectorForCompany:', sectorName);
         }
       }
     }
     
     // Handle sector nodes (both auto and user-created)
     if (node.metadata?.contextual_type === 'sector' || node.nodeType === 'sector' || node.name.toLowerCase().includes('sector')) {
-      const sectorName = node.metadata?.sector_name || 
+      const sectorName = (node.metadata?.sector_name || 
                         node.name.replace(/\s*sector\s*/i, '') || 
-                        node.name;
-      sectors.push(sectorName);
+                        node.name).trim();
+      // Filter out invalid sector names (single characters, empty strings, etc.)
+      if (sectorName.length > 1 && sectorName !== 's' && sectorName !== 'S') {
+        sectors.push(sectorName);
+      } else {
+        console.log('[DEBUG] Filtered out invalid new-style sector name:', sectorName);
+      }
     }
     
     // OLD METHOD: Fallback to original logic (backward compatibility)
@@ -68,7 +75,13 @@ export function extractContextualInfoEnhanced(activatedNodes: Node[]): {
     
     if (node.name === 'Sectors' && node.activationCategoryName) {
       console.log('[DEBUG] Found old-style Sectors node with category:', node.activationCategoryName);
-      sectors.push(node.activationCategoryName);
+      // Filter out invalid sector names (single characters, empty strings, etc.)
+      const sectorName = node.activationCategoryName.trim();
+      if (sectorName.length > 1 && sectorName !== 's' && sectorName !== 'S') {
+        sectors.push(sectorName);
+      } else {
+        console.log('[DEBUG] Filtered out invalid sector name:', sectorName);
+      }
     }
     
     if (node.name === 'Peers' && node.activationCategoryName) {

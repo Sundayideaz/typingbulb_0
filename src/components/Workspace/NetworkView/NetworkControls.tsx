@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { Zap, RotateCcw, Search, Play, ChevronRight } from 'lucide-react';
+import { Send, RotateCcw, Search } from 'lucide-react';
 import { useNetworkState } from '../../../hooks/useNetworkState';
 import DatabaseDrivenCompanyLookupService from '../../../services/databaseDrivenCompanyLookup';
 import { companySectorsService } from '../../../services/companySectorsService';
@@ -7,12 +7,9 @@ import { Node as NetworkNode, Connection, NetworkState } from '../../../types';
 
 interface NetworkControlsProps {
   networkState: NetworkState;
-  isCollapsed: boolean;
-  setIsCollapsed: (collapsed: boolean) => void;
   currentProject: { id: string; name: string };
   onReset: () => void;
   sendToLLM?: () => void;
-  setShowAIPanel?: React.Dispatch<React.SetStateAction<boolean>>;
   useBulbMode?: boolean;
   setUseBulbMode?: (mode: boolean) => void;
   setParentKeyword?: (keyword: string) => void;
@@ -20,12 +17,9 @@ interface NetworkControlsProps {
 
 const NetworkControls: React.FC<NetworkControlsProps> = ({
   networkState,
-  isCollapsed,
-  setIsCollapsed,
   currentProject,
   onReset,
   sendToLLM,
-  setShowAIPanel: _,
   useBulbMode = true,
   setUseBulbMode,
   setParentKeyword
@@ -40,7 +34,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   // State for quick keywords loaded from companies and sectors
   const [quickKeywords, setQuickKeywords] = useState<string[]>([]);
   
-  // Load quick keywords from companies and sectors
+  // Load quick keywords from database (replaces hardcoded arrays)
   useEffect(() => {
     const loadQuickKeywords = async () => {
       if (!currentProject?.id) {
@@ -50,70 +44,17 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
       }
       
       try {
-        // Use the database-driven service for consistency
+        console.log('📊 [DATABASE] Loading quick keywords from database...');
+        
+        // Use the new database-driven service method
         const lookupService = DatabaseDrivenCompanyLookupService.getInstance();
+        const keywords = await lookupService.getQuickKeywords();
         
-        // Get all sectors from database
-        const sectors = await lookupService.getAllSectors();
+        console.log(`✅ [DATABASE] Loaded ${keywords.length} quick keywords from database:`, keywords);
         
-        // Get all company mappings from database
-        const allCompanyMappings = await lookupService.getAllCompanyMappings();
-        const allDatabaseNames = allCompanyMappings.map(mapping => mapping.companyName);
-        
-
-        
-        const databaseCompanyNames = allDatabaseNames
-          .filter(name => {
-            // Filter out any ticker-like names completely
-            if (!name || name.trim() === '') {
-              console.log(`❌ FILTERED: Empty name`);
-              return false;
-            }
-            
-            // Skip if it's all uppercase (likely a ticker)
-            if (name === name.toUpperCase() && /^[A-Z]+$/.test(name)) {
-              console.log(`❌ FILTERED: All uppercase ticker-like: "${name}"`);
-              return false;
-            }
-            
-            // Skip if it's short and looks like a ticker (but allow known company names)
-            const knownCompanyNames = ['roche', 'apple', 'google', 'amazon', 'meta', 'intel', 'nvidia', 'pfizer', 'merck', 'ford', 'tesla', 'toyota', 'bmw', 'gm'];
-            const isKnownCompany = knownCompanyNames.includes(name.toLowerCase());
-            
-
-            
-            if (!isKnownCompany && name.length <= 6 && /^[A-Z]{2,}$/i.test(name.replace(/[^A-Z]/gi, ''))) {
-              return false;
-            }
-            
-            // Skip common ticker patterns
-            if (/^[A-Z]{1,6}$/.test(name)) {
-              return false;
-            }
-            
-            // Only allow names that have lowercase letters or spaces (real company names)
-            if (!/[a-z\s]/.test(name)) {
-              return false;
-            }
-            
-            return true;
-          })
-          .map(name => {
-            // Capitalize first letter of each word for display
-            return name.split(' ').map(word => 
-              word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
-            ).join(' ');
-          });
-        
-        // Combine sectors and database company names only, limit to 10 total
-        const keywords = [...sectors, ...databaseCompanyNames]
-          .filter(keyword => keyword && keyword.trim() !== '')
-          .sort()
-          .slice(0, 10);
-      
-        // Quick keywords loaded successfully
-        
-        setQuickKeywords(keywords);
+        // Filter keywords with more than 3 characters, then limit to 5 for cleaner UI
+        const filteredKeywords = keywords.filter(keyword => keyword.length > 3);
+        setQuickKeywords(filteredKeywords.slice(0, 5));
       } catch (error) {
         console.error('❌ Error loading quick keywords:', error);
         // Fallback to node names if services fail
@@ -125,7 +66,9 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
         const fallbackKeywords = networkState.nodes
           .filter((node: NetworkNode) => node.name && node.name.trim() !== '')
           .map((node: NetworkNode) => node.name)
-          .sort();
+          .filter(name => name.length > 3) // Filter keywords with more than 3 characters
+          .sort()
+          .slice(0, 5); // Limit to 5 keywords
         
         // Using fallback keywords from node names
         setQuickKeywords(fallbackKeywords);
@@ -227,11 +170,13 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
           companyName: companyMapping.companyName || 'N/A'
         });
         
+        console.log('🎯 ACTIVATING TICKER:', companyMapping.ticker);
         // Activate the found ticker
         await activateByKeyword(companyMapping.ticker);
         return;
       }
       
+      console.log('⚠️ NO COMPANY MAPPING FOUND, falling back to direct activation:', input);
       await activateByKeyword(input);
     } catch (error: unknown) {
       console.error('Universal activation failed:', error);
@@ -344,13 +289,15 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   const handleQuickKeyword = useCallback((quickKeyword: string) => {
     console.log('🔥 QUICK KEYWORD CLICKED:', quickKeyword);
     console.log('🔥 Quick keyword activation path started');
+    console.log('🔥 Current networkState nodes count:', networkState?.nodes?.length || 0);
+    console.log('🔥 Current project ID:', currentProject?.id);
     setKeyword(quickKeyword);
     if (setParentKeyword) {
       setParentKeyword(quickKeyword);
     }
     console.log('🔥 Calling handleKeywordActivation from quick keyword click');
     handleKeywordActivation(quickKeyword);
-  }, [handleKeywordActivation, setParentKeyword]);
+  }, [handleKeywordActivation, setParentKeyword, networkState?.nodes, currentProject?.id]);
 
   const handleReset = () => {
     // Use the comprehensive reset function passed from parent
@@ -389,45 +336,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
     return networkState.nodes.filter((n: NetworkNode) => n.activated);
   }, [networkState?.nodes]);
 
-  // Collapsed Panel
-  if (isCollapsed) {
-    return (
-      <>
-        <div className="hidden md:flex flex-col items-center w-12 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border-r border-slate-200 dark:border-slate-700 py-4">
-          <button
-            onClick={() => setIsCollapsed(false)}
-            className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 rounded-lg transition-colors mb-4"
-            title="Expand controls panel"
-            aria-label="Expand controls panel"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-          
-          <div className="flex flex-col items-center space-y-4">
-            <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-              <Zap className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            </div>
-            
-            <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
-              <Play className="w-5 h-5 text-green-600 dark:text-green-400" />
-            </div>
-          </div>
-        </div>
-
-        {/* Expand Button for Collapsed Panel */}
-        <div className="hidden md:block fixed left-12 top-1/2 transform -translate-y-1/2 z-30">
-          <button
-            onClick={() => setIsCollapsed(false)}
-            className="p-2 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm border border-slate-200 dark:border-slate-700 rounded-r-lg shadow-lg hover:bg-white dark:hover:bg-slate-800 hover:shadow-xl transition-all duration-200 group"
-            title="Expand controls panel"
-            aria-label="Expand controls panel"
-          >
-            <ChevronRight className="w-4 h-4 text-slate-600 dark:text-slate-300 group-hover:text-slate-800 dark:group-hover:text-slate-100 transition-colors" />
-          </button>
-        </div>
-      </>
-    );
-  }
+  // Always show expanded panel - no collapse functionality
 
   return (
     <div className="fixed md:relative inset-y-0 left-0 z-50 md:z-auto bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border-r border-slate-200 dark:border-slate-700 overflow-y-auto flex-shrink-0 relative">
@@ -462,11 +371,12 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                     )}
                   </div>
                   <button
-                    onClick={() => handleKeywordActivation()}
-                    disabled={!keyword.trim() || isProcessing}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 transition-colors touch-manipulation"
+                    onClick={() => sendToLLM && sendToLLM()}
+                    disabled={!sendToLLM}
+                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 active:bg-green-800 disabled:opacity-50 transition-colors touch-manipulation"
+                    title="Send to AI"
                   >
-                    <Zap className="w-4 h-4" />
+                    <Send className="w-4 h-4" />
                   </button>
                 </div>
                 
@@ -540,7 +450,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                 {keyword && activeNodes.length > 0 && (
                   <div className="p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800/30 rounded-lg">
                     <div className="flex items-center space-x-2 mb-1">
-                      <Zap className="w-4 h-4 text-green-600 dark:text-green-400" />
+                      <Send className="w-4 h-4 text-green-600 dark:text-green-400" />
                       <span className="text-sm font-medium text-green-800 dark:text-green-300 break-words">
                         Active: "{keyword}"
                       </span>

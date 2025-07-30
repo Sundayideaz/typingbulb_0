@@ -14,7 +14,8 @@ import ResetPasswordSuccess from './components/Auth/ResetPasswordSuccess';
 import EnhancedErrorBoundary from './components/EnhancedErrorBoundary';
 import KeywordTestPage from './pages/KeywordTestPage';
 import GICSImporterPage from './pages/GICSImporterPage';
-import NodeInstructionsAdmin from './components/Admin/NodeInstructionsAdmin';
+import AdminInterface from './components/Admin/AdminInterface';
+import { CompanyManagerPage } from './pages/CompanyManagerPage';
 
 const MainApp: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
@@ -72,7 +73,7 @@ const MainApp: React.FC = () => {
       case 'admin':
         return (
           <EnhancedErrorBoundary>
-            <NodeInstructionsAdmin />
+            <AdminInterface />
           </EnhancedErrorBoundary>
         );
       default:
@@ -108,7 +109,8 @@ const App: React.FC = () => {
           <Route path="/auth/dashboard" element={<MainApp />} />
           <Route path="/keyword-test" element={<KeywordTestPage />} />
           <Route path="/gics-importer" element={<GICSImporterPage />} />
-          <Route path="/admin/node-instructions" element={<NodeInstructionsAdmin />} />
+          <Route path="/admin/node-instructions" element={<AdminInterface />} />
+          <Route path="/company-manager" element={<CompanyManagerPage />} />
         </Routes>
       </EnhancedErrorBoundary>
     </Router>

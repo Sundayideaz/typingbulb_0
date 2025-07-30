@@ -14,6 +14,10 @@ interface NetworkVisualizationProps {
   showLabels?: boolean;
   activationMode?: 'single' | 'multiple';
   className?: string;
+  hideLabelBackground?: boolean;
+  // Enhanced responsive props to match desktop view
+  fontSize?: number;
+  labelWidth?: number;
 }
 
 interface Transform {
@@ -31,7 +35,11 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
   zoomLevel = 1, // TODO: Implement zoom functionality
   showLabels = true, // TODO: Implement label visibility
   activationMode = 'single', // TODO: Implement activation mode
-  className = ''
+  className = '',
+  hideLabelBackground = false,
+  // Enhanced responsive props with defaults
+  fontSize = 9,
+  labelWidth = 70
 }) => {
   // Suppress unused variable warnings for props that may be used in future implementations
   void zoomLevel;
@@ -47,6 +55,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
   const { theme } = useTheme();
   const [isInitialRender, setIsInitialRender] = useState(true);
   const [renderedNodesCount, setRenderedNodesCount] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
   
   // Function to get consistent colors for each layer using layerService
   const getLayerColor = useCallback((layerId?: string | number) => {
@@ -118,6 +127,14 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
     return () => {
       resizeObserver.disconnect();
     };
+  }, []);
+
+  // Mobile detection
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
   // Calculate node positions based on layers using layerService
@@ -541,73 +558,112 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                   
                   {/* No background for node labels as requested */}
                   
-                  {/* Background for node label */}
-                  <rect
-                    x={-35}
-                    y={nodeSize + 15}
-                    width={70}
-                    height={18}
-                    rx={3}
-                    fill={theme === 'dark' ? 'rgba(30, 41, 59, 0.7)' : 'rgba(255, 255, 255, 0.7)'}
-                    className="pointer-events-none"
-                  />
+                  {/* Background for node label - hidden on mobile or when hideLabelBackground is true */}
+                  {!(isMobile || hideLabelBackground) && showLabels && node.name && (
+                    <rect
+                      x={-labelWidth / 2}
+                      y={nodeSize + 15}
+                      width={labelWidth}
+                      height={Math.max(16, fontSize + 4)}
+                      rx={4}
+                      fill={theme === 'dark' ? 'rgba(30, 41, 59, 0.7)' : 'rgba(255, 255, 255, 0.7)'}
+                      className="pointer-events-none"
+                    />
+                  )}
                   
-                  {/* Node label */}
-                  <text
-                    x={0}
-                    y={nodeSize + 15 + 9}
-                    textAnchor="middle"
-                    fill={theme === 'dark' ? '#ffffff' : '#1e293b'}
-                    className="pointer-events-none"
-                    style={{ 
-                      fontSize: '9px', 
-                      fontFamily: '"Inter", "Segoe UI", "Roboto", sans-serif',
-                      fontWeight: '500',
-                      letterSpacing: '0.01em'
-                    }}
-                    dominantBaseline="middle"
-                    filter="url(#text-outline)"
-                  >
-                    {node.name || node.id.substring(0, 8)}
-                  </text>
+                  {/* Node label - enhanced with responsive sizing and text truncation */}
+                  {showLabels && node.name && (
+                    <text
+                      x={0}
+                      y={nodeSize + 15 + (fontSize / 2) + 2}
+                      textAnchor="middle"
+                      fill={theme === 'dark' ? '#ffffff' : '#1e293b'}
+                      className="pointer-events-none"
+                      style={{ 
+                        fontSize: `${fontSize}px`, 
+                        fontFamily: '"Inter", "Segoe UI", "Roboto", sans-serif',
+                        fontWeight: '500',
+                        letterSpacing: '0.01em'
+                      }}
+                      dominantBaseline="middle"
+                      filter="url(#text-outline)"
+                    >
+                      {node.name.length > 15 ? `${node.name.substring(0, 15)}...` : node.name}
+                    </text>
+                  )}
                   
-                  {/* Dynamic category labels for activated nodes */}
-                  {node.activated && node.activationCategoryName && node.activationCategoryName !== 'Unknown Category' && (node.name === 'Sectors' || node.name === 'Company' || node.name === 'Peers') && (
+                  {/* Enhanced category labels for ALL activated nodes - matching desktop view */}
+                  {showLabels && node.activated && node.activationCategoryName && node.activationCategoryName !== 'Unknown Category' && (
                     <>
-                      {/* Category label background */}
+                      {/* Category label background - responsive sizing */}
                       <rect
-                        x={-60}
+                        x={-labelWidth * 0.67}
                         y={nodeSize + 35}
-                        width={120}
-                        height={16}
-                        rx={8}
+                        width={labelWidth * 1.33}
+                        height={Math.max(16, fontSize + 2)}
+                        rx={3}
                         fill={
                           node.name === 'Sectors' 
                             ? (theme === 'dark' ? 'rgba(59, 130, 246, 0.9)' : 'rgba(37, 99, 235, 0.9)')
                             : node.name === 'Company'
                             ? (theme === 'dark' ? 'rgba(34, 197, 94, 0.9)' : 'rgba(22, 163, 74, 0.9)')
-                            : (theme === 'dark' ? 'rgba(168, 85, 247, 0.9)' : 'rgba(147, 51, 234, 0.9)')
+                            : node.name === 'Peers'
+                            ? (theme === 'dark' ? 'rgba(168, 85, 247, 0.9)' : 'rgba(147, 51, 234, 0.9)')
+                            : (theme === 'dark' ? 'rgba(156, 163, 175, 0.9)' : 'rgba(107, 114, 128, 0.9)') // Default for other nodes
                         }
-                        className="pointer-events-none animate-pulse"
+                        className="pointer-events-none"
                       />
                       
-                      {/* Category label text */}
+                      {/* Category label text - responsive font size */}
                       <text
                         x={0}
-                        y={nodeSize + 35 + 8}
+                        y={nodeSize + 35 + (fontSize * 0.9 / 2) + 2}
                         textAnchor="middle"
                         fill="#ffffff"
                         className="pointer-events-none"
                         style={{ 
-                          fontSize: '8px', 
+                          fontSize: `${fontSize * 0.9}px`, 
                           fontFamily: '"Inter", "Segoe UI", "Roboto", sans-serif',
                           fontWeight: '600',
                           letterSpacing: '0.02em'
                         }}
                         dominantBaseline="middle"
+                        filter="url(#text-outline)"
                       >
-                        {node.activationCategoryName.length > 20 ? `${node.activationCategoryName.substring(0, 20)}...` : node.activationCategoryName}
+                        {node.activationCategoryName.length > 25 ? `${node.activationCategoryName.substring(0, 25)}...` : node.activationCategoryName}
                       </text>
+                      
+                      {/* Multi-line support for Company nodes with multiple keywords - matching desktop view */}
+                      {node.name === 'Company' && Array.isArray(node.keywords) && node.keywords.length > 1 && (
+                        <>
+                          <rect
+                            x={-labelWidth * 0.67}
+                            y={nodeSize + 55}
+                            width={labelWidth * 1.33}
+                            height={Math.max(16, fontSize + 2)}
+                            rx={3}
+                            fill={theme === 'dark' ? 'rgba(34, 197, 94, 0.9)' : 'rgba(22, 163, 74, 0.9)'}
+                            className="pointer-events-none"
+                          />
+                          <text
+                            x={0}
+                            y={nodeSize + 55 + (fontSize * 0.9 / 2) + 2}
+                            textAnchor="middle"
+                            fill="#ffffff"
+                            className="pointer-events-none"
+                            style={{ 
+                              fontSize: `${fontSize * 0.9}px`, 
+                              fontFamily: '"Inter", "Segoe UI", "Roboto", sans-serif',
+                              fontWeight: '600',
+                              letterSpacing: '0.02em'
+                            }}
+                            dominantBaseline="middle"
+                            filter="url(#text-outline)"
+                          >
+                            {node.keywords[1].length > 25 ? `${node.keywords[1].substring(0, 25)}...` : node.keywords[1]}
+                          </text>
+                        </>
+                      )}
                     </>
                   )}
                   
