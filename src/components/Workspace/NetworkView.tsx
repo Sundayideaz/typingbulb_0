@@ -93,10 +93,10 @@ const NetworkView: React.FC = () => {
   // Track if we're waiting for an API key to retry LLM request
   const [pendingLLMRequest, setPendingLLMRequest] = useState(false);
   
-  // Panel collapse/expand state - All collapsed by default for cleaner UI
+  // Panel collapse/expand state - Show Charms panel by default
   const [showAIEnhancementsPanel, setShowAIEnhancementsPanel] = useState(false);
   const [showResponseStructurePanel, setShowResponseStructurePanel] = useState(false);
-  const [showEnhancedPromptPanel, setShowEnhancedPromptPanel] = useState(false);
+  const [showEnhancedPromptPanel, setShowEnhancedPromptPanel] = useState(true);
   
   // Editable response structure state
   const [isEditingStructure, setIsEditingStructure] = useState(false);
@@ -340,12 +340,12 @@ const NetworkView: React.FC = () => {
   }, [isControlsResizing, handleControlsMouseMove, handleControlsMouseUp]);
 
   const quickKeywords = useMemo(() => {
-    if (!networkState || !networkState.nodes || networkState.nodes.length === 0) {
+    if (!networkState || !networkState?.nodes || networkState?.nodes.length === 0) {
       return [];
     }
     
     const keywordCounts: { [key: string]: number } = {};
-    networkState.nodes.forEach(node => {
+    networkState?.nodes.forEach(node => {
       if (node.keywords && Array.isArray(node.keywords)) {
         node.keywords.forEach(keyword => {
           if (keyword && keyword.trim()) {
@@ -386,7 +386,7 @@ const NetworkView: React.FC = () => {
   // Auto-generate prompt whenever nodes are activated or keyword changes
   useEffect(() => {
     if (networkState) {
-      const activatedNodes = networkState.nodes.filter(node => node.activated);
+      const activatedNodes = networkState?.nodes.filter(node => node.activated);
       
       // Always generate a prompt if there are activated nodes or a keyword
       if (activatedNodes.length > 0 || (keyword && keyword.trim() !== '')) {
@@ -458,13 +458,13 @@ const NetworkView: React.FC = () => {
       
       // Find Hidden Layer 2 for node tagging from project settings
       const hiddenLayer2 = currentProject.settings?.layers?.find((layer: Layer) => layer.name === 'Hidden Layer 2');
-      if (!hiddenLayer2 || !networkState.nodes) {
+      if (!hiddenLayer2 || !networkState?.nodes) {
         console.warn('⚠️ Hidden Layer 2 not found or no nodes available for tagging');
         return undefined;
       }
       
       // Get active nodes in Hidden Layer 2
-      const activeNodesInHiddenLayer2 = networkState.nodes.filter(node => {
+      const activeNodesInHiddenLayer2 = networkState?.nodes.filter(node => {
         const isInHiddenLayer2 = (typeof node.layer === 'string' && node.layer === hiddenLayer2.id) || 
                                 (typeof node.layer === 'number' && node.layer === hiddenLayer2.position);
         return isInHiddenLayer2 && node.activated === true;
@@ -475,7 +475,7 @@ const NetworkView: React.FC = () => {
       console.log('📊 Prompt Enhancement Details:');
       console.log('  - Content length:', content.length, 'characters');
       console.log('  - Hidden Layer 2 ID:', hiddenLayer2.id);
-      console.log('  - Total nodes in Hidden Layer 2:', networkState.nodes.filter(node => 
+      console.log('  - Total nodes in Hidden Layer 2:', networkState?.nodes.filter(node => 
         (typeof node.layer === 'string' && node.layer === hiddenLayer2.id) || 
         (typeof node.layer === 'number' && node.layer === hiddenLayer2.position)
       ).length);
@@ -860,7 +860,7 @@ const NetworkView: React.FC = () => {
   // Auto-generate prompt when keyword or networkState changes (mobile framework pattern)
   useEffect(() => {
     if (networkState) {
-      const activatedNodes = networkState.nodes.filter(node => node.activated);
+      const activatedNodes = networkState?.nodes.filter(node => node.activated);
       if (activatedNodes.length > 0 || (keyword && keyword.trim() !== '')) {
   
         const prompt = generateLLMPrompt(keyword, networkState);
@@ -999,7 +999,7 @@ const NetworkView: React.FC = () => {
     );
   }
 
-  const filteredNodes = networkState.nodes.filter(node => {
+  const filteredNodes = networkState?.nodes.filter(node => {
     const matchesSearch = node.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (node.keywords && Array.isArray(node.keywords) && 
                           node.keywords.some(k => k?.toLowerCase().includes(searchTerm.toLowerCase())));
@@ -1015,18 +1015,18 @@ const NetworkView: React.FC = () => {
     return matchesSearch && matchesLayer && matchesActive;
   });
 
-  const filteredConnections = networkState.connections.filter(conn => {
-    const fromNode = networkState.nodes.find(n => n.id === conn.fromNodeId);
-    const toNode = networkState.nodes.find(n => n.id === conn.toNodeId);
+  const filteredConnections = networkState?.connections.filter(conn => {
+    const fromNode = networkState?.nodes.find(n => n.id === conn.fromNodeId);
+    const toNode = networkState?.nodes.find(n => n.id === conn.toNodeId);
     
     return filteredNodes.some(n => n.id === fromNode?.id) && 
            filteredNodes.some(n => n.id === toNode?.id);
   });
 
-  const activeNodes = networkState.nodes.filter(n => n.activated);
+  const activeNodes = networkState?.nodes?.filter(n => n?.activated) || [];
 
   // Fullscreen component
-  if (false) {
+  if (false && window.location.hash === "#fullscreen") { // Disabled fullscreen mode
     return (
       <div className="fixed inset-0 z-[9999] bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950" style={{isolation: 'isolate', contain: 'layout style paint', position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden'}}>
         <div className="flex h-full">
@@ -1050,7 +1050,7 @@ const NetworkView: React.FC = () => {
 
               {/* Controls Content */}
               <div className="flex-1 overflow-y-auto p-4 space-y-6">
-                {currentProject && networkState?.nodes && networkState.nodes.length > 0 ? (
+                {currentProject && networkState?.nodes && networkState?.nodes.length > 0 ? (
                   <>
 
 
@@ -1064,7 +1064,7 @@ const NetworkView: React.FC = () => {
                           </span>
                         </div>
                         <div className="text-xs text-green-400">
-                          {activeNodes.length}N • {networkState.connections.filter(c => c.activated).length}C
+                          {activeNodes.length}N • {networkState?.connections.filter(c => c.activated).length}C
                         </div>
                       </div>
                     )}
@@ -1961,37 +1961,37 @@ const NetworkView: React.FC = () => {
         </div>
         
         {/* Qi Response Panel - Fullscreen (now in flex layout) */}
-        {showAIPanel && false && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel && (
+        {showAIPanel && !showAIEnhancementsPanel && !showResponseStructurePanel && !showEnhancedPromptPanel && (
           <div
             className="flex-shrink-0 bg-slate-800/95 backdrop-blur-sm border-l border-slate-700 flex flex-col h-full shadow-2xl"
             style={{
               width: aiPanelWidth ? `${Math.min(Math.max(aiPanelWidth, 320), Math.min(800, window.innerWidth * 0.4))}px` : '480px',
               minWidth: '320px',
               maxWidth: '800px',
-              transition: falseResizing ? 'none' : 'width 0.15s cubic-bezier(.4,0,.2,1)'
+              transition: isResizing ? 'none' : 'width 0.15s cubic-bezier(.4,0,.2,1)'
             }}
           >
             {/* Resize Handle - Desktop Only */}
             <div
               className={`hidden md:block absolute left-0 top-0 bottom-0 w-1 cursor-col-resize transition-colors z-10 ${
-                falseResizing
+                isResizing
                   ? 'bg-blue-500 dark:bg-blue-400'
                   : 'bg-slate-300 dark:bg-slate-600 hover:bg-blue-500 dark:hover:bg-blue-400'
               }`}
               onMouseDown={(e) => {
                 if (window.innerWidth < 768) return;
-                setfalseResizing(true);
+                setisResizing(true);
                 const startX = e.clientX;
                 const startWidth = aiPanelWidth;
                 const maxWidth = Math.min(800, window.innerWidth * 0.4);
                 const handleMouseMove = (e: MouseEvent) => {
                   const deltaX = startX - e.clientX;
                   const newWidth = Math.max(320, Math.min(maxWidth, startWidth + deltaX));
-                  setaiPanelWidth(newWidth);
+                  setAiPanelWidth(newWidth);
                   localStorage.setItem('fullscreen_ai_panel_width', String(newWidth));
                 };
                 const handleMouseUp = () => {
-                  setfalseResizing(false);
+                  setisResizing(false);
                   document.removeEventListener('mousemove', handleMouseMove);
                   document.removeEventListener('mouseup', handleMouseUp);
                 };
@@ -2157,9 +2157,9 @@ const NetworkView: React.FC = () => {
                   </div>
                   <div className="text-sm text-slate-800 dark:text-slate-200 font-semibold break-words">{currentProject.name}</div>
                   <div className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                    {networkState.nodes.length} nodes • {networkState.connections.length} connections
+                    {networkState?.nodes.length} nodes • {networkState?.connections.length} connections
                   </div>
-                  {networkState.nodes.length === 0 && (
+                  {networkState?.nodes.length === 0 && (
                     <div className="text-xs text-orange-600 dark:text-orange-400 mt-1 font-medium">
                       ⚠️ Empty project - add nodes in Management
                     </div>
@@ -2167,7 +2167,7 @@ const NetworkView: React.FC = () => {
                 </div>
 
                 {/* Only show controls if project has nodes */}
-                {networkState.nodes.length > 0 ? (
+                {networkState?.nodes.length > 0 ? (
                   <>
                     {/* Keyword Input */}
                     <div className="space-y-4">
@@ -2190,6 +2190,44 @@ const NetworkView: React.FC = () => {
                           // Parent keyword state for auto-prompt generation
                           setParentKeyword={setKeyword}
                         />
+                        
+                        {/* AI Panel Toggle Buttons */}
+                        {useBulbMode && (
+                          <div className="flex flex-wrap gap-2 mt-3">
+                            <button
+                              onClick={() => setShowAIEnhancementsPanel(!showAIEnhancementsPanel)}
+                              className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all ${showAIEnhancementsPanel
+                                ? 'bg-orange-500 text-white'
+                                : 'bg-orange-500/20 text-orange-300 hover:bg-orange-500/30'
+                              }`}
+                            >
+                              <span>🌶️</span>
+                              <span>Pepper</span>
+                            </button>
+                            
+                            <button
+                              onClick={() => setShowResponseStructurePanel(!showResponseStructurePanel)}
+                              className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all ${showResponseStructurePanel
+                                ? 'bg-green-500 text-white'
+                                : 'bg-green-500/20 text-green-300 hover:bg-green-500/30'
+                              }`}
+                            >
+                              <span>🥒</span>
+                              <span>Pickles</span>
+                            </button>
+                            
+                            <button
+                              onClick={() => setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}
+                              className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all ${showEnhancedPromptPanel
+                                ? 'bg-purple-500 text-white'
+                                : 'bg-purple-500/20 text-purple-300 hover:bg-purple-500/30'
+                              }`}
+                            >
+                              <span>🪄</span>
+                              <span>Charms</span>
+                            </button>
+                          </div>
+                        )}
                         
                         {/* Quick Keywords - Hidden on mobile - DUPLICATE HIDDEN */}
                         <div className="hidden md:block space-y-2" style={{ display: 'none' }}>
@@ -2229,7 +2267,7 @@ const NetworkView: React.FC = () => {
                               </span>
                             </div>
                             <div className="text-xs text-green-700 dark:text-green-400">
-                              {activeNodes.length}N • {networkState.connections.filter(c => c.activated).length}C
+                              {activeNodes.length}N • {networkState?.connections.filter(c => c.activated).length}C
                             </div>
                           </div>
                         )}
@@ -2252,12 +2290,12 @@ const NetworkView: React.FC = () => {
                     </div>
 
                     {/* Scenarios - DUPLICATE HIDDEN */}
-                    {networkState.scenarios.length > 0 && (
+                    {networkState?.scenarios.length > 0 && (
                       <div className="space-y-4" style={{ display: 'none' }}>
                         <h4 className="font-medium text-slate-800 dark:text-slate-200">Test Scenarios</h4>
                         
                         <div className="space-y-2">
-                          {networkState.scenarios.map(scenario => (
+                          {networkState?.scenarios.map(scenario => (
                             <div
                               key={scenario.id}
                               className={`p-3 border rounded-lg cursor-pointer transition-all touch-manipulation ${
@@ -2318,6 +2356,206 @@ const NetworkView: React.FC = () => {
                   </div>
                 )}
               </div>
+              
+              {/* AI Enhancements Panel */}
+              {useBulbMode && showAIEnhancementsPanel && (
+                <div className="mt-4 bg-gradient-to-r from-orange-900/20 to-purple-900/20 rounded-lg border border-orange-500/30">
+                  <div className="flex items-center justify-between p-3 cursor-pointer" onClick={() => setShowAIEnhancementsPanel(!showAIEnhancementsPanel)}>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-orange-300">🔥 Pepper Panel - AI Enhancements Added</span>
+                    </div>
+                    <button className="text-orange-300 hover:text-orange-200 transition-colors">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div className="px-3 pb-3 space-y-2 text-xs text-slate-300">
+                    {aiEnhancements.map((enhancement) => (
+                      <div key={enhancement.id} className="flex items-center gap-2 group">
+                        <button
+                          onClick={() => toggleAIEnhancement(enhancement.id)}
+                          className={`flex-shrink-0 w-4 h-4 rounded border-2 flex items-center justify-center transition-all ${
+                            enhancement.enabled
+                              ? 'bg-green-500 border-green-500 text-white'
+                              : 'border-slate-400 hover:border-green-400'
+                          }`}
+                        >
+                          {enhancement.enabled && (
+                            <svg className="w-2 h-2" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                          )}
+                        </button>
+                        <span className={`flex-1 transition-colors ${
+                          enhancement.enabled
+                            ? 'text-slate-300'
+                            : 'text-slate-500 line-through'
+                        }`}>
+                          {enhancement.name}
+                        </span>
+                        {enhancement.id.startsWith('custom-') && (
+                          <button
+                            onClick={() => removeEnhancement(enhancement.id)}
+                            className="opacity-0 group-hover:opacity-100 p-1 text-red-400 hover:text-red-300 transition-all"
+                            title="Remove custom enhancement"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <div className="flex items-center gap-2 mt-3">
+                      <input
+                        type="text"
+                        value={newEnhancementName}
+                        onChange={(e) => setNewEnhancementName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            addCustomEnhancement(newEnhancementName);
+                            setNewEnhancementName('');
+                          }
+                        }}
+                        placeholder="Add custom enhancement..."
+                        className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 placeholder-slate-400 focus:ring-1 focus:ring-green-500 focus:border-green-500"
+                      />
+                      <button
+                        onClick={() => {
+                          addCustomEnhancement(newEnhancementName);
+                          setNewEnhancementName('');
+                        }}
+                        className="px-2 py-1 text-xs bg-green-600 hover:bg-green-700 text-white rounded transition-colors"
+                      >
+                        Add
+                      </button>
+                    </div>
+                    <div className="mt-3 pt-2 border-t border-slate-600 text-xs text-slate-400">
+                      <span className="font-medium">{aiEnhancements.filter(e => e.enabled).length} of {aiEnhancements.length} enhancements active</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
+              {/* Response Structure Panel */}
+              {useBulbMode && showResponseStructurePanel && (
+                <div className="mt-4 bg-slate-800/50 rounded-lg border border-slate-600">
+                  <div className="flex items-center justify-between p-3">
+                    <div className="flex items-center gap-2 cursor-pointer" onClick={() => setShowResponseStructurePanel(!showResponseStructurePanel)}>
+                      <span className="text-sm font-medium text-slate-300">📋 Pickles Panel - Response Structure Requirements</span>
+                      <button className="text-slate-400 hover:text-slate-200 transition-colors">
+                        {showResponseStructurePanel ? (
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                          </svg>
+                        ) : (
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+                    {showResponseStructurePanel && (
+                      <button
+                        onClick={() => setIsEditingStructure(!isEditingStructure)}
+                        className="text-xs px-2 py-1 bg-slate-700 hover:bg-slate-600 text-slate-300 rounded transition-colors"
+                      >
+                        {isEditingStructure ? 'Done' : 'Edit'}
+                      </button>
+                    )}
+                  </div>
+                  {showResponseStructurePanel && (
+                    <div className="px-3 pb-3">
+                      {isEditingStructure ? (
+                        <div className="space-y-2">
+                          {responseStructureItems.map((item, index) => (
+                            <div key={index} className="flex items-center gap-2">
+                              <input
+                                type="text"
+                                value={item}
+                                onChange={(e) => updateStructureItem(index, e.target.value)}
+                                className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                              />
+                              <button
+                                onClick={() => removeStructureItem(index)}
+                                className="p-1 text-red-400 hover:text-red-300 transition-colors"
+                                title="Remove item"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))}
+                          <div className="flex items-center gap-2 mt-3">
+                            <input
+                              type="text"
+                              value={newStructureItem}
+                              onChange={(e) => setNewStructureItem(e.target.value)}
+                              onKeyPress={(e) => e.key === 'Enter' && addStructureItem()}
+                              placeholder="Add new requirement..."
+                              className="flex-1 px-2 py-1 text-xs bg-slate-700 border border-slate-600 rounded text-slate-200 placeholder-slate-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                            />
+                            <button
+                              onClick={addStructureItem}
+                              className="px-2 py-1 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors"
+                            >
+                              Add
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="space-y-1">
+                          {responseStructureItems.map((item, index) => (
+                            <div key={index} className="flex items-start">
+                              <span className="text-blue-400 mr-2 text-xs mt-0.5">•</span>
+                              <span className="text-xs text-slate-300 leading-relaxed">{item}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {/* Charms Panel */}
+              {useBulbMode && showEnhancedPromptPanel && (
+                <div className="mt-4 bg-slate-900/50 rounded-lg border border-slate-600">
+                  <div className="flex items-center justify-between p-3 cursor-pointer" onClick={() => setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-slate-300">✨ Charms Panel - Enhanced Prompt</span>
+                      <span className={`px-2 py-1 rounded text-xs font-medium ${
+                        useBulbMode
+                          ? 'bg-orange-500/20 text-orange-300 border border-orange-500/30'
+                          : 'bg-slate-500/20 text-slate-300 border border-slate-500/30'
+                      }`}>
+                        {useBulbMode ? 'Salt Mode' : 'NoSalt Mode'}
+                      </span>
+                    </div>
+                    <button className="text-slate-400 hover:text-slate-200 transition-colors">
+                      {showEnhancedPromptPanel ? (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                  {showEnhancedPromptPanel && (
+                    <div className="px-3 pb-3">
+                      {networkState ? (
+                        <EnhancedPromptDisplay 
+                          keyword={keyword}
+                          networkState={networkState}
+                          generatedPrompt={generatedPrompt}
+                        />
+                      ) : null}
+                    </div>
+                  )}
+                </div>
+              )}
               
               {/* Resize Handle - Always Available */}
                 <div
@@ -2509,8 +2747,8 @@ const NetworkView: React.FC = () => {
                     onClick={() => {
                       const data = {
                         projectName: currentProject.name,
-                        nodes: networkState.nodes,
-                        connections: networkState.connections,
+                        nodes: networkState?.nodes,
+                        connections: networkState?.connections,
                         timestamp: new Date().toISOString()
                       };
                       
@@ -2565,7 +2803,7 @@ const NetworkView: React.FC = () => {
           </div>
 
           {/* Network Metrics - Using the NetworkMetrics component */}
-          {networkState.nodes.length > 0 && (
+          {networkState?.nodes.length > 0 && (
             <NetworkMetrics networkState={networkState} activeNodes={activeNodes} />
           )}
 
@@ -2612,7 +2850,7 @@ const NetworkView: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                   <span>Project: <strong className="break-words">{currentProject.name}</strong></span>
                   <span>•</span>
-                  <span>Showing {filteredNodes.length} of {networkState.nodes.length} nodes</span>
+                  <span>Showing {filteredNodes.length} of {networkState?.nodes.length} nodes</span>
                   <span>•</span>
                   <span>{filteredConnections.length} connections</span>
                   <span>•</span>
@@ -2620,7 +2858,7 @@ const NetworkView: React.FC = () => {
                 </div>
                 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <span>Total Activations: {networkState.metrics.totalActivations}</span>
+                  <span>Total Activations: {networkState?.metrics.totalActivations}</span>
                   <span>•</span>
                   <span>
                     Connection Utilization: {Math.round((filteredConnections.filter(c => c.activated).length / filteredConnections.length || 0) * 100)}%
@@ -2731,27 +2969,14 @@ const NetworkView: React.FC = () => {
                           <span className="text-sm">🪄</span>
                         </button>
                       )}
-                      
-
-                      <button 
-                        onClick={sendToLLM}
-                        className={`flex items-center space-x-1 px-2 py-1 text-xs rounded-md transition-colors ${
-                          useBulbMode 
-                            ? 'bg-slate-800 hover:bg-slate-700 text-white' 
-                            : 'bg-slate-600 hover:bg-slate-700 text-white'
-                        }`}
-                        title={`Send to AI model ${useBulbMode ? '(Enhanced with TypingBulb refinements)' : '(Raw query only)'}`}
-                      >
-                        <CircleChevronRight className="w-7 h-7 stroke-[2.5px] text-white" />
-                      </button>
                     </div>
                   </div>
                   <div className="p-3 max-h-32 overflow-y-auto">
                     <pre className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{generatedPrompt}</pre>
                   </div>
                   
-                  {/* Enhanced Prompt Details - Charms Panel */}
-                  {useBulbMode && (
+                  {/* Enhanced Prompt Details - Hidden duplicate, use Interactive Controls panel instead */}
+                  {false && useBulbMode && (
                     <div className={`border-t border-slate-200 dark:border-slate-700 ${
                       useBulbMode 
                         ? 'bg-yellow-50 dark:bg-yellow-900/20' 
@@ -2803,8 +3028,8 @@ const NetworkView: React.FC = () => {
                     </div>
                   )}
                   
-                  {/* AI Enhancements Panel - Regular View */}
-                  {useBulbMode && showAIEnhancementsPanel && (
+                  {/* AI Enhancements Panel - Hidden duplicate, use Interactive Controls panel instead */}
+                  {false && useBulbMode && showAIEnhancementsPanel && (
                     <div className="border-t border-slate-200 dark:border-slate-700 bg-orange-50 dark:bg-orange-900/20">
                       <div className="p-3">
                         <div className="flex items-center justify-between mb-2">
@@ -2834,33 +3059,62 @@ const NetworkView: React.FC = () => {
                       </div>
                     </div>
                   )}
-                  
-                  {/* Response Structure Panel - Regular View */}
-                  {useBulbMode && showResponseStructurePanel && (
+                  {/* Response Structure Panel - Hidden duplicate, use Interactive Controls panel instead */}
+                  {false && useBulbMode && showResponseStructurePanel && (
                     <div className="border-t border-slate-200 dark:border-slate-700 bg-blue-50 dark:bg-blue-900/20">
                       <div className="p-3">
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-medium text-blue-800 dark:text-blue-200">📋 Response Structure</span>
                           </div>
-                          <button 
-                            onClick={() => setShowResponseStructurePanel(false)}
-                            className="text-blue-700 dark:text-blue-300 hover:text-blue-600 dark:hover:text-blue-200 transition-colors"
-                          >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                            </svg>
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => setIsEditingStructure(!isEditingStructure)}
+                              className="text-xs px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors"
+                            >
+                              {isEditingStructure ? 'Done' : 'Edit'}
+                            </button>
+                            <button 
+                              onClick={() => setShowResponseStructurePanel(false)}
+                              className="text-blue-700 dark:text-blue-300 hover:text-blue-600 dark:hover:text-blue-200 transition-colors"
+                            >
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                              </svg>
+                            </button>
+                          </div>
                         </div>
                         <div className="space-y-2">
-                          <div className="space-y-2">
-                            {responseStructureItems.map((item, index) => (
-                              <div key={index} className="flex items-center gap-2 text-xs">
-                                <span className="text-blue-700 dark:text-blue-300">•</span>
-                                <span className="text-blue-600 dark:text-blue-400">{item}</span>
-                              </div>
-                            ))}
-                          </div>
+                          {isEditingStructure ? (
+                            <div className="space-y-2">
+                              {responseStructureItems.map((item, index) => (
+                                <div key={index} className="flex items-center gap-2">
+                                  <input
+                                    type="text"
+                                    value={item}
+                                    onChange={(e) => updateStructureItem(index, e.target.value)}
+                                    className="flex-1 px-2 py-1 text-xs bg-white dark:bg-slate-700 border border-blue-200 dark:border-blue-600 rounded text-slate-900 dark:text-slate-200 focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+                                  />
+                                  <button
+                                    onClick={() => removeStructureItem(index)}
+                                    className="flex items-center justify-center w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded transition-colors"
+                                    title="Delete this item"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="space-y-2">
+                              {responseStructureItems.map((item, index) => (
+                                <div key={index} className="flex items-center gap-2 text-xs">
+                                  <span className="text-blue-700 dark:text-blue-300">•</span>
+                                  <span className="text-blue-600 dark:text-blue-400">{item}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                           {isEditingStructure && (
                             <div className="mt-2 space-y-2">
                               <input
@@ -3239,8 +3493,8 @@ const NetworkView: React.FC = () => {
                                 />
                                 <button
                                   onClick={() => removeStructureItem(index)}
-                                  className="p-1 text-red-400 hover:text-red-300 transition-colors"
-                                  title="Remove item"
+                                  className="flex items-center justify-center w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded transition-colors"
+                                  title="Delete this item"
                                 >
                                   <X className="w-3 h-3" />
                                 </button>
@@ -3362,13 +3616,13 @@ const NetworkView: React.FC = () => {
       </div>
       
       {/* Mobile Keyword Input - Only shown on mobile and not in fullscreen mode AND when top input is not available */}
-      {!false && mode !== 'interactive' && (
+      {mode !== "interactive" && (
         <div className="md:hidden">
           <div className="fixed bottom-0 left-0 right-0 bg-slate-800 border-t border-slate-600 z-[100] p-3">
             {/* Node Activation Summary */}
             <div className="text-xs text-slate-500 dark:text-slate-400 mb-2">
               {networkState?.nodes?.filter(node => node.activated)?.length > 0 ? (
-                `${networkState.nodes.filter(node => node.activated).length}N`
+                `${networkState?.nodes.filter(node => node.activated).length}N`
               ) : '0N'}
             </div>
             
