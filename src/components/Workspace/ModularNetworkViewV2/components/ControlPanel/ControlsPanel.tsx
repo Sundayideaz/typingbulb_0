@@ -6,11 +6,11 @@ interface ControlsPanelProps {
   networkState: NetworkState | null;
   currentProject: Project | null;
   onReset: () => void;
-  onNodeClick?: (node: any) => void;
   sendToLLM?: () => void;
   useBulbMode?: boolean;
   setUseBulbMode?: (mode: boolean) => void;
   compact?: boolean;
+  setParentKeyword?: (keyword: string) => void;
 }
 
 /**
@@ -23,11 +23,11 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
   networkState,
   currentProject,
   onReset,
-  onNodeClick,
   sendToLLM,
   useBulbMode,
   setUseBulbMode,
   compact = false,
+  setParentKeyword,
 }) => {
   // Handle cases where data is not available
   if (!networkState || !currentProject) {
@@ -70,6 +70,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
           sendToLLM={sendToLLM}
           useBulbMode={useBulbMode}
           setUseBulbMode={setUseBulbMode}
+          setParentKeyword={setParentKeyword}
         />
       </div>
 
