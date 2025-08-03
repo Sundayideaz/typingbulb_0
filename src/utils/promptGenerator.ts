@@ -28,22 +28,12 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState): st
     return query;
   }
 
-  // DEBUG: Log all activated nodes and their key props
-  console.log('[DEBUG] Activated nodes:', activatedNodes.map(node => ({
-    id: node.id,
-    name: node.name,
-    activationCategoryName: node.activationCategoryName,
-    activated: node.activated
-  })));
-  // EXTRA DEBUG: Log ALL activated nodes, not just those with activationCategoryName
-  activatedNodes.forEach(node => {
-    console.log(`[DEBUG] ALL Activated Node: name=${node.name}, activationCategoryName=${node.activationCategoryName}, activated=${node.activated}`);
-  });
+  // Debug: Activated nodes processed
 
   // ENHANCED: Extract contextual info using both old and new methods
   const contextualInfo = extractContextualInfoEnhanced(activatedNodes);
   
-  console.log('[DEBUG] Enhanced contextual extraction:', contextualInfo);
+  // Enhanced contextual extraction processed
 
   // Extract relevant information from activated nodes
   const nodeInfo = activatedNodes.map(node => ({
@@ -80,12 +70,7 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState): st
   // Generate a structured prompt that guides the LLM
   let prompt = `Question: ${query}\n\n`;
   
-  // DEBUG: Will we build contextual section?
-  if (contextualInfo.companies.length || contextualInfo.sectors.length || contextualInfo.peers.length) {
-    console.log('[DEBUG] Building contextual section!');
-  } else {
-    console.log('[DEBUG] No contextual section: all contextual arrays empty');
-  }
+  // Build contextual section if available
   // Add sector and peer context to the prompt if available
   if (contextualInfo.companies.length || contextualInfo.sectors.length || contextualInfo.peers.length) {
     prompt += '=== CONTEXTUAL INFORMATION ===\n';
@@ -106,9 +91,7 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState): st
     prompt += '=== END CONTEXTUAL INFORMATION ===\n\n';
   }
 
-  // Debug: Log all layer keys to understand what we're working with
-  console.log('Available layers:', Object.keys(nodesByLayer));
-  console.log('Nodes by layer:', nodesByLayer);
+  // Process layers for node organization
   
   // Identify which layers are Hidden Layer 2 or deeper
   // For numeric layers, it's straightforward (layer >= 2)
@@ -211,8 +194,14 @@ export const getActivatedNodesSummary = (networkState: NetworkState): string => 
  * @returns A structured prompt with mandatory instructions for AI processing
  */
 export const generateLLMPromptForAI = async (query: string, networkState: NetworkState): Promise<string> => {
-  // Start with the base prompt (clean version)
-  let prompt = generateLLMPrompt(query, networkState);
+  // CRITICAL: Start with the original user query
+  let prompt = `USER QUERY: "${query}"
+
+`;
+  
+  // Then add the network-based contextual information
+  const networkContext = generateLLMPrompt(query, networkState);
+  prompt += networkContext;
   
   if (!networkState || !query) {
     return prompt;

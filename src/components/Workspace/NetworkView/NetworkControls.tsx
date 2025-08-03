@@ -4,6 +4,7 @@ import { useNetworkState } from '../../../hooks/useNetworkState';
 import DatabaseDrivenCompanyLookupService from '../../../services/databaseDrivenCompanyLookup';
 import { companySectorsService } from '../../../services/companySectorsService';
 import { Node as NetworkNode, Connection, NetworkState } from '../../../types';
+import { logDebug } from '../../../utils/logger';
 
 interface NetworkControlsProps {
   networkState: NetworkState;
@@ -287,15 +288,12 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   
   // Handle quick keyword selection
   const handleQuickKeyword = useCallback((quickKeyword: string) => {
-    console.log('🔥 QUICK KEYWORD CLICKED:', quickKeyword);
-    console.log('🔥 Quick keyword activation path started');
-    console.log('🔥 Current networkState nodes count:', networkState?.nodes?.length || 0);
-    console.log('🔥 Current project ID:', currentProject?.id);
+    logDebug('Quick keyword clicked', { quickKeyword, nodeCount: networkState?.nodes?.length || 0, projectId: currentProject?.id });
     setKeyword(quickKeyword);
     if (setParentKeyword) {
       setParentKeyword(quickKeyword);
     }
-    console.log('🔥 Calling handleKeywordActivation from quick keyword click');
+    logDebug('Calling handleKeywordActivation from quick keyword click');
     handleKeywordActivation(quickKeyword);
   }, [handleKeywordActivation, setParentKeyword, networkState?.nodes, currentProject?.id]);
 
