@@ -340,20 +340,20 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
 
   return (
     <div className="fixed md:relative inset-y-0 left-0 z-50 md:z-auto bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm border-r border-slate-200 dark:border-slate-700 overflow-y-auto flex-shrink-0 relative">
-      <div className="p-4 md:p-6 space-y-4 md:space-y-6">
+      <div className="p-2 md:p-3 space-y-2 md:space-y-3">
         {/* Only show controls if project has nodes */}
         {(networkState?.nodes?.length || 0) > 0 ? (
           <>
             {/* Keyword Input */}
-            <div className="space-y-4">
+            <div className="space-y-2">
               <div>
-                <h4 className="font-medium text-slate-800 dark:text-slate-200 mb-2">Real-time Activation</h4>
-                <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">
+                <h4 className="font-medium text-slate-800 dark:text-slate-200 mb-1">Real-time Activation</h4>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mb-2">
                   Type keywords to activate relevant nodes instantly
                 </p>
               </div>
               
-              <div className="space-y-3">
+              <div className="space-y-2">
                 <div className="flex space-x-2">
                   <div className="relative flex-1">
                     <input
@@ -380,43 +380,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                   </button>
                 </div>
                 
-                {/* Bulb Mode Toggle - Desktop LLM Framework */}
-                {(sendToLLM && setUseBulbMode) && (
-                  <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-3">
-                    <div className="flex items-center justify-between mb-2">
-                      <h5 className="text-sm font-medium text-slate-800 dark:text-slate-200">AI Enhancement Mode</h5>
-                      <div className="flex bg-slate-100 dark:bg-slate-800 rounded-md p-0.5">
-                        <button
-                          onClick={() => setUseBulbMode(true)}
-                          className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
-                            useBulbMode 
-                              ? 'bg-slate-800 text-white shadow-sm' 
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                          }`}
-                          title="Enhanced mode with all TypingBulb refinements"
-                        >
-                          <span>🧂</span>
-                          <span className="hidden sm:inline">Salt</span>
-                        </button>
-                        <button
-                          onClick={() => setUseBulbMode(false)}
-                          className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
-                            !useBulbMode 
-                              ? 'bg-slate-600 text-white shadow-sm' 
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                          }`}
-                          title="Raw mode - send original query without enhancements"
-                        >
-                          <span>🚫</span>
-                          <span className="hidden sm:inline">NoSalt</span>
-                        </button>
-                      </div>
-                    </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {useBulbMode ? 'Enhanced prompts with TypingBulb refinements' : 'Raw queries without modifications'}
-                    </p>
-                  </div>
-                )}
+                {/* Bulb Mode Toggle moved to Magic Tools card - removed duplicate */}
                 
                 {/* Quick Keywords */}
                 <div className="space-y-2">

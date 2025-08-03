@@ -16,6 +16,10 @@ import KeywordTestPage from './pages/KeywordTestPage';
 import GICSImporterPage from './pages/GICSImporterPage';
 import AdminInterface from './components/Admin/AdminInterface';
 import { CompanyManagerPage } from './pages/CompanyManagerPage';
+import PlaywrightTestComponent from './components/Workspace/ModularNetworkView/PlaywrightTestComponent';
+import ModularNetworkViewV2 from './components/Workspace/ModularNetworkViewV2';
+import ModularNetworkViewStandalone from './components/Workspace/ModularNetworkViewV2/StandaloneIndex';
+import AuthReadyModularNetworkView from './components/Workspace/ModularNetworkViewV2/AuthReadyIndex';
 
 const MainApp: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
@@ -111,6 +115,10 @@ const App: React.FC = () => {
           <Route path="/gics-importer" element={<GICSImporterPage />} />
           <Route path="/admin/node-instructions" element={<AdminInterface />} />
           <Route path="/company-manager" element={<CompanyManagerPage />} />
+          <Route path="/test-playwright-modular" element={<PlaywrightTestComponent />} />
+          <Route path="/test-modular-v2" element={<ModularNetworkViewV2 />} />
+          <Route path="/test-modular-v2-standalone" element={<ModularNetworkViewStandalone />} />
+          <Route path="/test-modular-v2-auth" element={<AuthReadyModularNetworkView />} />
         </Routes>
       </EnhancedErrorBoundary>
     </Router>

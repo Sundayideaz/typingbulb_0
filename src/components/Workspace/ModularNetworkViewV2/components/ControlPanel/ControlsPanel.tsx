@@ -48,9 +48,9 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
   };
 
   return (
-    <div className={`h-full flex flex-col ${compact ? 'p-2' : 'p-4'}`}>
+    <div className={`h-full flex flex-col ${compact ? 'p-1' : 'p-2'}`}>
       {/* Header */}
-      <div className={`${compact ? 'mb-2' : 'mb-4'}`}>
+      <div className={`${compact ? 'mb-1' : 'mb-2'}`}>
         <h3 className={`font-semibold text-gray-900 dark:text-gray-100 ${compact ? 'text-sm' : 'text-lg'}`}>
           Network Controls
         </h3>
@@ -73,23 +73,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
         />
       </div>
 
-      {/* Quick Stats */}
-      <div className={`border-t border-gray-200 dark:border-gray-700 pt-2 ${compact ? 'mt-2' : 'mt-4'}`}>
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="text-center">
-            <div className="font-semibold text-blue-600 dark:text-blue-400">
-              {networkState.nodes?.length || 0}
-            </div>
-            <div className="text-gray-600 dark:text-gray-400">Nodes</div>
-          </div>
-          <div className="text-center">
-            <div className="font-semibold text-green-600 dark:text-green-400">
-              {networkState.connections?.length || 0}
-            </div>
-            <div className="text-gray-600 dark:text-gray-400">Connections</div>
-          </div>
-        </div>
-      </div>
+      {/* Quick Stats removed - metrics shown in dashboard */}
     </div>
   );
 };

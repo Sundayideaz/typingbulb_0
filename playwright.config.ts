@@ -34,17 +34,16 @@ export default defineConfig({
       name: 'chromium',
       use: { 
         ...devices['Desktop Chrome'],
-        // Use prepared auth state.
-        storageState: 'playwright/.auth/user.json',
+        // No storage state - use manual login
       },
-      dependencies: ['setup'],
+      // No dependencies - skip setup
     },
 
     {
       name: 'firefox',
       use: { 
         ...devices['Desktop Firefox'],
-        // Use prepared auth state.
+        // No storage state - use manual login
         storageState: 'playwright/.auth/user.json',
       },
       dependencies: ['setup'],

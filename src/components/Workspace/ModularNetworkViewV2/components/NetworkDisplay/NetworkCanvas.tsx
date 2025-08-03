@@ -88,21 +88,33 @@ export const NetworkCanvas: React.FC<NetworkCanvasProps> = ({
         className="w-full h-full"
       />
       
-      {/* Network Stats Overlay */}
-      <div className="absolute top-4 left-4 bg-white dark:bg-gray-800 bg-opacity-90 dark:bg-opacity-90 backdrop-blur-sm rounded-lg px-3 py-2 shadow-sm">
-        <div className="text-xs text-gray-600 dark:text-gray-300">
-          <div>Nodes: {filteredNodes.length}</div>
-          <div>Connections: {filteredConnections.length}</div>
+      {/* Enhanced Network Metrics Dashboard */}
+      <div className="absolute top-4 left-4 bg-white/90 dark:bg-slate-800/95 backdrop-blur-lg rounded-xl px-5 py-4 shadow-2xl border border-white/30 dark:border-slate-600/50">
+        <div className="text-sm text-gray-700 dark:text-gray-300 space-y-1">
+          <div className="flex items-center space-x-2">
+            <div className="w-3 h-3 bg-indigo-500 rounded-full"></div>
+            <span className="font-medium">Nodes: {filteredNodes.length}</span>
+          </div>
+          <div className="flex items-center space-x-2">
+            <div className="w-3 h-3 bg-gray-400 rounded-full"></div>
+            <span className="font-medium">Connections: {filteredConnections.length}</span>
+          </div>
           {selectedLayer !== undefined && (
-            <div>Layer: {selectedLayer}</div>
+            <div className="flex items-center space-x-2 pt-1 border-t border-gray-200 dark:border-gray-600">
+              <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
+              <span className="font-medium">Layer: {selectedLayer}</span>
+            </div>
           )}
         </div>
       </div>
 
-      {/* Performance indicator for large datasets */}
+      {/* Enhanced Performance indicator for large datasets */}
       {filteredNodes.length > 100 && (
-        <div className="absolute top-4 right-4 bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200 px-2 py-1 rounded text-xs">
-          Large dataset ({filteredNodes.length} nodes)
+        <div className="absolute top-20 right-4 bg-gradient-to-r from-yellow-400/80 to-orange-500/80 backdrop-blur-md text-white px-4 py-2 rounded-xl shadow-lg border border-yellow-300/20 text-sm font-medium">
+          <div className="flex items-center space-x-2">
+            <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+            <span>Large dataset ({filteredNodes.length} nodes)</span>
+          </div>
         </div>
       )}
     </div>

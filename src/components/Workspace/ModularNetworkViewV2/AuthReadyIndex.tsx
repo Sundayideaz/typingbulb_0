@@ -4,7 +4,7 @@ import { useProjectManager } from '../../../hooks/useProjectManager';
 import { NetworkCanvas } from './components/NetworkDisplay/NetworkCanvas';
 import NetworkMetrics from '../ModularNetworkView/components/NetworkDisplay/NetworkMetrics';
 import ZoomControls from '../ModularNetworkView/components/NetworkDisplay/ZoomControls';
-import SearchAndFilter from '../ModularNetworkView/components/ControlPanel/SearchAndFilter';
+// import SearchAndFilter from '../ModularNetworkView/components/ControlPanel/SearchAndFilter'; // Removed - component is hidden
 import MagicToolbar from '../ModularNetworkView/components/ControlPanel/MagicToolbar';
 import AIEnhancementsPanel from '../ModularNetworkView/components/ControlPanel/AIEnhancementsPanel';
 import ResponseStructurePanel from '../ModularNetworkView/components/ControlPanel/ResponseStructurePanel';
@@ -152,8 +152,8 @@ const AuthReadyModularNetworkView: React.FC = () => {
   const [userId, setUserId] = useState<string | null>(null);
   
   // Additional state for enhanced features
-  const [searchTerm, setSearchTerm] = useState('');
-  const [showInactive, setShowInactive] = useState(true);
+  // const [searchTerm, setSearchTerm] = useState(''); // Unused - SearchAndFilter is hidden
+  // const [showInactive, setShowInactive] = useState(true); // Unused - SearchAndFilter is hidden
   const [selectedLayer, setSelectedLayer] = useState<string | null>(null);
   const [zoomLevel, setZoomLevel] = useState(1.0);
   const [showLabels, setShowLabels] = useState(true);
@@ -202,7 +202,7 @@ const AuthReadyModularNetworkView: React.FC = () => {
     }
     
     // Reset additional UI state
-    setSearchTerm('');
+    // setSearchTerm(''); // Unused - SearchAndFilter is hidden
     setSelectedLayer(null);
     setZoomLevel(1.0);
     
@@ -456,7 +456,7 @@ ${structureRequirements}
   }
 
   return (
-    <div className="h-full flex flex-col bg-white dark:bg-gray-900">
+    <div className="h-screen w-screen flex flex-col bg-white dark:bg-gray-900 overflow-hidden">
       {/* Primary Toolbar */}
       <PrimaryToolbar
         onToggleAI={() => setShowAIPanel(!showAIPanel)}
@@ -488,16 +488,16 @@ ${structureRequirements}
         } as unknown as NetworkViewState & AIState & PromptState} />
       </div>
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex overflow-hidden">
+      {/* Main Content Area - Full Screen Responsive */}
+      <div className="flex-1 flex overflow-hidden min-h-0">
         {/* Left Panel - Controls (Desktop) - Resizable */}
         {!isMobileView && (
           <div 
             className="border-r border-gray-200 dark:border-gray-700 flex flex-col relative transition-all duration-200 ease-in-out"
             style={{ width: `${leftPanelWidth}px` }}
           >
-            {/* Search and Filter */}
-            <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+            {/* Search and Filter - Hidden for cleaner interface */}
+            {/* <div className="p-4 border-b border-gray-200 dark:border-gray-700">
               <SearchAndFilter
                 searchTerm={searchTerm}
                 onSearchChange={setSearchTerm}
@@ -507,7 +507,7 @@ ${structureRequirements}
                 onLayerChange={setSelectedLayer}
                 availableLayers={[]} // TODO: Get from layerService
               />
-            </div>
+            </div> */}
             
             {/* Controls Panel */}
             <div className="flex-1 overflow-hidden flex flex-col">
@@ -521,22 +521,15 @@ ${structureRequirements}
                 onToggleResponseStructure={handleToggleResponseStructure}
                 onToggleEnhancedPrompt={handleToggleEnhancedPrompt}
                 onCopyPrompt={handleCopyPrompt}
+                setUseBulbMode={setUseBulbMode}
+                onHideAll={() => {
+                  setShowAIEnhancementsPanel(false);
+                  setShowResponseStructurePanel(false);
+                  setShowEnhancedPromptPanel(false);
+                }}
               />
               
-              {/* Main Controls */}
-              <div className="flex-1 overflow-hidden">
-                <ControlsPanel
-                  networkState={networkState}
-                  currentProject={currentProject}
-                  onReset={handleReset}
-                  onNodeClick={handleNodeClick}
-                  sendToLLM={sendToLLM}
-                  useBulbMode={useBulbMode}
-                  setUseBulbMode={setUseBulbMode}
-                />
-              </div>
-              
-              {/* Magic Panels */}
+              {/* Magic Panels - Moved up for better visibility */}
               <AIEnhancementsPanel
                 isVisible={showAIEnhancementsPanel}
                 onClose={() => setShowAIEnhancementsPanel(false)}
@@ -557,6 +550,19 @@ ${structureRequirements}
                 generatedPrompt={""}
                 useBulbMode={useBulbMode}
               />
+              
+              {/* Main Controls */}
+              <div className="flex-1 overflow-hidden">
+                <ControlsPanel
+                  networkState={networkState}
+                  currentProject={currentProject}
+                  onReset={handleReset}
+                  onNodeClick={handleNodeClick}
+                  sendToLLM={sendToLLM}
+                  useBulbMode={useBulbMode}
+                  setUseBulbMode={setUseBulbMode}
+                />
+              </div>
             </div>
             
             {/* Resize Handle for Left Panel */}
@@ -585,9 +591,9 @@ ${structureRequirements}
           </div>
         )}
 
-        {/* Center - Network Visualization */}
+        {/* Center - Network Visualization - Full Screen Responsive */}
         <div 
-          className="flex-1 relative transition-all duration-300 ease-in-out"
+          className="flex-1 relative transition-all duration-300 ease-in-out min-w-0 min-h-0"
           style={{
             marginRight: showAIPanel ? `${aiPanelWidth}px` : '0px',
             marginLeft: !isMobileView ? '0px' : '0px' // Space already handled by flex layout
@@ -600,8 +606,8 @@ ${structureRequirements}
             zoomLevel={zoomLevel}
             showLabels={showLabels}
             selectedLayer={selectedLayer ? parseInt(selectedLayer, 10) : undefined}
-            showInactive={showInactive}
-            className="w-full h-full"
+            showInactive={true} // Default to true since SearchAndFilter is hidden
+            className="w-full h-full min-w-0 min-h-0"
           />
           
           {/* Zoom Controls */}

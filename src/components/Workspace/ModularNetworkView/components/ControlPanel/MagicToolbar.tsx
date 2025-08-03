@@ -9,6 +9,8 @@ interface MagicToolbarProps {
   onToggleResponseStructure: () => void;
   onToggleEnhancedPrompt: () => void;
   onCopyPrompt?: () => void;
+  onHideAll?: () => void;
+  setUseBulbMode?: (mode: boolean) => void;
 }
 
 const MagicToolbar: React.FC<MagicToolbarProps> = ({
@@ -19,17 +21,18 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
   onToggleAIEnhancements,
   onToggleResponseStructure,
   onToggleEnhancedPrompt,
-  onCopyPrompt
+  onCopyPrompt,
+  onHideAll,
+  setUseBulbMode
 }) => {
-  if (!useBulbMode) return null;
-
+  // Always show the toolbar so users can switch back to Salt mode
   return (
     <div className="relative overflow-hidden">
       {/* Modern Gradient Background Card */}
-      <div className="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 dark:from-indigo-500/20 dark:via-purple-500/20 dark:to-pink-500/20 backdrop-blur-sm border border-white/20 dark:border-gray-700/50 rounded-xl m-2 p-4 shadow-lg">
+      <div className="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 dark:from-indigo-500/20 dark:via-purple-500/20 dark:to-pink-500/20 backdrop-blur-sm border border-white/20 dark:border-gray-700/50 rounded-xl m-2 p-2 shadow-lg">
         
         {/* Header Section */}
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-2">
           <div className="flex items-center space-x-2">
             <div className="p-2 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg shadow-md">
               <span className="text-white text-lg">✨</span>
@@ -40,28 +43,57 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
             </div>
           </div>
           
-          {/* Active Status Badge */}
-          <div className="flex items-center space-x-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-2 py-1 rounded-full text-xs font-medium">
-            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-            <span>Active</span>
-          </div>
+          {/* Salt/NoSalt Toggle */}
+          {setUseBulbMode && (
+            <div className="flex bg-slate-100 dark:bg-slate-800 rounded-md p-0.5">
+              <button
+                onClick={() => setUseBulbMode(true)}
+                className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
+                  useBulbMode 
+                    ? 'bg-slate-800 text-white shadow-sm' 
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+                title="Enhanced mode with all TypingBulb refinements"
+              >
+                <span>🧂</span>
+                <span className="hidden sm:inline">Salt</span>
+              </button>
+              <button
+                onClick={() => setUseBulbMode(false)}
+                className={`flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors ${
+                  !useBulbMode 
+                    ? 'bg-slate-600 text-white shadow-sm' 
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+                title="Raw mode - send original query without enhancements"
+              >
+                <span>🚫</span>
+                <span className="hidden sm:inline">NoSalt</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Enhanced Tool Buttons */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           {/* Pepper Button (AI Enhancements) */}
           <button
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              onToggleAIEnhancements();
+              if (useBulbMode) onToggleAIEnhancements();
             }}
-            className={`group relative p-3 rounded-xl transition-all duration-300 transform hover:scale-105 ${
-              showAIEnhancementsPanel
-                ? 'bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-lg shadow-red-500/25'
-                : 'bg-white/50 dark:bg-gray-800/50 hover:bg-gradient-to-br hover:from-red-500 hover:to-orange-500 text-gray-700 dark:text-gray-300 hover:text-white border border-gray-200/50 dark:border-gray-700/50 hover:border-transparent'
+            disabled={!useBulbMode}
+            className={`group relative p-2 rounded-lg transition-all duration-300 transform ${
+              !useBulbMode 
+                ? 'opacity-50 cursor-not-allowed bg-gray-300 dark:bg-gray-700 text-gray-500'
+                : `hover:scale-105 ${
+                  showAIEnhancementsPanel
+                    ? 'bg-gradient-to-br from-red-500 to-orange-500 text-white shadow-lg shadow-red-500/25'
+                    : 'bg-white/50 dark:bg-gray-800/50 hover:bg-gradient-to-br hover:from-red-500 hover:to-orange-500 text-gray-700 dark:text-gray-300 hover:text-white border border-gray-200/50 dark:border-gray-700/50 hover:border-transparent'
+                }`
             }`}
-            title="Pepper (AI Enhancements)"
+            title={useBulbMode ? "Pepper (AI Enhancements)" : "Enable Salt mode to use Magic Tools"}
           >
             <span className="text-xl group-hover:animate-bounce">🌶️</span>
             <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
@@ -72,14 +104,19 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              onToggleResponseStructure();
+              if (useBulbMode) onToggleResponseStructure();
             }}
-            className={`group relative p-3 rounded-xl transition-all duration-300 transform hover:scale-105 ${
-              showResponseStructurePanel
-                ? 'bg-gradient-to-br from-blue-500 to-cyan-500 text-white shadow-lg shadow-blue-500/25'
-                : 'bg-white/50 dark:bg-gray-800/50 hover:bg-gradient-to-br hover:from-blue-500 hover:to-cyan-500 text-gray-700 dark:text-gray-300 hover:text-white border border-gray-200/50 dark:border-gray-700/50 hover:border-transparent'
+            disabled={!useBulbMode}
+            className={`group relative p-2 rounded-lg transition-all duration-300 transform ${
+              !useBulbMode 
+                ? 'opacity-50 cursor-not-allowed bg-gray-300 dark:bg-gray-700 text-gray-500'
+                : `hover:scale-105 ${
+                  showResponseStructurePanel
+                    ? 'bg-gradient-to-br from-blue-500 to-cyan-500 text-white shadow-lg shadow-blue-500/25'
+                    : 'bg-white/50 dark:bg-gray-800/50 hover:bg-gradient-to-br hover:from-blue-500 hover:to-cyan-500 text-gray-700 dark:text-gray-300 hover:text-white border border-gray-200/50 dark:border-gray-700/50 hover:border-transparent'
+                }`
             }`}
-            title="Pickles (Response Structure)"
+            title={useBulbMode ? "Pickles (Response Structure)" : "Enable Salt mode to use Magic Tools"}
           >
             <span className="text-xl group-hover:animate-bounce">🥒</span>
             <div className="absolute -top-1 -right-1 w-3 h-3 bg-blue-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
@@ -90,14 +127,19 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              onToggleEnhancedPrompt();
+              if (useBulbMode) onToggleEnhancedPrompt();
             }}
-            className={`group relative p-3 rounded-xl transition-all duration-300 transform hover:scale-105 ${
-              showEnhancedPromptPanel
-                ? 'bg-gradient-to-br from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/25'
-                : 'bg-white/50 dark:bg-gray-800/50 hover:bg-gradient-to-br hover:from-purple-500 hover:to-pink-500 text-gray-700 dark:text-gray-300 hover:text-white border border-gray-200/50 dark:border-gray-700/50 hover:border-transparent'
+            disabled={!useBulbMode}
+            className={`group relative p-2 rounded-lg transition-all duration-300 transform ${
+              !useBulbMode 
+                ? 'opacity-50 cursor-not-allowed bg-gray-300 dark:bg-gray-700 text-gray-500'
+                : `hover:scale-105 ${
+                  showEnhancedPromptPanel
+                    ? 'bg-gradient-to-br from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/25'
+                    : 'bg-white/50 dark:bg-gray-800/50 hover:bg-gradient-to-br hover:from-purple-500 hover:to-pink-500 text-gray-700 dark:text-gray-300 hover:text-white border border-gray-200/50 dark:border-gray-700/50 hover:border-transparent'
+                }`
             }`}
-            title="Charms (Magic)"
+            title={useBulbMode ? "Charms (Magic)" : "Enable Salt mode to use Magic Tools"}
           >
             <span className="text-xl group-hover:animate-bounce">🪄</span>
             <div className="absolute -top-1 -right-1 w-3 h-3 bg-purple-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
@@ -110,12 +152,39 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
               <div className="w-px h-8 bg-gradient-to-b from-transparent via-gray-300 dark:via-gray-600 to-transparent mx-2"></div>
               
               <button
-                onClick={onCopyPrompt}
-                className="group relative p-3 rounded-xl transition-all duration-300 transform hover:scale-105 bg-white/50 dark:bg-gray-800/50 hover:bg-gradient-to-br hover:from-emerald-500 hover:to-teal-500 text-gray-700 dark:text-gray-300 hover:text-white border border-gray-200/50 dark:border-gray-700/50 hover:border-transparent"
-                title="Copy Enhanced Prompt"
+                onClick={() => useBulbMode && onCopyPrompt && onCopyPrompt()}
+                disabled={!useBulbMode}
+                className={`group relative p-2 rounded-lg transition-all duration-300 transform ${
+                  !useBulbMode 
+                    ? 'opacity-50 cursor-not-allowed bg-gray-300 dark:bg-gray-700 text-gray-500'
+                    : 'hover:scale-105 bg-white/50 dark:bg-gray-800/50 hover:bg-gradient-to-br hover:from-emerald-500 hover:to-teal-500 text-gray-700 dark:text-gray-300 hover:text-white border border-gray-200/50 dark:border-gray-700/50 hover:border-transparent'
+                }`}
+                title={useBulbMode ? "Copy Enhanced Prompt" : "Enable Salt mode to use Magic Tools"}
               >
                 <span className="text-xl group-hover:animate-pulse">📋</span>
                 <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+              </button>
+            </>
+          )}
+          
+          {/* Hide All Button */}
+          {onHideAll && (
+            <>
+              {/* Elegant Divider */}
+              <div className="w-px h-8 bg-gradient-to-b from-transparent via-gray-300 dark:via-gray-600 to-transparent mx-2"></div>
+              
+              <button
+                onClick={() => useBulbMode && onHideAll && onHideAll()}
+                disabled={!useBulbMode}
+                className={`group relative p-2 rounded-lg transition-all duration-300 transform ${
+                  !useBulbMode 
+                    ? 'opacity-50 cursor-not-allowed bg-gray-300 dark:bg-gray-700 text-gray-500'
+                    : 'hover:scale-105 bg-white/50 dark:bg-gray-800/50 hover:bg-gradient-to-br hover:from-gray-500 hover:to-slate-500 text-gray-700 dark:text-gray-300 hover:text-white border border-gray-200/50 dark:border-gray-700/50 hover:border-transparent'
+                }`}
+                title={useBulbMode ? "Hide All Panels" : "Enable Salt mode to use Magic Tools"}
+              >
+                <span className="text-xl group-hover:animate-pulse">📦</span>
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-gray-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               </button>
             </>
           )}

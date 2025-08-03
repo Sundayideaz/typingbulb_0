@@ -30,7 +30,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
   nodes,
   connections,
   layers,
-  nodeSize = 20, // Default node size if not provided
+  nodeSize = 9, // Ultra-refined minimal node size
   onNodeClick,
   zoomLevel = 1, // TODO: Implement zoom functionality
   showLabels = true, // TODO: Implement label visibility
@@ -38,18 +38,32 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
   className = '',
   hideLabelBackground = false,
   // Enhanced responsive props with defaults
-  fontSize = 9,
+  fontSize = 14,
   labelWidth = 70
 }) => {
   // Suppress unused variable warnings for props that may be used in future implementations
-  void zoomLevel;
   void showLabels;
   void activationMode;
   
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
-  const [transform, setTransform] = useState<Transform>({ x: 0, y: 0, scale: 1 });
+  const [transform, setTransform] = useState<Transform>({
+    x: 0,
+    y: 0,
+    scale: 1
+  });
+  
+  // Sync external zoomLevel prop with internal transform state
+  useEffect(() => {
+    if (zoomLevel !== transform.scale) {
+      setTransform(prev => ({
+        ...prev,
+        scale: zoomLevel
+      }));
+    }
+  }, [zoomLevel, transform.scale]);
+  
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const { theme } = useTheme();
@@ -57,36 +71,43 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
   const [renderedNodesCount, setRenderedNodesCount] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
   
-  // Function to get consistent colors for each layer using layerService
+  // Professional color scheme for enterprise networks
   const getLayerColor = useCallback((layerId?: string | number) => {
     // For activated nodes, return the activated gradient
     if (layerId === -1) {
       return 'url(#activated-gradient)';
     }
     
-    // Use different colors based on theme for better contrast
-    const nodeColor = theme === 'dark' ? '#374151' : '#1F2937'; // Darker in light mode for contrast
-    const fallbackColor = theme === 'dark' ? '#4B5563' : '#111827'; // Even darker fallback in light mode
+    // Professional color palette - sophisticated and subtle
+    const professionalColors = {
+      primary: theme === 'dark' ? '#64748B' : '#475569',     // Slate - primary nodes
+      secondary: theme === 'dark' ? '#6B7280' : '#4B5563',   // Gray - secondary nodes  
+      accent: theme === 'dark' ? '#78716C' : '#57534E',      // Stone - accent nodes
+      muted: theme === 'dark' ? '#71717A' : '#52525B',       // Zinc - muted nodes
+      fallback: theme === 'dark' ? '#6B7280' : '#374151'     // Professional fallback
+    };
     
-    // Handle different layer ID types
+    // Handle different layer ID types with sophisticated color mapping
     if (typeof layerId === 'string') {
-      // Get layer from layerService using the ID
       const layer = layerService.getLayer(layerId);
       if (layer) {
-        // Use professional dark grey with theme awareness
-        return nodeColor;
+        // Use layer position to determine professional color
+        const colorKeys = Object.keys(professionalColors);
+        const colorIndex = (layer.position || 0) % (colorKeys.length - 1);
+        return professionalColors[colorKeys[colorIndex] as keyof typeof professionalColors];
       }
     } else if (typeof layerId === 'number') {
-      // Legacy support for numeric layer positions
       const layer = layerService.getLayerByPosition(layerId || 0);
       if (layer) {
-        // Use professional dark grey with theme awareness
-        return nodeColor;
+        // Use position-based professional color selection
+        const colorKeys = Object.keys(professionalColors);
+        const colorIndex = layerId % (colorKeys.length - 1);
+        return professionalColors[colorKeys[colorIndex] as keyof typeof professionalColors];
       }
     }
     
-    // Fallback color for unassigned or unknown layers
-    return fallbackColor;
+    // Sophisticated fallback color
+    return professionalColors.fallback;
   }, [theme]);
 
   // Performance optimization: Only update dimensions when container size actually changes
@@ -336,8 +357,10 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
   return (
     <div 
       ref={containerRef}
-      className={`relative w-full h-full flex flex-col overflow-hidden bg-slate-100 dark:bg-slate-900 transition-colors ${className}`}
-      style={{ minHeight: '100%' }}
+      className={`relative w-full h-full flex flex-col overflow-hidden bg-slate-900 transition-all duration-500 ${className}`}
+      style={{
+        minHeight: '100%'
+      }}
     >
       {/* Zoom controls */}
       <div className="absolute top-4 right-4 flex flex-col space-y-2 z-10">
@@ -374,12 +397,13 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
       >
         {/* Definitions for filters and gradients */}
         <defs>
-          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feFlood floodColor="#FFFFFF" floodOpacity="0.4" result="floodFill" />
+          {/* Professional subtle glow filter */}
+          <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+            <feFlood floodColor={theme === 'dark' ? '#E2E8F0' : '#475569'} floodOpacity="0.4" result="floodFill" />
             <feComposite in="floodFill" in2="SourceAlpha" operator="in" result="coloredAlpha" />
-            <feGaussianBlur in="coloredAlpha" stdDeviation="2" result="blur" />
+            <feGaussianBlur in="coloredAlpha" stdDeviation="6" result="blur" />
             <feComponentTransfer in="blur" result="opacityAdjust">
-              <feFuncA type="linear" slope="2" intercept="0" />
+              <feFuncA type="linear" slope="2.5" intercept="0" />
             </feComponentTransfer>
             <feMerge>
               <feMergeNode in="opacityAdjust" />
@@ -387,18 +411,18 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
             </feMerge>
           </filter>
           
-          {/* Activated node gradient */}
-          <radialGradient id="activated-gradient" cx="50%" cy="50%" r="50%">
+          {/* Clean single-color blue gradient */}
+          <radialGradient id="activated-gradient" cx="30%" cy="30%" r="70%">
             <stop offset="0%" stopColor="#60A5FA" stopOpacity="1" />
-            <stop offset="50%" stopColor="#3B82F6" stopOpacity="0.9" />
-            <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.8" />
+            <stop offset="50%" stopColor="#3B82F6" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#1E40AF" stopOpacity="0.9" />
           </radialGradient>
           
-          {/* Activated node glow filter */}
-          <filter id="activated-glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feFlood floodColor="#3B82F6" floodOpacity="0.6" result="floodFill" />
-            <feComposite in="floodFill" in2="SourceAlpha" operator="in" result="coloredAlpha" />
-            <feGaussianBlur in="coloredAlpha" stdDeviation="4" result="blur" />
+          {/* Clean blue glow filter */}
+          <filter id="activated-glow" x="-100%" y="-100%" width="300%" height="300%">
+            <feFlood floodColor="#3B82F6" floodOpacity="0.7" result="blueGlow" />
+            <feComposite in="blueGlow" in2="SourceAlpha" operator="in" result="coloredAlpha" />
+            <feGaussianBlur in="coloredAlpha" stdDeviation="10" result="blur" />
             <feComponentTransfer in="blur" result="opacityAdjust">
               <feFuncA type="linear" slope="3" intercept="0" />
             </feComponentTransfer>
@@ -408,17 +432,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
             </feMerge>
           </filter>
           
-          {/* Text outline filter for better visibility */}
-          <filter id="text-outline" x="-20%" y="-20%" width="140%" height="140%">
-            <feFlood floodColor={theme === 'dark' ? '#000000' : '#ffffff'} result="outsideColor" />
-            <feComposite in="outsideColor" in2="SourceAlpha" operator="out" result="outline" />
-            <feMorphology in="outline" operator="dilate" radius="1" result="thickerOutline" />
-            <feGaussianBlur in="thickerOutline" stdDeviation="1" result="softerOutline" />
-            <feMerge>
-              <feMergeNode in="softerOutline" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
+          {/* Removed text outline filter for cleaner appearance */}
           
           {/* Dynamic gradients for layers */}
           {layerService.getLayers().map(layer => (
@@ -473,23 +487,42 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
               
               return (
                 <g key={`${connection.fromNodeId}-${connection.toNodeId}`}>
+                  {/* Professional connection styling */}
                   <path
                     d={path}
                     fill="none"
-                    stroke={theme === 'dark' ? '#334155' : '#94A3B8'}
-                    strokeWidth="1"
-                    strokeOpacity="0.5"
-                    className="transition-all duration-500"
+                    stroke={theme === 'dark' ? '#475569' : '#64748B'}
+                    strokeWidth="1.5"
+                    strokeOpacity="0.3"
+                    strokeDasharray={connection.activated ? "none" : "2,3"}
+                    className="transition-all duration-700 ease-in-out"
                   />
                   {connection.activated && (
-                    <path
-                      d={path}
-                      fill="none"
-                      stroke={theme === 'dark' ? '#60A5FA' : '#3B82F6'}
-                      strokeWidth="1"
-                      strokeOpacity="0.6"
-                      filter="url(#glow)"
-                    />
+                    <>
+                      <path
+                        d={path}
+                        fill="none"
+                        stroke="#3B82F6"
+                        strokeWidth="2.5"
+                        strokeOpacity="0.8"
+                        filter="url(#activated-glow)"
+                        className="transition-all duration-500 ease-in-out"
+                      />
+                      
+                      {/* Transparent flowing particles */}
+                      <circle r="3" fill="#60A5FA" opacity="0.6">
+                        <animateMotion dur="2s" repeatCount="indefinite" path={path} />
+                        <animate attributeName="opacity" values="0;0.8;0" dur="2s" repeatCount="indefinite" />
+                      </circle>
+                      <circle r="2" fill="#93C5FD" opacity="0.4">
+                        <animateMotion dur="2.5s" repeatCount="indefinite" path={path} begin="0.5s" />
+                        <animate attributeName="opacity" values="0;0.6;0" dur="2.5s" repeatCount="indefinite" begin="0.5s" />
+                      </circle>
+                      <circle r="1.5" fill="#DBEAFE" opacity="0.3">
+                        <animateMotion dur="3s" repeatCount="indefinite" path={path} begin="1s" />
+                        <animate attributeName="opacity" values="0;0.4;0" dur="3s" repeatCount="indefinite" begin="1s" />
+                      </circle>
+                    </>
                   )}
                 </g>
               );
@@ -505,16 +538,24 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
               return (
                 <g
                   key={node.id}
-                  className="cursor-pointer transition-transform hover:scale-110 touch-manipulation"
+                  className="cursor-pointer transition-all duration-300 hover:scale-125 hover:drop-shadow-2xl touch-manipulation"
                   onClick={() => handleNodeClick(node)}
                   transform={`translate(${position.x}, ${position.y})`}
                 >
-                  {/* Shadow effect */}
+                  {/* Professional multi-layer shadow effect */}
                   <circle
-                    cx={1.5}
+                    cx={2}
+                    cy={3}
+                    r={nodeSize + 1}
+                    fill={theme === 'dark' ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.15)'}
+                    opacity="0.6"
+                  />
+                  <circle
+                    cx={1}
                     cy={1.5}
-                    r={nodeSize + 2}
-                    fill="rgba(0,0,0,0.3)"
+                    r={nodeSize + 0.5}
+                    fill={theme === 'dark' ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.08)'}
+                    opacity="0.8"
                   />
                   
                   {/* Node circle */}
@@ -532,14 +573,24 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                     onClick={() => handleNodeClick(node)}
                   />
                   
-                  {/* Add a subtle stroke to enhance visibility */}
+                  {/* Professional glass highlight effect */}
                   <circle
                     cx={0}
                     cy={0}
                     r={nodeSize}
                     fill="none"
-                    stroke={theme === 'dark' ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.1)'}
-                    strokeWidth="1"
+                    stroke={theme === 'dark' ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.4)'}
+                    strokeWidth="1.5"
+                    opacity="0.7"
+                  />
+                  
+                  {/* Inner glass highlight */}
+                  <circle
+                    cx={-nodeSize * 0.3}
+                    cy={-nodeSize * 0.3}
+                    r={nodeSize * 0.4}
+                    fill={theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.6)'}
+                    opacity="0.5"
                   />
                   
                   {/* Activation strength indicator */}
@@ -559,17 +610,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                   {/* No background for node labels as requested */}
                   
                   {/* Background for node label - hidden on mobile or when hideLabelBackground is true */}
-                  {!(isMobile || hideLabelBackground) && showLabels && node.name && (
-                    <rect
-                      x={-labelWidth / 2}
-                      y={nodeSize + 15}
-                      width={labelWidth}
-                      height={Math.max(16, fontSize + 4)}
-                      rx={4}
-                      fill={theme === 'dark' ? 'rgba(30, 41, 59, 0.7)' : 'rgba(255, 255, 255, 0.7)'}
-                      className="pointer-events-none"
-                    />
-                  )}
+                  {/* Removed background rectangles for cleaner look */}
                   
                   {/* Node label - enhanced with responsive sizing and text truncation */}
                   {showLabels && node.name && (
@@ -581,12 +622,12 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                       className="pointer-events-none"
                       style={{ 
                         fontSize: `${fontSize}px`, 
-                        fontFamily: '"Inter", "Segoe UI", "Roboto", sans-serif',
-                        fontWeight: '500',
-                        letterSpacing: '0.01em'
+                        fontFamily: '"SF Pro Display", "Helvetica Neue", "Inter", "system-ui", "-apple-system", "BlinkMacSystemFont", sans-serif',
+                        fontWeight: '400',
+                        letterSpacing: '-0.02em'
                       }}
                       dominantBaseline="middle"
-                      filter="url(#text-outline)"
+
                     >
                       {node.name.length > 15 ? `${node.name.substring(0, 15)}...` : node.name}
                     </text>
@@ -595,24 +636,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                   {/* Enhanced category labels for ALL activated nodes - matching desktop view */}
                   {showLabels && node.activated && node.activationCategoryName && node.activationCategoryName !== 'Unknown Category' && (
                     <>
-                      {/* Category label background - responsive sizing */}
-                      <rect
-                        x={-labelWidth * 0.67}
-                        y={nodeSize + 35}
-                        width={labelWidth * 1.33}
-                        height={Math.max(16, fontSize + 2)}
-                        rx={3}
-                        fill={
-                          node.name === 'Sectors' 
-                            ? (theme === 'dark' ? 'rgba(59, 130, 246, 0.9)' : 'rgba(37, 99, 235, 0.9)')
-                            : node.name === 'Company'
-                            ? (theme === 'dark' ? 'rgba(34, 197, 94, 0.9)' : 'rgba(22, 163, 74, 0.9)')
-                            : node.name === 'Peers'
-                            ? (theme === 'dark' ? 'rgba(168, 85, 247, 0.9)' : 'rgba(147, 51, 234, 0.9)')
-                            : (theme === 'dark' ? 'rgba(156, 163, 175, 0.9)' : 'rgba(107, 114, 128, 0.9)') // Default for other nodes
-                        }
-                        className="pointer-events-none"
-                      />
+                      {/* Removed category background for cleaner look */}
                       
                       {/* Category label text - responsive font size */}
                       <text
@@ -623,12 +647,12 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                         className="pointer-events-none"
                         style={{ 
                           fontSize: `${fontSize * 0.9}px`, 
-                          fontFamily: '"Inter", "Segoe UI", "Roboto", sans-serif',
-                          fontWeight: '600',
-                          letterSpacing: '0.02em'
+                          fontFamily: '"SF Pro Display", "Helvetica Neue", "Inter", "system-ui", "-apple-system", "BlinkMacSystemFont", sans-serif',
+                          fontWeight: '400',
+                          letterSpacing: '-0.01em'
                         }}
                         dominantBaseline="middle"
-                        filter="url(#text-outline)"
+  
                       >
                         {node.activationCategoryName.length > 25 ? `${node.activationCategoryName.substring(0, 25)}...` : node.activationCategoryName}
                       </text>
@@ -636,15 +660,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                       {/* Multi-line support for Company nodes with multiple keywords - matching desktop view */}
                       {node.name === 'Company' && Array.isArray(node.keywords) && node.keywords.length > 1 && (
                         <>
-                          <rect
-                            x={-labelWidth * 0.67}
-                            y={nodeSize + 55}
-                            width={labelWidth * 1.33}
-                            height={Math.max(16, fontSize + 2)}
-                            rx={3}
-                            fill={theme === 'dark' ? 'rgba(34, 197, 94, 0.9)' : 'rgba(22, 163, 74, 0.9)'}
-                            className="pointer-events-none"
-                          />
+                          {/* Removed keyword background for cleaner look */}
                           <text
                             x={0}
                             y={nodeSize + 55 + (fontSize * 0.9 / 2) + 2}
@@ -653,12 +669,12 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                             className="pointer-events-none"
                             style={{ 
                               fontSize: `${fontSize * 0.9}px`, 
-                              fontFamily: '"Inter", "Segoe UI", "Roboto", sans-serif',
-                              fontWeight: '600',
-                              letterSpacing: '0.02em'
+                              fontFamily: '"SF Pro Display", "Helvetica Neue", "Inter", "system-ui", "-apple-system", "BlinkMacSystemFont", sans-serif',
+                              fontWeight: '400',
+                              letterSpacing: '-0.01em'
                             }}
                             dominantBaseline="middle"
-                            filter="url(#text-outline)"
+      
                           >
                             {node.keywords[1].length > 25 ? `${node.keywords[1].substring(0, 25)}...` : node.keywords[1]}
                           </text>
