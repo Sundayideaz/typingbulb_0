@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react';
-import { X, Settings, Key, Loader2, Copy, Download, Sparkles } from 'lucide-react';
+import { X, Settings, Key, Loader2, Copy, Download, Sparkles, FileText, Radio } from 'lucide-react';
+import { PodcastPlayer } from './PodcastPlayer';
 import { NetworkState, Project } from '../../../../../types';
 import { AIProvider } from '../../../ModularNetworkView/types';
 
@@ -47,6 +48,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
   const [isResizing, setIsResizing] = React.useState(false);
   const [showApiKeyInput, setShowApiKeyInput] = React.useState(!currentApiKey);
   const [tempApiKey, setTempApiKey] = React.useState(currentApiKey);
+  const [showPodcastPlayer, setShowPodcastPlayer] = React.useState(false);
 
   // Handle panel resizing
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -105,6 +107,229 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  const handleExportToPDF = async () => {
+    if (!aiResponse) return;
+
+    // Create a new window for PDF generation
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) return;
+
+    const timestamp = new Date().toLocaleString();
+    
+    // PDF-specific markdown processing function
+    const processPDFMarkdown = (text: string): string => {
+      return text
+        // Bold text for headings and emphasis
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        // Italic text
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        // Section headers
+        .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+        // Bullet points - use CSS classes for PDF
+        .replace(/^- (.*$)/gm, '<div class="bullet-item"><div class="bullet-arrow">▶</div><div class="bullet-text">$1</div></div>')
+        // Line breaks
+        .replace(/\n/g, '<br />')
+        // Clean up extra breaks
+        .replace(/<br \/>\s*<br \/>/g, '<br /><br />');
+    };
+    
+    // Process the AI response with proper formatting for PDF
+    const processedContent = processPDFMarkdown(aiResponse);
+    
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Qi AI Response - ${timestamp}</title>
+        <style>
+          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+          
+          * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+          }
+          
+          body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #1a202c;
+            padding: 2rem;
+            max-width: 210mm;
+            margin: 0 auto;
+            line-height: 1.6;
+          }
+          
+          .document-container {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+          }
+          
+          .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 3rem 2rem;
+            text-align: center;
+            position: relative;
+          }
+          
+          .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="1" fill="%23ffffff" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+          }
+          
+          .title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 1;
+          }
+          
+          .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            font-weight: 300;
+            position: relative;
+            z-index: 1;
+          }
+          
+          .meta-info {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #e2e8f0;
+          }
+          
+          .content {
+            padding: 2.5rem;
+            font-size: 1.1rem;
+            line-height: 1.7;
+            color: #2d3748;
+          }
+          
+          .content h2 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            margin: 2rem 0 1rem 0;
+            font-size: 1.3rem;
+            font-weight: 600;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+          }
+          
+          .content h2:first-child {
+            margin-top: 0;
+          }
+          
+          /* Enhanced bullet styles for PDF */
+          .bullet-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 0.5rem;
+            padding: 0.25rem 0;
+          }
+          
+          .bullet-arrow {
+            color: #3b82f6;
+            font-size: 0.875rem;
+            font-weight: bold;
+            margin-right: 0.5rem;
+            margin-top: 0.1rem;
+            flex-shrink: 0;
+          }
+          
+          .bullet-text {
+            flex: 1;
+            font-size: 1.125rem;
+            line-height: 1.4;
+            color: #2d3748;
+          }
+          
+          .footer {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            padding: 1.5rem;
+            text-align: center;
+            border-top: 1px solid #e2e8f0;
+          }
+          
+          @media print {
+            body {
+              background: white;
+              padding: 0;
+            }
+            
+            .document-container {
+              box-shadow: none;
+              border-radius: 0;
+            }
+            
+            .header {
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            
+            .content h2 {
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            
+            .bullet-arrow {
+              color: #667eea !important;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="document-container">
+          <div class="header">
+            <h1 class="title">🚀 Qi AI Response</h1>
+            <div class="subtitle">Professional AI Analysis Report</div>
+          </div>
+          
+          <div class="meta-info">
+            <div style="text-align: center; color: #64748b; font-size: 0.9rem;">
+              Generated: ${timestamp}
+            </div>
+          </div>
+          
+          <div class="content">${processedContent}</div>
+          
+          <div class="footer">
+            <div style="text-align: center; color: #a0aec0; font-size: 0.8rem;">
+              Powered by Qi Response Intelligence
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    
+    // Wait for content to load, then print
+    printWindow.onload = () => {
+      setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+      }, 500);
+    };
+  };
+
   // Dynamic takeaways replacement function
   const replaceDynamicTakeaways = (text: string): string => {
     // Replace "Top X Key Takeaways" patterns with dynamic count
@@ -122,8 +347,8 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
       .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-gray-900 dark:text-gray-100">$1</strong>')
       // Italic text (keep this for emphasis)
       .replace(/\*(.*?)\*/g, '<em class="italic text-gray-800 dark:text-gray-200">$1</em>')
-      // Bullet points - compact spacing, normal weight text
-      .replace(/^- (.*$)/gm, '<div class="flex items-start ml-2 text-gray-700 dark:text-gray-300"><span class="mr-2 mt-1">•</span><span>$1</span></div>')
+      // Bullet points - ultra-compact style with minimal spacing
+      .replace(/^- (.*$)/gm, '<div class="flex items-center" style="margin-bottom: 2px; line-height: 1.4; font-family: \'Inter\', -apple-system, BlinkMacSystemFont, \'Segoe UI\', sans-serif;"><div class="flex-shrink-0 mr-2" style="color: #3b82f6; font-size: 0.875rem; font-weight: bold;">▶</div><div class="flex-1 text-gray-800 dark:text-gray-200" style="line-height: 1.4; font-size: 1.125rem;">$1</div></div>')
       // Line breaks
       .replace(/\n/g, '<br />')
       // Clean up extra breaks
@@ -179,7 +404,8 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
               <div className="bg-white/50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-200/50 dark:border-gray-700/50 backdrop-blur-sm">
                 <div className="prose dark:prose-invert max-w-none prose-lg">
                   <div 
-                    className="text-gray-900 dark:text-gray-100 leading-relaxed text-lg"
+                    className="text-gray-900 dark:text-gray-100 text-lg"
+                    style={{ lineHeight: '1.4' }}
                     dangerouslySetInnerHTML={{
                       __html: processMarkdown(content)
                     }}
@@ -238,7 +464,8 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
       className="fixed top-0 right-0 h-full bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 shadow-2xl z-40 flex flex-col transform transition-transform duration-300 ease-in-out"
       style={{ 
         width: `${width}px`,
-        transform: 'translateX(0)' // Ensures panel slides in smoothly
+        transform: 'translateX(0)', // Ensures panel slides in smoothly
+        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
       }}
     >
       {/* Resize handle */}
@@ -259,7 +486,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
               <div>
                 <h3 className="font-bold text-white text-xl mb-1">Qi Response</h3>
                 <span className="text-white/80 text-sm bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">
-                  {aiProviders[selectedProvider]?.name}
+                  AI Assistant
                 </span>
               </div>
             </div>
@@ -307,7 +534,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                 >
                   {Object.entries(aiProviders).map(([key, provider]) => (
                     <option key={key} value={key}>
-                      {provider.name} {provider.hasWebSearch ? '🌐' : ''}
+                      Qi AI {provider.hasWebSearch ? '(Enhanced)' : '(Standard)'}
                     </option>
                   ))}
                 </select>
@@ -324,7 +551,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                     type="password"
                     value={tempApiKey}
                     onChange={(e) => setTempApiKey(e.target.value)}
-                    placeholder={`Enter your ${aiProviders[selectedProvider]?.name} API key`}
+                    placeholder="Enter your AI API key"
                     className="flex-1 px-4 py-3 text-sm border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 hover:border-indigo-300"
                   />
                   <button
@@ -385,7 +612,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                 <div className="font-semibold text-lg">Generating Response</div>
                 <div className="text-sm text-blue-600 dark:text-blue-400 flex items-center">
                   <div className="w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></div>
-                  Analyzing with {aiProviders[selectedProvider]?.name}
+                  Analyzing with Qi Response Intelligence
                 </div>
               </div>
             </div>
@@ -403,7 +630,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                     <h4 className="text-white font-semibold text-lg">AI Response</h4>
                     <div className="flex items-center space-x-2 mt-1">
                       <div className="w-2 h-2 bg-green-300 rounded-full animate-pulse"></div>
-                      <span className="text-white/90 text-sm">Generated by {aiProviders[selectedProvider]?.name}</span>
+                      <span className="text-white/90 text-sm">Powered by Qi Response</span>
                     </div>
                   </div>
                 </div>
@@ -421,6 +648,20 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                     title="Download Response"
                   >
                     <Download className="w-5 h-5 text-white group-hover:-translate-y-1 transition-transform" />
+                  </button>
+                  <button
+                    onClick={handleExportToPDF}
+                    className="p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-all duration-200 hover:scale-110 group border border-white/20"
+                    title="Export to PDF"
+                  >
+                    <FileText className="w-5 h-5 text-white group-hover:rotate-12 transition-transform" />
+                  </button>
+                  <button
+                    onClick={() => setShowPodcastPlayer(true)}
+                    className="p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-all duration-200 hover:scale-110 group border border-white/20"
+                    title="Listen as Podcast"
+                  >
+                    <Radio className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
                   </button>
                 </div>
               </div>
@@ -482,6 +723,13 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
           </div>
         )}
       </div>
+      
+      {/* Podcast Player Modal */}
+      <PodcastPlayer
+        aiResponse={aiResponse}
+        isVisible={showPodcastPlayer}
+        onClose={() => setShowPodcastPlayer(false)}
+      />
     </div>
   );
 };
