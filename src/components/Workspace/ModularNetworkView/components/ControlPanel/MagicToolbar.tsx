@@ -1,4 +1,5 @@
 import React from 'react';
+import { Zap, Layers, Wand2, Copy, EyeOff, FileText, Package } from 'lucide-react';
 
 interface MagicToolbarProps {
   useBulbMode: boolean;
@@ -95,7 +96,7 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
             }`}
             title={useBulbMode ? "Pepper (AI Enhancements)" : "Enable Salt mode to use Magic Tools"}
           >
-            <span className="text-xl group-hover:animate-bounce">🌶️</span>
+            <Zap className="w-5 h-5 group-hover:animate-bounce" />
             <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
           </button>
 
@@ -118,7 +119,7 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
             }`}
             title={useBulbMode ? "Pickles (Response Structure)" : "Enable Salt mode to use Magic Tools"}
           >
-            <span className="text-xl group-hover:animate-bounce">🥒</span>
+            <Layers className="w-5 h-5 group-hover:animate-bounce" />
             <div className="absolute -top-1 -right-1 w-3 h-3 bg-blue-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
           </button>
 
@@ -141,7 +142,7 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
             }`}
             title={useBulbMode ? "Charms (Magic)" : "Enable Salt mode to use Magic Tools"}
           >
-            <span className="text-xl group-hover:animate-bounce">🪄</span>
+            <Wand2 className="w-5 h-5 group-hover:animate-bounce" />
             <div className="absolute -top-1 -right-1 w-3 h-3 bg-purple-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
           </button>
 
