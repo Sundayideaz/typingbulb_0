@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Zap, BarChart3, BookOpen, Menu, X, TrendingUp, Settings, Radio } from 'lucide-react';
+import { Zap, BarChart3, BookOpen, Menu, X, TrendingUp, Settings, Radio, Smartphone } from 'lucide-react';
 import { ViewMode } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { useProjectManager } from '../hooks/useProjectManager';
@@ -44,7 +44,7 @@ const Navigation: React.FC<NavigationProps> = ({ activeView, onViewChange }) => 
       id: 'podcasts',
       name: 'Podcasts',
       icon: Radio,
-      description: 'Financial analysis podcasts',
+      description: 'Lit-Up Your Ideas podcasts',
       gradient: 'from-purple-500 to-blue-600'
     },
     {
@@ -106,6 +106,20 @@ const Navigation: React.FC<NavigationProps> = ({ activeView, onViewChange }) => 
                 </button>
               );
             })}
+          </div>
+
+          {/* Mobile Version Link */}
+          <div className="flex items-center">
+            <a
+              href="/mobile"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center space-x-1 px-2 md:px-3 py-1.5 md:py-2 rounded-lg transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-700"
+              title="Open Mobile Version"
+            >
+              <Smartphone className="w-3 h-3 md:w-4 md:h-4" />
+              <span className="font-medium text-xs md:text-sm hidden md:inline">Mobile</span>
+            </a>
           </div>
 
           {/* Right Side - Theme Toggle, Sync Status and User Menu */}

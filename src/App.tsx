@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ViewMode } from './types';
 import { useAuth } from './contexts/AuthContext';
+import { initViewportHeight, cleanupViewportHeight } from './utils/viewportHeight';
+import './styles/viewport.css';
 
 import Navigation from './components/Navigation';
 import WorkspaceInterface from './components/Workspace/WorkspaceInterface';
@@ -20,6 +22,8 @@ import PlaywrightTestComponent from './components/Workspace/ModularNetworkView/P
 import ModularNetworkViewV2 from './components/Workspace/ModularNetworkViewV2';
 import ModularNetworkViewStandalone from './components/Workspace/ModularNetworkViewV2/StandaloneIndex';
 import AuthReadyModularNetworkView from './components/Workspace/ModularNetworkViewV2/AuthReadyIndex';
+import { PodcastPage } from './pages/PodcastPage';
+import MobilePage from './pages/MobilePage';
 
 const MainApp: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
@@ -74,6 +78,12 @@ const MainApp: React.FC = () => {
             <TutorialInterface />
           </EnhancedErrorBoundary>
         );
+      case 'podcasts':
+        return (
+          <EnhancedErrorBoundary>
+            <PodcastPage />
+          </EnhancedErrorBoundary>
+        );
       case 'admin':
         return (
           <EnhancedErrorBoundary>
@@ -100,6 +110,15 @@ const MainApp: React.FC = () => {
 };
 
 const App: React.FC = () => {
+  // Initialize viewport height handling for better screen adaptation
+  useEffect(() => {
+    initViewportHeight();
+    
+    return () => {
+      cleanupViewportHeight();
+    };
+  }, []);
+
   return (
     <Router>
       <EnhancedErrorBoundary>
@@ -119,6 +138,8 @@ const App: React.FC = () => {
           <Route path="/test-modular-v2" element={<ModularNetworkViewV2 />} />
           <Route path="/test-modular-v2-standalone" element={<ModularNetworkViewStandalone />} />
           <Route path="/test-modular-v2-auth" element={<AuthReadyModularNetworkView />} />
+          <Route path="/podcasts" element={<PodcastPage />} />
+          <Route path="/mobile" element={<MobilePage />} />
         </Routes>
       </EnhancedErrorBoundary>
     </Router>
