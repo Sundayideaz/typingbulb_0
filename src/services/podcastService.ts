@@ -134,38 +134,61 @@ export class PodcastService {
   }
 
   async createPodcastFromAIResponse(aiResponse: string, companyName?: string): Promise<PodcastSegment[]> {
-    // Import the text processor dynamically to avoid circular dependencies
-    const { PodcastTextProcessor } = await import('./podcastTextProcessor');
-    
-    // Create optimized podcast script
-    const podcastScript = PodcastTextProcessor.createPodcastScript(aiResponse, companyName);
-    
-    const segments: PodcastSegment[] = [];
-    
-    // Add intro segment
-    segments.push({
-      id: 'intro',
-      text: podcastScript.intro,
-      speaker: 'host'
-    });
+    try {
+      // Import the text processor dynamically to avoid circular dependencies
+      const { PodcastTextProcessor } = await import('./podcastTextProcessor');
+      
+      // Create optimized podcast script with LLM enhancement
+      const podcastScript = await PodcastTextProcessor.createPodcastScript(aiResponse, companyName);
+      
+      // Validate the podcast script structure
+      if (!podcastScript || !podcastScript.takeaways || !Array.isArray(podcastScript.takeaways)) {
+        throw new Error('Invalid podcast script structure received');
+      }
+      
+      const segments: PodcastSegment[] = [];
+      
+      // Simple, clean podcast structure without fake music
+      
+      // Host intro
+      if (podcastScript.intro) {
+        segments.push({
+          id: 'intro',
+          text: podcastScript.intro,
+          speaker: 'host'
+        });
+      }
 
-    // Add takeaway segments (the main content)
-    podcastScript.takeaways.forEach((takeaway, index) => {
-      segments.push({
-        id: `takeaway-${index}`,
-        text: `Key insight number ${index + 1}: ${takeaway}`,
-        speaker: 'ai'
+      // Main content segments
+      podcastScript.takeaways.forEach((takeaway: string, index: number) => {
+        segments.push({
+          id: `takeaway-${index}`,
+          text: takeaway,
+          speaker: 'ai'
+        });
       });
-    });
 
-    // Add conclusion segment
-    segments.push({
-      id: 'conclusion',
-      text: podcastScript.conclusion,
-      speaker: 'host'
-    });
+      // Conclusion
+      if (podcastScript.conclusion) {
+        segments.push({
+          id: 'conclusion',
+          text: podcastScript.conclusion,
+          speaker: 'host'
+        });
+      }
 
-    return segments;
+      return segments;
+    } catch (error) {
+      console.error('Error creating podcast from AI response:', error);
+      // Return fallback segments
+      return [
+        {
+          id: 'fallback',
+          text: 'Welcome to Qi Beat. We encountered an issue generating the podcast content. Please try again.',
+          speaker: 'host'
+        }
+      ];
+    }
   }
 
 

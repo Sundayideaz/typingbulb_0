@@ -3,6 +3,8 @@ import { X, Settings, Key, Loader2, Copy, Download, Sparkles, FileText, Radio } 
 import { PodcastPlayer } from './PodcastPlayer';
 import { NetworkState, Project } from '../../../../../types';
 import { AIProvider } from '../../../ModularNetworkView/types';
+import { PodcastTextProcessor } from '../../../../../services/podcastTextProcessor';
+import { PodcastDatabaseSQL as PodcastDatabase } from '../../../../../services/podcastDatabaseSQL';
 
 interface QiResponsePanelProps {
   onClose: () => void;
@@ -49,6 +51,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
   const [showApiKeyInput, setShowApiKeyInput] = React.useState(!currentApiKey);
   const [tempApiKey, setTempApiKey] = React.useState(currentApiKey);
   const [showPodcastPlayer, setShowPodcastPlayer] = React.useState(false);
+  const [podcastSaved, setPodcastSaved] = React.useState(false);
 
   // Handle panel resizing
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -88,6 +91,42 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
       document.body.style.userSelect = '';
     };
   }, [isResizing, handleMouseMove, handleMouseUp]);
+
+  // Auto-save podcast when AI response is generated
+  useEffect(() => {
+    const autoSavePodcast = async () => {
+      if (aiResponse && !isLoading && !podcastSaved) {
+        try {
+          const companyName = currentProject?.name;
+          console.log('🎙️ Generating natural podcast script with LLM...');
+          
+          const podcastScript = await PodcastTextProcessor.createPodcastScript(aiResponse, companyName);
+          
+          await PodcastDatabase.savePodcast(
+            podcastScript,
+            companyName,
+            ['auto-saved', 'qi-insights', 'llm-generated']
+          );
+          
+          setPodcastSaved(true);
+          console.log('✅ Podcast auto-saved successfully with natural speech optimization');
+        } catch (error) {
+          console.error('❌ Failed to auto-save podcast:', error);
+          // Still set as saved to prevent retry loops
+          setPodcastSaved(true);
+        }
+      }
+    };
+
+    autoSavePodcast();
+  }, [aiResponse, isLoading, podcastSaved, currentProject]);
+
+  // Reset podcast saved state when new response starts loading
+  useEffect(() => {
+    if (isLoading) {
+      setPodcastSaved(false);
+    }
+  }, [isLoading]);
 
   const handleCopyResponse = () => {
     if (aiResponse) {
@@ -658,10 +697,13 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                   </button>
                   <button
                     onClick={() => setShowPodcastPlayer(true)}
-                    className="p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-all duration-200 hover:scale-110 group border border-white/20"
-                    title="Listen as Podcast"
+                    className="p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-all duration-200 hover:scale-110 group border border-white/20 relative"
+                    title={podcastSaved ? "Listen as Podcast (Auto-saved)" : "Listen as Podcast"}
                   >
                     <Radio className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
+                    {podcastSaved && (
+                      <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full border-2 border-white animate-pulse" />
+                    )}
                   </button>
                 </div>
               </div>

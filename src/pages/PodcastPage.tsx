@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Play, Pause, Trash2, Heart, Search, Filter, Download, Upload, BarChart3, Radio } from 'lucide-react';
-import { PodcastDatabase, SavedPodcast } from '../services/podcastDatabase';
+import { PodcastDatabaseSQL as PodcastDatabase, SavedPodcast } from '../services/podcastDatabaseSQL';
 import { podcastService } from '../services/podcastService';
 
 export const PodcastPage: React.FC = () => {
-  const [podcasts, setPodcasts] = useState<SavedPodcast[]>([]);
   const [filteredPodcasts, setFilteredPodcasts] = useState<SavedPodcast[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilters, setSelectedFilters] = useState({
@@ -26,33 +25,46 @@ export const PodcastPage: React.FC = () => {
     loadStats();
   }, []);
 
-  const loadPodcasts = () => {
-    const allPodcasts = PodcastDatabase.getAllPodcasts();
-    setPodcasts(allPodcasts);
-  };
-
-  const loadStats = () => {
-    const statistics = PodcastDatabase.getStatistics();
-    setStats(statistics);
-  };
-
-  const filterPodcasts = useCallback(() => {
-    let filtered = podcasts;
-
-    // Search filter
-    if (searchQuery.trim()) {
-      filtered = PodcastDatabase.searchPodcasts(searchQuery);
+  const loadPodcasts = async () => {
+    try {
+      const allPodcasts = await PodcastDatabase.getAllPodcasts();
+      setFilteredPodcasts(allPodcasts);
+    } catch (error) {
+      console.error('Failed to load podcasts:', error);
     }
+  };
 
-    // Apply additional filters
-    filtered = PodcastDatabase.getFilteredPodcasts({
-      favorites: selectedFilters.favorites,
-      company: selectedFilters.company,
-      tags: selectedFilters.tags
-    });
+  const loadStats = async () => {
+    try {
+      const statistics = await PodcastDatabase.getStatistics();
+      setStats(statistics);
+    } catch (error) {
+      console.error('Failed to load statistics:', error);
+    }
+  };
 
-    setFilteredPodcasts(filtered);
-  }, [podcasts, searchQuery, selectedFilters]);
+  const filterPodcasts = useCallback(async () => {
+    try {
+      let filtered: SavedPodcast[];
+
+      // Search filter takes precedence
+      if (searchQuery.trim()) {
+        filtered = await PodcastDatabase.searchPodcasts(searchQuery);
+      } else {
+        // Apply other filters
+        filtered = await PodcastDatabase.getFilteredPodcasts({
+          favorites: selectedFilters.favorites,
+          company: selectedFilters.company,
+          tags: selectedFilters.tags
+        });
+      }
+
+      setFilteredPodcasts(filtered);
+    } catch (error) {
+      console.error('Failed to filter podcasts:', error);
+      setFilteredPodcasts([]);
+    }
+  }, [searchQuery, selectedFilters]);
 
   useEffect(() => {
     filterPodcasts();
@@ -89,7 +101,7 @@ export const PodcastPage: React.FC = () => {
         });
         
         setCurrentlyPlaying(null);
-        loadPodcasts(); // Refresh to update play count
+        await loadPodcasts(); // Refresh to update play count
       } catch (err) {
         console.error('Failed to play podcast:', err);
         setCurrentlyPlaying(null);
@@ -97,31 +109,45 @@ export const PodcastPage: React.FC = () => {
     }
   };
 
-  const handleDeletePodcast = (id: string) => {
+  const handleDeletePodcast = async (id: string) => {
     if (window.confirm('Are you sure you want to delete this podcast?')) {
-      PodcastDatabase.deletePodcast(id);
-      loadPodcasts();
-      loadStats();
+      try {
+        await PodcastDatabase.deletePodcast(id);
+        await loadPodcasts();
+        await loadStats();
+      } catch (error) {
+        console.error('Failed to delete podcast:', error);
+        alert('Failed to delete podcast. Please try again.');
+      }
     }
   };
 
-  const handleToggleFavorite = (id: string) => {
-    PodcastDatabase.toggleFavorite(id);
-    loadPodcasts();
-    loadStats();
+  const handleToggleFavorite = async (id: string) => {
+    try {
+      await PodcastDatabase.toggleFavorite(id);
+      await loadPodcasts();
+      await loadStats();
+    } catch (error) {
+      console.error('Failed to toggle favorite:', error);
+    }
   };
 
-  const handleExportPodcasts = () => {
-    const exportData = PodcastDatabase.exportPodcasts();
-    const blob = new Blob([exportData], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `qi-podcasts-${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  const handleExportPodcasts = async () => {
+    try {
+      const exportData = await PodcastDatabase.exportPodcasts();
+      const blob = new Blob([exportData], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `qi-podcasts-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Failed to export podcasts:', error);
+      alert('Failed to export podcasts. Please try again.');
+    }
   };
 
   const handleImportPodcasts = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -129,15 +155,15 @@ export const PodcastPage: React.FC = () => {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = (e) => {
+    reader.onload = async (e) => {
       try {
         const jsonData = e.target?.result as string;
-        const result = PodcastDatabase.importPodcasts(jsonData);
+        const result = await PodcastDatabase.importPodcasts(jsonData);
         
         if (result.success) {
           alert(`Successfully imported ${result.imported} podcasts!`);
-          loadPodcasts();
-          loadStats();
+          await loadPodcasts();
+          await loadStats();
         } else {
           alert(`Import failed: ${result.errors.join(', ')}`);
         }
@@ -172,7 +198,7 @@ export const PodcastPage: React.FC = () => {
                   Qi Podcast Library
                 </h1>
                 <p className="text-gray-600 dark:text-gray-400">
-                  Your saved AI-generated financial analysis podcasts
+                  Your saved financial analysis podcasts
                 </p>
               </div>
             </div>
@@ -291,18 +317,18 @@ export const PodcastPage: React.FC = () => {
                       <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
                         {podcast.title}
                       </h3>
-                      {podcast.isFavorite && (
+                      {podcast.is_favorite && (
                         <Heart className="w-5 h-5 text-red-500 fill-current" />
                       )}
                     </div>
                     
                     <div className="flex items-center space-x-4 text-sm text-gray-600 dark:text-gray-400 mb-3">
-                      <span>{formatDate(podcast.createdAt)}</span>
+                      <span>{formatDate(podcast.created_at)}</span>
                       {podcast.duration && <span>{formatDuration(podcast.duration)}</span>}
-                      <span>{podcast.playCount} plays</span>
-                      {podcast.companyName && (
+                      <span>{podcast.play_count} plays</span>
+                      {podcast.company_name && (
                         <span className="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-1 rounded">
-                          {podcast.companyName}
+                          {podcast.company_name}
                         </span>
                       )}
                     </div>
@@ -343,12 +369,12 @@ export const PodcastPage: React.FC = () => {
                     <button
                       onClick={() => handleToggleFavorite(podcast.id)}
                       className={`p-3 rounded-xl transition-all ${
-                        podcast.isFavorite
+                        podcast.is_favorite
                           ? 'bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-400'
                           : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600'
                       }`}
                     >
-                      <Heart className={`w-5 h-5 ${podcast.isFavorite ? 'fill-current' : ''}`} />
+                      <Heart className={`w-5 h-5 ${podcast.is_favorite ? 'fill-current' : ''}`} />
                     </button>
                     
                     <button

@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Pause, Square, Radio, Volume2, VolumeX, RotateCcw, Save, ExternalLink } from 'lucide-react';
+import { Play, Pause, Square, Radio, Volume2, VolumeX, RotateCcw, ExternalLink } from 'lucide-react';
 import { podcastService, PodcastSegment } from '../../../../../services/podcastService';
-import { PodcastDatabase } from '../../../../../services/podcastDatabase';
-import { PodcastTextProcessor } from '../../../../../services/podcastTextProcessor';
 
 interface PodcastPlayerProps {
   aiResponse: string;
@@ -16,13 +14,13 @@ export const PodcastPlayer: React.FC<PodcastPlayerProps> = ({
   onClose
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [segments, setSegments] = useState<PodcastSegment[]>([]);
   const [currentSegmentIndex, setCurrentSegmentIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
-  const [isConnectedToLiveKit, setIsConnectedToLiveKit] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
-  const [companyName, setCompanyName] = useState('');
+
+
 
   const generatePodcastSegments = React.useCallback(async () => {
     try {
@@ -64,30 +62,36 @@ export const PodcastPlayer: React.FC<PodcastPlayerProps> = ({
 
     try {
       setIsPlaying(true);
+      setIsPaused(false);
       await podcastService.playPodcast(segments, (index) => {
         setCurrentSegmentIndex(index);
       });
       setIsPlaying(false);
+      setIsPaused(false);
       setCurrentSegmentIndex(0);
     } catch (error) {
       console.error('Failed to play podcast:', error);
       setIsPlaying(false);
+      setIsPaused(false);
     }
   };
 
   const handlePause = () => {
-    if (isPlaying) {
+    if (isPlaying && !isPaused) {
+      // Pause the podcast
       podcastService.pausePodcast();
-      setIsPlaying(false);
-    } else {
+      setIsPaused(true);
+    } else if (isPlaying && isPaused) {
+      // Resume the podcast
       podcastService.resumePodcast();
-      setIsPlaying(true);
+      setIsPaused(false);
     }
   };
 
   const handleStop = () => {
     podcastService.stopPodcast();
     setIsPlaying(false);
+    setIsPaused(false);
     setCurrentSegmentIndex(0);
   };
 
@@ -97,26 +101,9 @@ export const PodcastPlayer: React.FC<PodcastPlayerProps> = ({
     setCurrentSegmentIndex(0);
   };
 
-  const handleSavePodcast = async () => {
-    try {
-      const podcastScript = PodcastTextProcessor.createPodcastScript(aiResponse, companyName || undefined);
-      const savedPodcast = await PodcastDatabase.savePodcast(podcastScript, companyName || undefined);
-      setIsSaved(true);
-      
-      // Show success message
-      setTimeout(() => {
-        alert(`Podcast saved successfully! Title: "${savedPodcast.title}"`);
-      }, 100);
-    } catch (error) {
-      console.error('Failed to save podcast:', error);
-      alert('Failed to save podcast. Please try again.');
-    }
-  };
-
   const openPodcastLibrary = () => {
-    // This would navigate to the podcast page
-    // For now, just show an alert
-    alert('Podcast library feature - navigate to /podcasts page');
+    // Navigate to the podcast library page
+    window.open('/podcasts', '_blank');
   };
 
   const toggleMute = () => {
@@ -124,22 +111,7 @@ export const PodcastPlayer: React.FC<PodcastPlayerProps> = ({
     // Implement mute functionality if needed
   };
 
-  const connectToLiveKit = async () => {
-    try {
-      // In a real implementation, you would get these from your backend
-      const config = {
-        wsUrl: 'wss://your-livekit-server.com',
-        token: 'your-jwt-token',
-        roomName: 'qi-podcast-room',
-        participantName: 'qi-response-host'
-      };
-      
-      await podcastService.connectToRoom(config);
-      setIsConnectedToLiveKit(true);
-    } catch (error) {
-      console.error('Failed to connect to LiveKit:', error);
-    }
-  };
+
 
   if (!isVisible) return null;
 
@@ -154,8 +126,8 @@ export const PodcastPlayer: React.FC<PodcastPlayerProps> = ({
                 <Radio className="w-6 h-6" />
               </div>
               <div>
-                <h2 className="text-xl font-bold">Qi Response Podcast</h2>
-                <p className="text-white/80 text-sm">AI-Generated Financial Analysis</p>
+                <h2 className="text-xl font-bold">Qi Beat</h2>
+
               </div>
             </div>
             <button
@@ -169,31 +141,23 @@ export const PodcastPlayer: React.FC<PodcastPlayerProps> = ({
 
         {/* Content */}
         <div className="p-6 space-y-6">
-          {/* LiveKit Connection Status */}
-          <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
-            <div className="flex items-center space-x-2">
-              <div className={`w-3 h-3 rounded-full ${isConnectedToLiveKit ? 'bg-green-500' : 'bg-gray-400'}`} />
-              <span className="text-sm font-medium">
-                {isConnectedToLiveKit ? 'Connected to LiveKit' : 'Not connected'}
-              </span>
-            </div>
-            {!isConnectedToLiveKit && (
-              <button
-                onClick={connectToLiveKit}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm"
-              >
-                Connect to LiveKit
-              </button>
-            )}
+          {/* Podcast Status */}
+          <div className="flex items-center space-x-2 text-sm">
+            <div className={`w-2 h-2 rounded-full ${
+              segments.length > 0 ? 'bg-green-500' : 'bg-gray-400'
+            }`} />
+            <span className="text-gray-600 dark:text-gray-400">
+              {segments.length > 0 ? `${segments.length} segments ready` : 'Generating podcast...'}
+            </span>
           </div>
 
           {/* Podcast Info */}
           <div className="text-center space-y-2">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              Financial Analysis Podcast
+              Qi Beat
             </h3>
             <p className="text-gray-600 dark:text-gray-400 text-sm">
-              {segments.length} segments • AI-generated content
+              {segments.length} segments • Financial analysis
             </p>
           </div>
 
@@ -224,10 +188,11 @@ export const PodcastPlayer: React.FC<PodcastPlayerProps> = ({
               onClick={isPlaying ? handlePause : handlePlay}
               disabled={isLoading || !segments.length}
               className="p-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all transform hover:scale-105 disabled:opacity-50 disabled:transform-none"
+              title={isPlaying ? (isPaused ? 'Resume' : 'Pause') : 'Play'}
             >
               {isLoading ? (
                 <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              ) : isPlaying ? (
+              ) : isPlaying && !isPaused ? (
                 <Pause className="w-6 h-6" />
               ) : (
                 <Play className="w-6 h-6" />
@@ -254,7 +219,14 @@ export const PodcastPlayer: React.FC<PodcastPlayerProps> = ({
           <div className="space-y-2">
             <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
               <span>Segment {currentSegmentIndex + 1}</span>
-              <span>{segments.length} total</span>
+              <div className="flex items-center space-x-2">
+                {isPaused && (
+                  <span className="text-orange-500 text-xs font-medium animate-pulse">
+                    ⏸️ PAUSED
+                  </span>
+                )}
+                <span>{segments.length} total</span>
+              </div>
             </div>
             <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
               <div
@@ -294,56 +266,34 @@ export const PodcastPlayer: React.FC<PodcastPlayerProps> = ({
                   </span>
                 </div>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
-                  {segment.text.substring(0, 100)}...
+                  {segment.text.length > 100 ? `${segment.text.substring(0, 100)}...` : segment.text}
                 </p>
               </div>
             ))}
           </div>
 
-          {/* Save Podcast Section */}
+          {/* Auto-saved Status */}
           <div className="border-t border-gray-200 dark:border-gray-700 pt-6 space-y-4">
-            <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100">
-              Save Podcast
-            </h4>
-            
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                  Company Name (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                  placeholder="e.g., Apple Inc."
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse" />
+                <div>
+                  <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                    Auto-saved to Library
+                  </h4>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    This podcast was automatically saved when generated
+                  </p>
+                </div>
               </div>
               
-              <div className="flex items-center space-x-3">
-                <button
-                  onClick={handleSavePodcast}
-                  disabled={isSaved || isLoading}
-                  className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                    isSaved
-                      ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 cursor-not-allowed'
-                      : 'bg-blue-600 hover:bg-blue-700 text-white'
-                  } disabled:opacity-50`}
-                >
-                  <div className="flex items-center justify-center space-x-2">
-                    <Save className="w-4 h-4" />
-                    <span>{isSaved ? 'Saved!' : 'Save Podcast'}</span>
-                  </div>
-                </button>
-                
-                <button
-                  onClick={openPodcastLibrary}
-                  className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-medium transition-colors flex items-center space-x-2"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                  <span>Library</span>
-                </button>
-              </div>
+              <button
+                onClick={openPodcastLibrary}
+                className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-medium transition-colors flex items-center space-x-2"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>Library</span>
+              </button>
             </div>
           </div>
         </div>

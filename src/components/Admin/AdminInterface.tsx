@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Settings, Building2, FileText, Users } from 'lucide-react';
+import { Settings, Building2, FileText, Users, Radio } from 'lucide-react';
 import NodeInstructionsAdmin from './NodeInstructionsAdmin';
 import { SimpleCompanyManager } from '../CompanyManager/SimpleCompanyManager';
+import PodcastSettingsAdmin from './PodcastSettingsAdmin';
 
-type AdminTab = 'instructions' | 'companies';
+type AdminTab = 'instructions' | 'companies' | 'podcasts';
 
 const AdminInterface: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AdminTab>('instructions');
@@ -22,6 +23,13 @@ const AdminInterface: React.FC = () => {
       icon: Building2,
       description: 'Add and manage companies for network searches',
       color: 'green'
+    },
+    {
+      id: 'podcasts' as AdminTab,
+      name: 'Podcast Settings',
+      icon: Radio,
+      description: 'Customize podcast preamble, closing, and voice settings',
+      color: 'purple'
     }
   ];
 
@@ -52,6 +60,8 @@ const AdminInterface: React.FC = () => {
             </div>
           </div>
         );
+      case 'podcasts':
+        return <PodcastSettingsAdmin />;
       default:
         return <NodeInstructionsAdmin />;
     }
