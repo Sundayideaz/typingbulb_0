@@ -393,26 +393,42 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
       .replace(/(\$\d+(?:\.\d+)?[BMK]?)/g, '<span class="font-semibold text-green-700 dark:text-green-300">$1</span>');
   };
 
-  // Strip citations and links BEFORE section parsing
-  const stripCitations = (text: string) => {
-    return text
-      // CRITICAL: Strip markdown links [text](url) - replace with just the text
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-      // CRITICAL: Strip parenthetical citations like (source.com), (website.com), etc.
-      .replace(/\([^)]*\.(com|org|net|edu|gov|io|co|uk|ca|au)[^)]*\)/gi, '')
-      // CRITICAL: Strip standalone URLs that might slip through
-      .replace(/https?:\/\/[^\s<>"]+/gi, '')
-      // CRITICAL: Strip reference-style citations like [1], [2], etc.
-      .replace(/\[\d+\]/g, '')
-      // Clean up any remaining double spaces from removed citations (but preserve line breaks)
-      .replace(/[ \t]{2,}/g, ' ')
-      // Clean up empty parentheses left from citation removal
-      .replace(/\(\s*\)/g, '')
-      // Clean up double periods or commas from citation removal
-      .replace(/[.,]{2,}/g, '.')
-      // Clean up spaces before punctuation
-      .replace(/\s+([.,;!?])/g, '$1')
-      .trim();
+  // Section-aware citation stripping - preserves citations in Sources section
+  const stripCitationsSelectively = (text: string) => {
+    // Split into sections first to identify Sources section
+    const sections = text.split(/(?=^## )/gm);
+    
+    return sections.map(section => {
+      const lines = section.split('\n');
+      const headerLine = lines[0];
+      
+      // Check if this is a Sources section - preserve all citations here
+      if (headerLine && (headerLine.toLowerCase().includes('sources') || 
+                        headerLine.toLowerCase().includes('references') ||
+                        headerLine.toLowerCase().includes('citations'))) {
+        console.log('🔗 PRESERVING: Sources section found, keeping all citations');
+        return section; // Return unchanged
+      }
+      
+      // For all other sections, strip citations
+      return section
+        // CRITICAL: Strip markdown links [text](url) - replace with just the text
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        // CRITICAL: Strip parenthetical citations like (source.com), (website.com), etc.
+        .replace(/\([^)]*\.(com|org|net|edu|gov|io|co|uk|ca|au)[^)]*\)/gi, '')
+        // CRITICAL: Strip standalone URLs that might slip through
+        .replace(/https?:\/\/[^\s<>"]+/gi, '')
+        // CRITICAL: Strip reference-style citations like [1], [2], etc.
+        .replace(/\[\d+\]/g, '')
+        // Clean up any remaining double spaces from removed citations (but preserve line breaks)
+        .replace(/[ \t]{2,}/g, ' ')
+        // Clean up empty parentheses left from citation removal
+        .replace(/\(\s*\)/g, '')
+        // Clean up double periods or commas from citation removal
+        .replace(/[.,]{2,}/g, '.')
+        // Clean up spaces before punctuation
+        .replace(/\s+([.,;!?])/g, '$1');
+    }).join('\n').trim();
   };
 
   // Enhanced response renderer with card headers
@@ -429,8 +445,8 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
     let processedResponse = replaceDynamicTakeaways(response);
     console.log('🟡 After takeaways replacement:', processedResponse.substring(0, 500) + '...');
     
-    // Strip citations BEFORE parsing sections
-    processedResponse = stripCitations(processedResponse);
+    // Strip citations selectively (preserve in Sources section)
+    processedResponse = stripCitationsSelectively(processedResponse);
     console.log('🟢 After citation stripping:', processedResponse.substring(0, 500) + '...');
     console.log('🟢 Still contains ## headers:', processedResponse.includes('##'));
     console.log('🟢 Still contains # headers:', processedResponse.includes('#'));
