@@ -231,6 +231,13 @@ const AuthReadyModularNetworkView: React.FC = () => {
   const [showResponseStructurePanel, setShowResponseStructurePanel] = useState(false);
   const [showEnhancedPromptPanel, setShowEnhancedPromptPanel] = useState(true);
   
+  // Debug: Log panel state changes
+  console.log('🔍 Panel States:', {
+    showAIEnhancementsPanel,
+    showResponseStructurePanel,
+    showEnhancedPromptPanel
+  });
+  
   // Main AI Response Panel state (Qi Response Panel)
   const [showAIPanel, setShowAIPanel] = useState(false);
   
@@ -627,6 +634,26 @@ ${enhancedPromptContent}
                     useBulbMode={useBulbMode}
                     setUseBulbMode={setUseBulbMode}
                     setParentKeyword={setKeyword}
+                    showAIEnhancementsPanel={showAIEnhancementsPanel}
+                    showResponseStructurePanel={showResponseStructurePanel}
+                    showEnhancedPromptPanel={showEnhancedPromptPanel}
+                    onToggleAIEnhancements={() => {
+                      console.log('🔄 AuthReadyIndex onToggleAIEnhancements called!', {
+                        current: showAIEnhancementsPanel,
+                        willBecome: !showAIEnhancementsPanel
+                      });
+                      setShowAIPanel(false); // Close AI Response panel first
+                      setShowAIEnhancementsPanel(!showAIEnhancementsPanel);
+                      console.log('✅ AuthReadyIndex setShowAIEnhancementsPanel called!');
+                    }}
+                    onToggleResponseStructure={() => {
+                      setShowAIPanel(false); // Close AI Response panel first
+                      setShowResponseStructurePanel(!showResponseStructurePanel);
+                    }}
+                    onToggleEnhancedPrompt={() => {
+                      setShowAIPanel(false); // Close AI Response panel first
+                      setShowEnhancedPromptPanel(!showEnhancedPromptPanel);
+                    }}
                   />
                 </div>
               </div>
@@ -730,10 +757,10 @@ ${enhancedPromptContent}
         </div>
       </div>
 
-      {/* User ID indicator for debugging */}
-      <div className="px-4 py-1 bg-gray-100 dark:bg-gray-800 text-xs text-gray-500 dark:text-gray-400">
+      {/* User ID indicator for debugging - HIDDEN */}
+      {/* <div className="px-4 py-1 bg-gray-100 dark:bg-gray-800 text-xs text-gray-500 dark:text-gray-400">
         {userId ? `User: ${userId.substring(0, 8)}...` : 'No user authenticated'}
-      </div>
+      </div> */}
     </div>
   );
 };

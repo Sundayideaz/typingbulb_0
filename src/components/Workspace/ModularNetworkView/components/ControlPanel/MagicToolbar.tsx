@@ -1,5 +1,5 @@
 import React from 'react';
-import { Zap, Layers, Wand2, Copy, EyeOff, FileText, Package } from 'lucide-react';
+import { Zap, Layers, Wand2, Copy, Package } from 'lucide-react';
 
 interface MagicToolbarProps {
   useBulbMode: boolean;
@@ -56,7 +56,7 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
                 }`}
                 title="Enhanced mode with all TypingBulb refinements"
               >
-                <span>🧂</span>
+                <Zap className="w-3 h-3" />
                 <span className="hidden sm:inline">Salt</span>
               </button>
               <button
@@ -68,7 +68,7 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
                 }`}
                 title="Raw mode - send original query without enhancements"
               >
-                <span>🚫</span>
+                <Wand2 className="w-3 h-3" />
                 <span className="hidden sm:inline">NoSalt</span>
               </button>
             </div>
@@ -82,7 +82,11 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              if (useBulbMode) onToggleAIEnhancements();
+              console.log('🌶️ Pepper clicked!', { useBulbMode, onToggleAIEnhancements });
+              if (useBulbMode && onToggleAIEnhancements) {
+                onToggleAIEnhancements();
+                console.log('✅ AI Enhancements toggled!');
+              }
             }}
             disabled={!useBulbMode}
             className={`group relative p-2 rounded-lg transition-all duration-300 transform ${
@@ -105,7 +109,11 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              if (useBulbMode) onToggleResponseStructure();
+              console.log('🥒 Pickles clicked!', { useBulbMode, onToggleResponseStructure });
+              if (useBulbMode && onToggleResponseStructure) {
+                onToggleResponseStructure();
+                console.log('✅ Response Structure toggled!');
+              }
             }}
             disabled={!useBulbMode}
             className={`group relative p-2 rounded-lg transition-all duration-300 transform ${
@@ -128,7 +136,11 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              if (useBulbMode) onToggleEnhancedPrompt();
+              console.log('🪄 Charms clicked!', { useBulbMode, onToggleEnhancedPrompt });
+              if (useBulbMode && onToggleEnhancedPrompt) {
+                onToggleEnhancedPrompt();
+                console.log('✅ Enhanced Prompt toggled!');
+              }
             }}
             disabled={!useBulbMode}
             className={`group relative p-2 rounded-lg transition-all duration-300 transform ${
@@ -162,7 +174,7 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
                 }`}
                 title={useBulbMode ? "Copy Enhanced Prompt" : "Enable Salt mode to use Magic Tools"}
               >
-                <span className="text-xl group-hover:animate-pulse">📋</span>
+                <Copy className="w-5 h-5 group-hover:animate-pulse" />
                 <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               </button>
             </>
@@ -184,7 +196,7 @@ const MagicToolbar: React.FC<MagicToolbarProps> = ({
                 }`}
                 title={useBulbMode ? "Hide All Panels" : "Enable Salt mode to use Magic Tools"}
               >
-                <span className="text-xl group-hover:animate-pulse">📦</span>
+                <Package className="w-5 h-5 group-hover:animate-pulse" />
                 <div className="absolute -top-1 -right-1 w-3 h-3 bg-gray-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               </button>
             </>

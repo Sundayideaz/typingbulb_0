@@ -11,6 +11,13 @@ interface ControlsPanelProps {
   setUseBulbMode?: (mode: boolean) => void;
   compact?: boolean;
   setParentKeyword?: (keyword: string) => void;
+  // Magic Tools props
+  showAIEnhancementsPanel?: boolean;
+  showResponseStructurePanel?: boolean;
+  showEnhancedPromptPanel?: boolean;
+  onToggleAIEnhancements?: () => void;
+  onToggleResponseStructure?: () => void;
+  onToggleEnhancedPrompt?: () => void;
 }
 
 /**
@@ -28,7 +35,23 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
   setUseBulbMode,
   compact = false,
   setParentKeyword,
+  // Magic Tools props
+  showAIEnhancementsPanel,
+  showResponseStructurePanel,
+  showEnhancedPromptPanel,
+  onToggleAIEnhancements,
+  onToggleResponseStructure,
+  onToggleEnhancedPrompt,
 }) => {
+  console.log('🔧 ControlsPanel received props:', {
+    onToggleAIEnhancements: !!onToggleAIEnhancements,
+    onToggleResponseStructure: !!onToggleResponseStructure,
+    onToggleEnhancedPrompt: !!onToggleEnhancedPrompt,
+    showAIEnhancementsPanel,
+    showResponseStructurePanel,
+    showEnhancedPromptPanel
+  });
+
   // Handle cases where data is not available
   if (!networkState || !currentProject) {
     return (
@@ -71,6 +94,12 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
           useBulbMode={useBulbMode}
           setUseBulbMode={setUseBulbMode}
           setParentKeyword={setParentKeyword}
+          showAIEnhancementsPanel={showAIEnhancementsPanel}
+          showResponseStructurePanel={showResponseStructurePanel}
+          showEnhancedPromptPanel={showEnhancedPromptPanel}
+          onToggleAIEnhancements={onToggleAIEnhancements}
+          onToggleResponseStructure={onToggleResponseStructure}
+          onToggleEnhancedPrompt={onToggleEnhancedPrompt}
         />
       </div>
 

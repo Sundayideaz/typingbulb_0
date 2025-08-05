@@ -9,7 +9,14 @@ const ControlsPanel: React.FC<ControlPanelProps> = ({
   sendToLLM,
   onNodeClick,
   useBulbMode,
-  setUseBulbMode
+  setUseBulbMode,
+  setParentKeyword,
+  showAIEnhancementsPanel,
+  showResponseStructurePanel,
+  showEnhancedPromptPanel,
+  onToggleAIEnhancements,
+  onToggleResponseStructure,
+  onToggleEnhancedPrompt
 }) => {
   return (
     <div className="h-full bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 overflow-y-auto">
@@ -27,6 +34,13 @@ const ControlsPanel: React.FC<ControlPanelProps> = ({
             sendToLLM={sendToLLM}
             useBulbMode={useBulbMode}
             setUseBulbMode={setUseBulbMode}
+            setParentKeyword={setParentKeyword}
+            showAIEnhancementsPanel={showAIEnhancementsPanel}
+            showResponseStructurePanel={showResponseStructurePanel}
+            showEnhancedPromptPanel={showEnhancedPromptPanel}
+            onToggleAIEnhancements={onToggleAIEnhancements}
+            onToggleResponseStructure={onToggleResponseStructure}
+            onToggleEnhancedPrompt={onToggleEnhancedPrompt}
           />
         ) : (
           <div className="text-gray-500 dark:text-gray-400">

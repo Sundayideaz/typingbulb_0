@@ -14,6 +14,13 @@ interface NetworkControlsProps {
   useBulbMode?: boolean;
   setUseBulbMode?: (mode: boolean) => void;
   setParentKeyword?: (keyword: string) => void;
+  // Magic Tools panel states
+  showAIEnhancementsPanel?: boolean;
+  showResponseStructurePanel?: boolean;
+  showEnhancedPromptPanel?: boolean;
+  onToggleAIEnhancements?: () => void;
+  onToggleResponseStructure?: () => void;
+  onToggleEnhancedPrompt?: () => void;
 }
 
 const NetworkControls: React.FC<NetworkControlsProps> = ({
@@ -23,8 +30,23 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   sendToLLM,
   useBulbMode = true,
   setUseBulbMode,
-  setParentKeyword
+  setParentKeyword,
+  showAIEnhancementsPanel,
+  showResponseStructurePanel,
+  showEnhancedPromptPanel,
+  onToggleAIEnhancements,
+  onToggleResponseStructure,
+  onToggleEnhancedPrompt
 }) => {
+  console.log('🔧 NetworkControls received props:', {
+    onToggleAIEnhancements: !!onToggleAIEnhancements,
+    onToggleResponseStructure: !!onToggleResponseStructure,
+    onToggleEnhancedPrompt: !!onToggleEnhancedPrompt,
+    showAIEnhancementsPanel,
+    showResponseStructurePanel,
+    showEnhancedPromptPanel
+  });
+
   const { activateByKeyword } = useNetworkState();
   const [keyword, setKeyword] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -439,6 +461,8 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                 )}
               </div>
             </div>
+
+
 
             {/* Reset */}
             <button

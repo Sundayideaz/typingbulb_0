@@ -101,6 +101,14 @@ export interface ControlPanelProps {
   onNodeClick?: (node: any) => void;
   useBulbMode?: boolean;
   setUseBulbMode?: (mode: boolean) => void;
+  setParentKeyword?: (keyword: string) => void;
+  // Magic Tools panel states
+  showAIEnhancementsPanel?: boolean;
+  showResponseStructurePanel?: boolean;
+  showEnhancedPromptPanel?: boolean;
+  onToggleAIEnhancements?: () => void;
+  onToggleResponseStructure?: () => void;
+  onToggleEnhancedPrompt?: () => void;
 }
 
 export interface AIPanelProps {

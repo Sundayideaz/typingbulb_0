@@ -1,0 +1,55 @@
+/* Viewport Height Utilities for Better Screen Adaptation */
+
+/* Dynamic viewport height that adapts to browser UI changes */
+:root {
+  --vh: 1vh;
+}
+
+/* Set the custom property to the actual viewport height */
+.dynamic-vh {
+  height: calc(var(--vh, 1vh) * 100);
+  min-height: calc(var(--vh, 1vh) * 100);
+}
+
+/* Full height container that adapts properly */
+.full-height {
+  height: 100vh;
+  height: calc(var(--vh, 1vh) * 100);
+  min-height: 100vh;
+  min-height: calc(var(--vh, 1vh) * 100);
+}
+
+/* Ensure proper height on mobile devices */
+@media screen and (max-width: 768px) {
+  .mobile-full-height {
+    height: 100vh;
+    height: -webkit-fill-available;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+  }
+}
+
+/* Fix for iOS Safari viewport issues */
+@supports (-webkit-touch-callout: none) {
+  .ios-vh-fix {
+    height: -webkit-fill-available;
+    min-height: -webkit-fill-available;
+  }
+}
+
+/* Utility classes for flex containers with proper height */
+.flex-full-height {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: calc(var(--vh, 1vh) * 100);
+  min-height: 100vh;
+  min-height: calc(var(--vh, 1vh) * 100);
+}
+
+/* For containers that should take remaining space */
+.flex-remaining {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}

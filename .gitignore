@@ -28,3 +28,4 @@ SS.txt
 .vercel
 package-lock.json
 SS.CSV
+.env*.local

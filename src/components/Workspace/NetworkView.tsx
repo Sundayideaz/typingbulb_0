@@ -7,7 +7,7 @@ import NetworkVisualization from '../../components/NetworkVisualization';
 import NetworkMetrics from './NetworkView/NetworkMetrics';
 import NetworkControls from './NetworkView/NetworkControls';
 import EnhancedPromptDisplay from './NetworkView/EnhancedPromptDisplay';
-import { Menu, X, Search, Filter, Eye, EyeOff, Download, MessageSquare, BrainCircuit, Loader2, Zap, Play, CircleChevronRight } from 'lucide-react';
+import { Menu, X, Search, Filter, Eye, EyeOff, Download, MessageSquare, BrainCircuit, Loader2, Zap, Layers, Wand2, Play, CircleChevronRight } from 'lucide-react';
 import SettingsButton from '../Settings/SettingsButton';
 import MissingAPIKeyMessage from '../Settings/MissingAPIKeyMessage';
 import LLMCostDisplay from '../AI/LLMCostDisplay';
@@ -2191,43 +2191,91 @@ const NetworkView: React.FC = () => {
                           setParentKeyword={setKeyword}
                         />
                         
-                        {/* AI Panel Toggle Buttons */}
-                        {useBulbMode && (
-                          <div className="flex flex-wrap gap-2 mt-3">
-                            <button
-                              onClick={() => setShowAIEnhancementsPanel(!showAIEnhancementsPanel)}
-                              className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all ${showAIEnhancementsPanel
-                                ? 'bg-orange-500 text-white'
-                                : 'bg-orange-500/20 text-orange-300 hover:bg-orange-500/30'
-                              }`}
+                        {/* AI Panel Toggle Buttons - Always visible, disabled in NoSalt mode */}
+                        <div className="flex flex-wrap gap-2 mt-3">
+                          <button
+                            onClick={() => useBulbMode && setShowAIEnhancementsPanel(!showAIEnhancementsPanel)}
+                            disabled={!useBulbMode}
+                            className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all ${
+                              !useBulbMode 
+                                ? 'bg-slate-500/20 text-slate-500 cursor-not-allowed opacity-50'
+                                : showAIEnhancementsPanel
+                                  ? 'bg-orange-500 text-white'
+                                  : 'bg-orange-500/20 text-orange-300 hover:bg-orange-500/30'
+                            }`}
+                          >
+                            <Zap className="w-3 h-3" />
+                            <span>Pepper</span>
+                          </button>
+                          
+                          <button
+                            onClick={() => useBulbMode && setShowResponseStructurePanel(!showResponseStructurePanel)}
+                            disabled={!useBulbMode}
+                            className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all ${
+                              !useBulbMode 
+                                ? 'bg-slate-500/20 text-slate-500 cursor-not-allowed opacity-50'
+                                : showResponseStructurePanel
+                                  ? 'bg-green-500 text-white'
+                                  : 'bg-green-500/20 text-green-300 hover:bg-green-500/30'
+                            }`}
+                          >
+                            <Layers className="w-3 h-3" />
+                            <span>Pickles</span>
+                          </button>
+                          
+                          <button
+                            onClick={() => useBulbMode && setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}
+                            disabled={!useBulbMode}
+                            className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all ${
+                              !useBulbMode 
+                                ? 'bg-slate-500/20 text-slate-500 cursor-not-allowed opacity-50'
+                                : showEnhancedPromptPanel
+                                  ? 'bg-purple-500 text-white'
+                                  : 'bg-purple-500/20 text-purple-300 hover:bg-purple-500/30'
+                            }`}
+                          >
+                            <Wand2 className="w-3 h-3" />
+                            <span>Charms</span>
+                          </button>
+                            
+                            {/* Copy Button */}
+                            <button 
+                              onClick={handleCopyPrompt}
+                              className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all bg-blue-500/20 text-blue-300 hover:bg-blue-500/30"
+                              title="Copy prompt to clipboard"
                             >
-                              <span>🌶️</span>
-                              <span>Pepper</span>
+                              <span className="text-sm">{promptCopied ? '🎉' : '📋'}</span>
+                              <span>Copy</span>
                             </button>
                             
-                            <button
-                              onClick={() => setShowResponseStructurePanel(!showResponseStructurePanel)}
-                              className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all ${showResponseStructurePanel
-                                ? 'bg-green-500 text-white'
-                                : 'bg-green-500/20 text-green-300 hover:bg-green-500/30'
-                              }`}
-                            >
-                              <span>🥒</span>
-                              <span>Pickles</span>
-                            </button>
-                            
-                            <button
-                              onClick={() => setShowEnhancedPromptPanel(!showEnhancedPromptPanel)}
-                              className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all ${showEnhancedPromptPanel
-                                ? 'bg-purple-500 text-white'
-                                : 'bg-purple-500/20 text-purple-300 hover:bg-purple-500/30'
-                              }`}
-                            >
-                              <span>🪄</span>
-                              <span>Charms</span>
-                            </button>
+                            {/* Salt/NoSalt Toggle */}
+                            <div className="flex bg-slate-700/50 rounded-full p-0.5">
+                              <button
+                                onClick={() => setUseBulbMode(true)}
+                                className={`flex items-center gap-1 px-3 py-1 text-xs rounded-full transition-all ${
+                                  useBulbMode 
+                                    ? 'bg-yellow-500 text-white' 
+                                    : 'text-yellow-300 hover:text-yellow-200'
+                                }`}
+                                title="Enhanced mode with all TypingBulb refinements"
+                              >
+                                <span className="text-sm">🧂</span>
+                                <span>Salt</span>
+                              </button>
+                              <button
+                                onClick={() => setUseBulbMode(false)}
+                                className={`flex items-center gap-1 px-3 py-1 text-xs rounded-full transition-all ${
+                                  !useBulbMode 
+                                    ? 'bg-slate-500 text-white' 
+                                    : 'text-slate-300 hover:text-slate-200'
+                                }`}
+                                title="Raw mode - send original query without enhancements"
+                              >
+                                <span className="text-sm">🥛</span>
+                                <span>NoSalt</span>
+                              </button>
+                            </div>
                           </div>
-                        )}
                         
                         {/* Quick Keywords - Hidden on mobile - DUPLICATE HIDDEN */}
                         <div className="hidden md:block space-y-2" style={{ display: 'none' }}>
@@ -2866,8 +2914,8 @@ const NetworkView: React.FC = () => {
                 </div>
               </div>
               
-              {/* Prompt Area - Only shown in regular view (not fullscreen) and hidden on mobile */}
-              {showLLMPrompt && !false && (
+              {/* Prompt Area - HIDDEN - Moved to top controls */}
+              {false && showLLMPrompt && !false && (
                 <div className="hidden md:block border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-800/50 overflow-hidden">
                   <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-800 px-4 py-2">
                     <div className="flex items-center">
