@@ -167,6 +167,9 @@ const AuthReadyModularNetworkView: React.FC = () => {
   const [keyword, setKeyword] = useState('');
   const [generatedPrompt, setGeneratedPrompt] = useState('');
   
+  // Copy functionality
+  const [promptCopied, setPromptCopied] = useState(false);
+  
   // Database-driven AI configuration (no more hardcoded values!)
   const [takeawaysCount, setTakeawaysCount] = useState(5);
   const [responseStructureItems, setResponseStructureItems] = useState<string[]>([]);
@@ -411,10 +414,16 @@ ${enhancedPromptContent}
   }, [showEnhancedPromptPanel]);
   
   // Copy prompt function
-  const handleCopyPrompt = React.useCallback(() => {
-    // TODO: Implement copy enhanced prompt functionality
-    console.log('📋 Copying enhanced prompt...');
-  }, []);
+  const handleCopyPrompt = React.useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(generatedPrompt);
+      setPromptCopied(true);
+      setTimeout(() => setPromptCopied(false), 2000);
+      console.log('📋 Prompt copied to clipboard!');
+    } catch (err) {
+      console.error('Failed to copy prompt:', err);
+    }
+  }, [generatedPrompt]);
 
   // Handle AI panel toggle (state defined above with other panel states)
   
@@ -654,6 +663,9 @@ ${enhancedPromptContent}
                       setShowAIPanel(false); // Close AI Response panel first
                       setShowEnhancedPromptPanel(!showEnhancedPromptPanel);
                     }}
+                    generatedPrompt={generatedPrompt}
+                    promptCopied={promptCopied}
+                    onCopyPrompt={handleCopyPrompt}
                   />
                 </div>
               </div>

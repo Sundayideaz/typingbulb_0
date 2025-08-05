@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { FolderOpen, Monitor, TestTube, Database, Bug, BarChart3, ArrowLeft, Network, Link, Play, BookOpen, Menu, X, ChevronLeft, ChevronRight, Tag, Settings, PaintBucket } from 'lucide-react';
 import { WorkspaceView } from '../../types';
-import { ProjectsView, NetworkView, TestingView, StorageView, DebugView } from './index';
+import { ProjectsView, TestingView, StorageView, DebugView } from './index';
+import AuthReadyModularNetworkView from './ModularNetworkViewV2/AuthReadyIndex';
 import { useProjectManager } from '../../hooks/useProjectManager';
 import NodeManager from '../Management/NodeManager';
 import ConnectionManager from '../Management/ConnectionManager';
@@ -47,8 +48,7 @@ const WorkspaceInterface: React.FC = () => {
 
   ];
 
-  const handleProjectSelect = (projectId: string) => {
-
+  const handleProjectSelect = () => {
     // When a project is selected, switch to network view
     setActiveView('network');
     setIsMobileSidebarOpen(false);
@@ -80,7 +80,7 @@ const WorkspaceInterface: React.FC = () => {
       case 'projects':
         return <ProjectsView onProjectSelect={handleProjectSelect} />;
       case 'network':
-        return <NetworkView />;
+        return <AuthReadyModularNetworkView />;
       case 'testing':
         return <TestingView />;
       case 'storage':

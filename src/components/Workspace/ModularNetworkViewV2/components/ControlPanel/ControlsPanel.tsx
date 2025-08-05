@@ -1,5 +1,6 @@
 import React from 'react';
 import NetworkControls from '../../../NetworkView/NetworkControls';
+import { MagicToolsBar } from '../MagicTools/MagicToolsBar';
 import { NetworkState, Project } from '../../../../../types';
 
 interface ControlsPanelProps {
@@ -18,6 +19,10 @@ interface ControlsPanelProps {
   onToggleAIEnhancements?: () => void;
   onToggleResponseStructure?: () => void;
   onToggleEnhancedPrompt?: () => void;
+  // Copy functionality props
+  generatedPrompt?: string;
+  promptCopied?: boolean;
+  onCopyPrompt?: () => void;
 }
 
 /**
@@ -42,6 +47,10 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
   onToggleAIEnhancements,
   onToggleResponseStructure,
   onToggleEnhancedPrompt,
+  // Copy functionality props
+  generatedPrompt = '',
+  promptCopied = false,
+  onCopyPrompt,
 }) => {
   console.log('🔧 ControlsPanel received props:', {
     onToggleAIEnhancements: !!onToggleAIEnhancements,
@@ -83,6 +92,25 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
           </p>
         )}
       </div>
+
+      {/* Magic Tools Bar - New Modular Implementation */}
+      {useBulbMode !== undefined && setUseBulbMode && (
+        <div className="mb-4">
+          <MagicToolsBar
+            showAIEnhancementsPanel={showAIEnhancementsPanel || false}
+            showResponseStructurePanel={showResponseStructurePanel || false}
+            showEnhancedPromptPanel={showEnhancedPromptPanel || false}
+            onToggleAIEnhancements={onToggleAIEnhancements || (() => {})}
+            onToggleResponseStructure={onToggleResponseStructure || (() => {})}
+            onToggleEnhancedPrompt={onToggleEnhancedPrompt || (() => {})}
+            generatedPrompt={generatedPrompt}
+            promptCopied={promptCopied}
+            onCopyPrompt={onCopyPrompt || (() => {})}
+            useBulbMode={useBulbMode}
+            setUseBulbMode={setUseBulbMode}
+          />
+        </div>
+      )}
 
       {/* Network Controls Integration */}
       <div className="flex-1 overflow-y-auto">
