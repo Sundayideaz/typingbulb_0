@@ -1,21 +1,18 @@
 import React from 'react';
-import { Zap, Layers, Wand2 } from 'lucide-react';
+import { Zap, Layers, Wand2, Sparkles, Circle, Edit3 } from 'lucide-react';
 
 interface MagicToolsBarProps {
   // Magic Tools state
   showAIEnhancementsPanel: boolean;
   showResponseStructurePanel: boolean;
   showEnhancedPromptPanel: boolean;
+  showRefinePanel: boolean;
   
   // Magic Tools toggle functions
   onToggleAIEnhancements: () => void;
   onToggleResponseStructure: () => void;
   onToggleEnhancedPrompt: () => void;
-  
-  // Copy functionality
-  generatedPrompt: string;
-  promptCopied: boolean;
-  onCopyPrompt: () => void;
+  onToggleRefine: () => void;
   
   // Salt/NoSalt mode
   useBulbMode: boolean;
@@ -27,7 +24,6 @@ interface MagicToolsBarProps {
  * 
  * Features:
  * - Lucide React icons (Zap, Layers, Wand2)
- * - Copy functionality with clipboard API
  * - Salt/NoSalt toggle
  * - Always visible, disabled in NoSalt mode
  * - Professional styling with hover effects
@@ -36,12 +32,11 @@ export const MagicToolsBar: React.FC<MagicToolsBarProps> = ({
   showAIEnhancementsPanel,
   showResponseStructurePanel,
   showEnhancedPromptPanel,
+  showRefinePanel,
   onToggleAIEnhancements,
   onToggleResponseStructure,
   onToggleEnhancedPrompt,
-  generatedPrompt,
-  promptCopied,
-  onCopyPrompt,
+  onToggleRefine,
   useBulbMode,
   setUseBulbMode,
 }) => {
@@ -51,7 +46,7 @@ export const MagicToolsBar: React.FC<MagicToolsBarProps> = ({
       <button
         onClick={() => useBulbMode && onToggleAIEnhancements()}
         disabled={!useBulbMode}
-        className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all ${
+        className={`p-2 rounded-lg transition-all ${
           !useBulbMode 
             ? 'bg-slate-500/20 text-slate-500 cursor-not-allowed opacity-50'
             : showAIEnhancementsPanel
@@ -60,15 +55,14 @@ export const MagicToolsBar: React.FC<MagicToolsBarProps> = ({
         }`}
         title={!useBulbMode ? 'Disabled in NoSalt mode' : 'AI Enhancements Panel'}
       >
-        <Zap className="w-3 h-3" />
-        <span>Pepper</span>
+        <Zap className="w-4 h-4" />
       </button>
       
       {/* Pickles - Response Structure */}
       <button
         onClick={() => useBulbMode && onToggleResponseStructure()}
         disabled={!useBulbMode}
-        className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all ${
+        className={`p-2 rounded-lg transition-all ${
           !useBulbMode 
             ? 'bg-slate-500/20 text-slate-500 cursor-not-allowed opacity-50'
             : showResponseStructurePanel
@@ -77,15 +71,14 @@ export const MagicToolsBar: React.FC<MagicToolsBarProps> = ({
         }`}
         title={!useBulbMode ? 'Disabled in NoSalt mode' : 'Response Structure Panel'}
       >
-        <Layers className="w-3 h-3" />
-        <span>Pickles</span>
+        <Layers className="w-4 h-4" />
       </button>
       
       {/* Charms - Enhanced Prompt */}
       <button
         onClick={() => useBulbMode && onToggleEnhancedPrompt()}
         disabled={!useBulbMode}
-        className={`flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all ${
+        className={`p-2 rounded-lg transition-all ${
           !useBulbMode 
             ? 'bg-slate-500/20 text-slate-500 cursor-not-allowed opacity-50'
             : showEnhancedPromptPanel
@@ -94,45 +87,48 @@ export const MagicToolsBar: React.FC<MagicToolsBarProps> = ({
         }`}
         title={!useBulbMode ? 'Disabled in NoSalt mode' : 'Enhanced Prompt Panel'}
       >
-        <Wand2 className="w-3 h-3" />
-        <span>Charms</span>
+        <Wand2 className="w-4 h-4" />
       </button>
       
-      {/* Copy Button */}
-      <button 
-        onClick={onCopyPrompt}
-        className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-full transition-all bg-blue-500/20 text-blue-300 hover:bg-blue-500/30"
-        title="Copy prompt to clipboard"
+      {/* Refine - Refinement Instructions */}
+      <button
+        onClick={() => useBulbMode && onToggleRefine()}
+        disabled={!useBulbMode}
+        className={`p-2 rounded-lg transition-all ${
+          !useBulbMode 
+            ? 'bg-slate-500/20 text-slate-500 cursor-not-allowed opacity-50'
+            : showRefinePanel
+              ? 'bg-blue-500 text-white'
+              : 'bg-blue-500/20 text-blue-300 hover:bg-blue-500/30'
+        }`}
+        title={!useBulbMode ? 'Disabled in NoSalt mode' : 'Refinement Instructions Panel'}
       >
-        <span className="text-sm">{promptCopied ? '🎉' : '📋'}</span>
-        <span>Copy</span>
+        <Edit3 className="w-4 h-4" />
       </button>
-      
+
       {/* Salt/NoSalt Toggle */}
       <div className="flex bg-slate-700/50 rounded-full p-0.5">
         <button
           onClick={() => setUseBulbMode(true)}
-          className={`flex items-center gap-1 px-3 py-1 text-xs rounded-full transition-all ${
+          className={`p-2 rounded-lg transition-all ${
             useBulbMode 
               ? 'bg-yellow-500 text-white' 
-              : 'text-yellow-300 hover:text-yellow-200'
+              : 'bg-yellow-500/20 text-yellow-300 hover:bg-yellow-500/30'
           }`}
           title="Enhanced mode with all TypingBulb refinements"
         >
-          <span className="text-sm">🧂</span>
-          <span>Salt</span>
+          <Sparkles className="w-4 h-4" />
         </button>
         <button
           onClick={() => setUseBulbMode(false)}
-          className={`flex items-center gap-1 px-3 py-1 text-xs rounded-full transition-all ${
+          className={`p-2 rounded-lg transition-all ${
             !useBulbMode 
               ? 'bg-slate-500 text-white' 
-              : 'text-slate-300 hover:text-slate-200'
+              : 'bg-slate-500/20 text-slate-300 hover:bg-slate-500/30'
           }`}
           title="Raw mode - send original query without enhancements"
         >
-          <span className="text-sm">🥛</span>
-          <span>NoSalt</span>
+          <Circle className="w-4 h-4" />
         </button>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import EnhancedPromptDisplay from '../../../NetworkView/EnhancedPromptDisplay';
+import { MagicToolsInputs } from '../../../../utils/promptGenerator';
 
 interface EnhancedPromptPanelProps {
   isVisible: boolean;
@@ -8,6 +9,7 @@ interface EnhancedPromptPanelProps {
   networkState: any;
   generatedPrompt: string;
   useBulbMode: boolean;
+  magicToolsInputs?: MagicToolsInputs;
 }
 
 const EnhancedPromptPanel: React.FC<EnhancedPromptPanelProps> = ({
@@ -16,7 +18,8 @@ const EnhancedPromptPanel: React.FC<EnhancedPromptPanelProps> = ({
   keyword,
   networkState,
   generatedPrompt,
-  useBulbMode
+  useBulbMode,
+  magicToolsInputs
 }) => {
   if (!isVisible) return null;
 
@@ -57,6 +60,7 @@ const EnhancedPromptPanel: React.FC<EnhancedPromptPanelProps> = ({
           keyword={keyword}
           networkState={networkState}
           generatedPrompt={generatedPrompt}
+          magicToolsInputs={magicToolsInputs}
         />
       </div>
     </div>

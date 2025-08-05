@@ -2,6 +2,14 @@ import { NetworkState, Node } from '../types';
 import { nodeInstructionsService } from '../services/nodeInstructionsService';
 import { extractContextualInfoEnhanced } from './enhancedContextualExtraction';
 
+// Magic Tools inputs interface
+export interface MagicToolsInputs {
+  pepperContent?: string; // AI Enhancements
+  picklesContent?: string; // Response Structure
+  charmsContent?: string; // Enhanced Prompt
+  refineContent?: string; // Refine Panel
+}
+
 // Known layer IDs for Hidden Layer 2 and deeper layers
 const HIDDEN_LAYER_2_ID = 'cdb93091-092f-4178-8a3b-9c1689925d34';
 const OUTPUT_LAYER_ID = '0a2f3409-cfcf-4a1f-9310-814f1fe5feb6';
@@ -11,9 +19,10 @@ const LAYER_4_ID = '15c2644e-ea41-414e-809f-df55a4fc336a';
  * Generates a prompt for an LLM based on the user's query and activated nodes
  * @param query The user's original query/question
  * @param networkState The current network state containing activated nodes
+ * @param magicToolsInputs Optional Magic Tools inputs (Pepper, Pickles, Charms, Refine)
  * @returns A structured prompt that guides the LLM to focus on the activated nodes
  */
-export const generateLLMPrompt = (query: string, networkState: NetworkState): string => {
+export const generateLLMPrompt = (query: string, networkState: NetworkState, magicToolsInputs?: MagicToolsInputs): string => {
   // [DEBUG] generateLLMPrompt called!
 
   if (!networkState || !query) {
@@ -160,6 +169,31 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState): st
     });
   });
   
+  // Add Magic Tools content if provided
+  if (magicToolsInputs) {
+    let magicToolsSection = '';
+    
+    if (magicToolsInputs.pepperContent && magicToolsInputs.pepperContent.trim()) {
+      magicToolsSection += `=== AI ENHANCEMENTS (PEPPER) ===\n${magicToolsInputs.pepperContent.trim()}\n\n`;
+    }
+    
+    if (magicToolsInputs.picklesContent && magicToolsInputs.picklesContent.trim()) {
+      magicToolsSection += `=== RESPONSE STRUCTURE (PICKLES) ===\n${magicToolsInputs.picklesContent.trim()}\n\n`;
+    }
+    
+    if (magicToolsInputs.charmsContent && magicToolsInputs.charmsContent.trim()) {
+      magicToolsSection += `=== ENHANCED PROMPT (CHARMS) ===\n${magicToolsInputs.charmsContent.trim()}\n\n`;
+    }
+    
+    if (magicToolsInputs.refineContent && magicToolsInputs.refineContent.trim()) {
+      magicToolsSection += `=== REFINEMENTS ===\n${magicToolsInputs.refineContent.trim()}\n\n`;
+    }
+    
+    if (magicToolsSection) {
+      prompt += magicToolsSection;
+    }
+  }
+  
   // For regular view, we don't add instructional text - keeping it clean
   // All instructional text is added only in the AI version
   // Keywords are processed in the AI version only
@@ -191,16 +225,17 @@ export const getActivatedNodesSummary = (networkState: NetworkState): string => 
  * Generates a prompt for AI API calls with mandatory instructions included
  * @param query The user's original query/question
  * @param networkState The current network state containing activated nodes
+ * @param magicToolsInputs Optional Magic Tools inputs (Pepper, Pickles, Charms, Refine)
  * @returns A structured prompt with mandatory instructions for AI processing
  */
-export const generateLLMPromptForAI = async (query: string, networkState: NetworkState): Promise<string> => {
+export const generateLLMPromptForAI = async (query: string, networkState: NetworkState, magicToolsInputs?: MagicToolsInputs): Promise<string> => {
   // CRITICAL: Start with the original user query
   let prompt = `USER QUERY: "${query}"
 
 `;
   
-  // Then add the network-based contextual information
-  const networkContext = generateLLMPrompt(query, networkState);
+  // Then add the network-based contextual information with Magic Tools inputs
+  const networkContext = generateLLMPrompt(query, networkState, magicToolsInputs);
   prompt += networkContext;
   
   if (!networkState || !query) {
@@ -309,6 +344,36 @@ export const generateLLMPromptForAI = async (query: string, networkState: Networ
   }
   
   // Add mandatory instructions for AI processing
+  
+  // CRITICAL: Enforce Pickles (Response Structure) if provided
+  if (magicToolsInputs?.picklesContent && magicToolsInputs.picklesContent.trim()) {
+    prompt += `\n\n🚨 CRITICAL RESPONSE STRUCTURE REQUIREMENTS:\n`;
+    prompt += `You MUST follow the RESPONSE STRUCTURE (PICKLES) requirements exactly as specified above.\n`;
+    prompt += `\n📝 MANDATORY MARKDOWN FORMATTING:\n`;
+    prompt += `- CRITICAL: Your response MUST start with ## followed by the first section header\n`;
+    prompt += `- Use ## (double hash) for ALL section headers (e.g., ## Top 5 Key Takeaways)\n`;
+    prompt += `- Each section MUST start with ## followed by the header name\n`;
+    prompt += `- NEVER start with plain text - ALWAYS start with ## Header\n`;
+    prompt += `- Use bullet points with - (dash) for lists\n`;
+    prompt += `- Use **bold** for emphasis on key metrics\n`;
+    prompt += `- NEVER use single # or other header formats\n`;
+    prompt += `\nEXAMPLE FORMAT:\n`;
+    prompt += `## Top 5 Key Takeaways\n`;
+    prompt += `- First key insight with **bold metrics**\n`;
+    prompt += `- Second insight with comparisons vs -1Q\n`;
+    prompt += `\n## Financial Performance\n`;
+    prompt += `- Revenue details with **$X.XB** amounts\n`;
+    prompt += `\n## Sources\n`;
+    prompt += `- All citations here only\n`;
+    prompt += `\nThis includes:\n`;
+    prompt += `- Following the exact section order and headers specified\n`;
+    prompt += `- Including ALL required comparisons (vs -1Q and -1Y)\n`;
+    prompt += `- Placing citations ONLY at the end under "## Sources" section\n`;
+    prompt += `- Never including inline citations or links within content\n`;
+    prompt += `- Using ## headers for every section without exception\n`;
+    prompt += `FAILURE TO FOLLOW THESE REQUIREMENTS IS UNACCEPTABLE.\n\n`;
+  }
+  
   if (sectorName) {
     prompt = prompt.replace(
       `Sector Context: ${sectorName} sector`,

@@ -5,13 +5,15 @@ interface ResponseStructurePanelProps {
   onClose: () => void;
   takeawaysCount?: number;
   onTakeawaysCountChange?: (count: number) => void;
+  onPicklesContentChange?: (content: string) => void;
 }
 
 const ResponseStructurePanel: React.FC<ResponseStructurePanelProps> = ({
   isVisible,
   onClose,
   takeawaysCount = 5,
-  onTakeawaysCountChange
+  onTakeawaysCountChange,
+  onPicklesContentChange
 }) => {
   const [isEditingStructure, setIsEditingStructure] = useState(false);
   const [localTakeawaysCount, setLocalTakeawaysCount] = useState(takeawaysCount);
@@ -44,6 +46,14 @@ const ResponseStructurePanel: React.FC<ResponseStructurePanelProps> = ({
   const addStructureItem = () => {
     setResponseStructureItems([...responseStructureItems, 'New instruction...']);
   };
+
+  // Sync responseStructureItems to picklesContent whenever items change
+  useEffect(() => {
+    if (onPicklesContentChange) {
+      const picklesText = responseStructureItems.map(item => `• ${item}`).join('\n');
+      onPicklesContentChange(picklesText);
+    }
+  }, [responseStructureItems, onPicklesContentChange]);
   
   // Sync local takeaways count with prop changes
   useEffect(() => {

@@ -379,92 +379,226 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
       .replace(/## 🚀 Top \d+ Key Takeaways/gi, `## 🚀 Top ${takeawaysCount} Key Takeaways`);
   };
 
-  // Enhanced markdown processing function
+  // Enhanced markdown processing function (from working MobileAIResponse version)
   const processMarkdown = (text: string): string => {
     return text
-      // Bold text for headings and emphasis
       .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-gray-900 dark:text-gray-100">$1</strong>')
-      // Italic text (keep this for emphasis)
       .replace(/\*(.*?)\*/g, '<em class="italic text-gray-800 dark:text-gray-200">$1</em>')
-      // Bullet points - ultra-compact style with minimal spacing
-      .replace(/^- (.*$)/gm, '<div class="flex items-center" style="margin-bottom: 2px; line-height: 1.4; font-family: \'Inter\', -apple-system, BlinkMacSystemFont, \'Segoe UI\', sans-serif;"><div class="flex-shrink-0 mr-2" style="color: #3b82f6; font-size: 0.875rem; font-weight: bold;">▶</div><div class="flex-1 text-gray-800 dark:text-gray-200" style="line-height: 1.4; font-size: 1.125rem;">$1</div></div>')
-      // Line breaks
+      .replace(/^- (.*$)/gm, '<div class="flex items-start mb-2" style="line-height: 1.5; font-family: \'Inter\', -apple-system, BlinkMacSystemFont, \'Segoe UI\', sans-serif;"><div class="flex-shrink-0 mr-3 mt-1" style="color: #3b82f6; font-size: 0.875rem; font-weight: bold;">▶</div><div class="flex-1 text-gray-800 dark:text-gray-200" style="line-height: 1.5; font-size: 1.125rem;">$1</div></div>')
       .replace(/\n/g, '<br />')
-      // Clean up extra breaks
-      .replace(/<br \/>\s*<br \/>/g, '<br /><br />');
+      .replace(/<br \/>\s*<br \/>/g, '<br /><br />')
+      // Enhanced formatting for structured content
+      .replace(/([+-]?\d+(?:\.\d+)?%)/g, '<span class="inline-block px-2 py-1 text-sm font-semibold rounded-md bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 ml-1 mr-1">$1</span>')
+      .replace(/(vs\s+-?\d+[QY])/gi, '<span class="inline-block px-2 py-1 text-xs font-medium rounded-full bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300 ml-1 mr-1">$1</span>')
+      .replace(/(\$\d+(?:\.\d+)?[BMK]?)/g, '<span class="font-semibold text-green-700 dark:text-green-300">$1</span>');
+  };
+
+  // Strip citations and links BEFORE section parsing
+  const stripCitations = (text: string) => {
+    return text
+      // CRITICAL: Strip markdown links [text](url) - replace with just the text
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      // CRITICAL: Strip parenthetical citations like (source.com), (website.com), etc.
+      .replace(/\([^)]*\.(com|org|net|edu|gov|io|co|uk|ca|au)[^)]*\)/gi, '')
+      // CRITICAL: Strip standalone URLs that might slip through
+      .replace(/https?:\/\/[^\s<>"]+/gi, '')
+      // CRITICAL: Strip reference-style citations like [1], [2], etc.
+      .replace(/\[\d+\]/g, '')
+      // Clean up any remaining double spaces from removed citations (but preserve line breaks)
+      .replace(/[ \t]{2,}/g, ' ')
+      // Clean up empty parentheses left from citation removal
+      .replace(/\(\s*\)/g, '')
+      // Clean up double periods or commas from citation removal
+      .replace(/[.,]{2,}/g, '.')
+      // Clean up spaces before punctuation
+      .replace(/\s+([.,;!?])/g, '$1')
+      .trim();
   };
 
   // Enhanced response renderer with card headers
   const renderEnhancedResponse = (response: string) => {
     if (!response) return null;
 
+    // Debug: Log original response
+    console.log('🔴 ORIGINAL AI Response:', response.substring(0, 500) + '...');
+    console.log('🔴 ORIGINAL Response Length:', response.length);
+    console.log('🔴 Contains ## headers:', response.includes('##'));
+    console.log('🔴 Contains # headers:', response.includes('#'));
+    
     // Apply dynamic takeaways replacement
-    const processedResponse = replaceDynamicTakeaways(response);
-    const sections = processedResponse.split(/(?=^## )/gm).filter(section => section.trim());
+    let processedResponse = replaceDynamicTakeaways(response);
+    console.log('🟡 After takeaways replacement:', processedResponse.substring(0, 500) + '...');
+    
+    // Strip citations BEFORE parsing sections
+    processedResponse = stripCitations(processedResponse);
+    console.log('🟢 After citation stripping:', processedResponse.substring(0, 500) + '...');
+    console.log('🟢 Still contains ## headers:', processedResponse.includes('##'));
+    console.log('🟢 Still contains # headers:', processedResponse.includes('#'));
+    
+    // FIX: Add missing ## header to first section if it's missing
+    const lines = processedResponse.split('\n');
+    if (lines.length > 0 && !lines[0].startsWith('##') && !lines[0].startsWith('#')) {
+      // Check if first line looks like a header (short, contains key words)
+      const firstLine = lines[0].trim();
+      if (firstLine.length > 0 && firstLine.length < 100 && 
+          (firstLine.includes('Takeaway') || firstLine.includes('Key') || firstLine.includes('Summary'))) {
+        console.log('🔧 FIXING: Adding ## to first line:', firstLine);
+        lines[0] = '## ' + firstLine;
+        processedResponse = lines.join('\n');
+      }
+    }
+    
+    // Enhanced section detection - try multiple header formats
+    let sections = processedResponse.split(/(?=^## )/gm).filter(section => section.trim());
+    
+    // If no ## headers found, try other formats
+    if (sections.length <= 1) {
+      // Try single # headers
+      sections = processedResponse.split(/(?=^# )/gm).filter(section => section.trim());
+    }
+    
+    // If still no sections, try **Bold Headers**
+    if (sections.length <= 1) {
+      sections = processedResponse.split(/(?=^\*\*[^*]+\*\*)/gm).filter(section => section.trim());
+    }
+    
+    // If still no sections, create artificial sections by paragraphs
+    if (sections.length <= 1) {
+      const paragraphs = processedResponse.split(/\n\s*\n/).filter(p => p.trim());
+      if (paragraphs.length > 1) {
+        sections = paragraphs;
+      }
+      // Removed forced sentence segmentation - we want proper headers from AI
+    }
+    
+    console.log('📊 Found sections:', sections.length, sections.map(s => s.substring(0, 50) + '...'));
     
     return sections.map((section, index) => {
       const lines = section.split('\n');
       const headerLine = lines[0];
       const content = lines.slice(1).join('\n').trim();
       
-      // Check if this is a header section (starts with ##)
+      // Enhanced header detection for multiple formats
+      let isHeader = false;
+      let headerText = '';
+      
       if (headerLine.startsWith('## ')) {
-        const headerText = headerLine.replace('## ', '').trim();
+        isHeader = true;
+        headerText = headerLine.replace('## ', '').trim();
+      } else if (headerLine.startsWith('# ')) {
+        isHeader = true;
+        headerText = headerLine.replace('# ', '').trim();
+      } else if (headerLine.match(/^\*\*[^*]+\*\*$/)) {
+        isHeader = true;
+        headerText = headerLine.replace(/\*\*/g, '').trim();
+      } else if (lines.length === 1 && headerLine.trim().length > 0 && headerLine.trim().length < 100) {
+        // Single line sections might be headers
+        isHeader = true;
+        headerText = headerLine.trim();
+      }
+      
+      if (isHeader) {
         
-        // Define colors for different section types
+        // Enhanced section color mapping for Pickles structure
         const getSectionColor = (header: string) => {
-          if (header.includes('Takeaway') || header.includes('🚀')) {
+          const headerLower = header.toLowerCase();
+          
+          // Top Takeaways (highest priority)
+          if (headerLower.includes('takeaway') || headerLower.includes('🚀') || headerLower.includes('key insights')) {
             return 'from-blue-500 to-indigo-600';
-          } else if (header.includes('Financial') || header.includes('💰')) {
+          }
+          // Financial sections
+          else if (headerLower.includes('financial') || headerLower.includes('revenue') || headerLower.includes('earnings') || headerLower.includes('💰')) {
             return 'from-green-500 to-emerald-600';
-          } else if (header.includes('Operational') || header.includes('⚙️')) {
+          }
+          // Operational sections
+          else if (headerLower.includes('operational') || headerLower.includes('operations') || headerLower.includes('performance') || headerLower.includes('⚙️')) {
             return 'from-purple-500 to-violet-600';
-          } else if (header.includes('Market') || header.includes('News') || header.includes('📰')) {
+          }
+          // Market/News sections
+          else if (headerLower.includes('market') || headerLower.includes('news') || headerLower.includes('recent') || headerLower.includes('📰')) {
             return 'from-orange-500 to-red-600';
-          } else if (header.includes('Expert') || header.includes('Analyst') || header.includes('🎯')) {
+          }
+          // Analyst sections
+          else if (headerLower.includes('analyst') || headerLower.includes('expert') || headerLower.includes('commentary') || headerLower.includes('🎯')) {
             return 'from-teal-500 to-cyan-600';
-          } else if (header.includes('Sources')) {
+          }
+          // Historical context
+          else if (headerLower.includes('historical') || headerLower.includes('context') || headerLower.includes('background')) {
+            return 'from-amber-500 to-yellow-600';
+          }
+          // Outlook/Future sections
+          else if (headerLower.includes('outlook') || headerLower.includes('future') || headerLower.includes('forecast')) {
+            return 'from-cyan-500 to-blue-600';
+          }
+          // Sources (always at end)
+          else if (headerLower.includes('sources') || headerLower.includes('references')) {
             return 'from-gray-500 to-slate-600';
           }
+          // Default gradient
           return 'from-indigo-500 to-purple-600';
         };
         
         return (
-          <div key={index} className="space-y-3">
-            {/* Card Header */}
-            <div className={`bg-gradient-to-r ${getSectionColor(headerText)} rounded-xl p-4 shadow-lg`}>
-              <h3 className="text-white font-bold text-xl flex items-center">
-                {headerText}
-              </h3>
+          <div key={index} className="mb-6">
+            {/* Enhanced Card with unified design */}
+            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-2xl transition-all duration-300 hover:scale-[1.02]">
+              {/* Card Header with gradient */}
+              <div className={`bg-gradient-to-r ${getSectionColor(headerText)} p-5`}>
+                <h3 className="text-white font-bold text-xl flex items-center">
+                  <div className="w-2 h-8 bg-white/30 rounded-full mr-3"></div>
+                  {headerText}
+                </h3>
+              </div>
+              
+              {/* Card Content */}
+              {content && (
+                <div className="p-6 bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-900">
+                  <div className="prose dark:prose-invert max-w-none prose-lg">
+                    <div 
+                      className="text-gray-900 dark:text-gray-100 text-lg leading-relaxed"
+                      dangerouslySetInnerHTML={{
+                        __html: processMarkdown(content)
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
-            
-            {/* Card Content */}
-            {content && (
-              <div className="bg-white/50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-200/50 dark:border-gray-700/50 backdrop-blur-sm">
+          </div>
+        );
+      } else {
+        // Non-header content - create artificial header based on content
+        const artificialHeader = `Section ${index + 1}`;
+        let smartHeader = artificialHeader;
+        
+        // Try to create a smart header from the first sentence
+        const firstSentence = section.split('.')[0]?.trim();
+        if (firstSentence && firstSentence.length > 10 && firstSentence.length < 80) {
+          smartHeader = firstSentence.replace(/^(the|a|an)\s+/i, '').replace(/[^a-zA-Z0-9\s]/g, '').trim();
+          if (smartHeader.length < 5) smartHeader = artificialHeader;
+        }
+        
+        return (
+          <div key={index} className="mb-6">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-xl transition-all duration-300">
+              {/* Add artificial header for better structure */}
+              <div className="bg-gradient-to-r from-slate-500 to-gray-600 p-4">
+                <h3 className="text-white font-semibold text-lg flex items-center">
+                  <div className="w-2 h-6 bg-white/30 rounded-full mr-3"></div>
+                  {smartHeader}
+                </h3>
+              </div>
+              <div className="p-6 bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-900">
                 <div className="prose dark:prose-invert max-w-none prose-lg">
                   <div 
-                    className="text-gray-900 dark:text-gray-100 text-lg"
-                    style={{ lineHeight: '1.4' }}
+                    className="text-gray-900 dark:text-gray-100 leading-relaxed text-lg font-medium"
                     dangerouslySetInnerHTML={{
-                      __html: processMarkdown(content)
+                      __html: processMarkdown(section)
                     }}
                   />
                 </div>
               </div>
-            )}
-          </div>
-        );
-      } else {
-        // Non-header content
-        return (
-          <div key={index} className="bg-white/50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-200/50 dark:border-gray-700/50 backdrop-blur-sm">
-            <div className="prose dark:prose-invert max-w-none prose-lg">
-              <div 
-                className="text-gray-900 dark:text-gray-100 leading-relaxed text-lg font-medium"
-                dangerouslySetInnerHTML={{
-                  __html: processMarkdown(section)
-                }}
-              />
             </div>
           </div>
         );

@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { NetworkState } from '../../../types';
-import { generateLLMPromptForAI } from '../../../utils/promptGenerator';
+import { generateLLMPromptForAI, MagicToolsInputs } from '../../../utils/promptGenerator';
 
 interface EnhancedPromptDisplayProps {
   keyword: string;
   networkState: NetworkState;
   generatedPrompt: string;
+  magicToolsInputs?: MagicToolsInputs;
 }
 
 const EnhancedPromptDisplay: React.FC<EnhancedPromptDisplayProps> = ({
   keyword,
   networkState,
-  generatedPrompt
+  generatedPrompt,
+  magicToolsInputs
 }) => {
   const [enhancedPrompt, setEnhancedPrompt] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -29,7 +31,7 @@ const EnhancedPromptDisplay: React.FC<EnhancedPromptDisplayProps> = ({
       setError(null);
 
       try {
-        const enhanced = await generateLLMPromptForAI(keyword, networkState);
+        const enhanced = await generateLLMPromptForAI(keyword, networkState, magicToolsInputs);
         setEnhancedPrompt(enhanced);
       } catch (err) {
         console.error('Error generating enhanced prompt:', err);
@@ -41,7 +43,7 @@ const EnhancedPromptDisplay: React.FC<EnhancedPromptDisplayProps> = ({
     };
 
     loadEnhancedPrompt();
-  }, [keyword, networkState, generatedPrompt]);
+  }, [keyword, networkState, generatedPrompt, magicToolsInputs]);
 
   return (
     <pre className="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-wrap overflow-x-auto max-h-40 overflow-y-auto bg-slate-50 dark:bg-slate-900 p-2 rounded border">

@@ -149,3 +149,6 @@ export interface PromptEnhancementInput {
   created_at?: string;
   updated_at?: string;
 }
+
+// Export UI component types
+export * from './ui';

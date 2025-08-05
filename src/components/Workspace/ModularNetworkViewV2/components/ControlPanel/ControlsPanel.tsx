@@ -16,13 +16,11 @@ interface ControlsPanelProps {
   showAIEnhancementsPanel?: boolean;
   showResponseStructurePanel?: boolean;
   showEnhancedPromptPanel?: boolean;
+  showRefinePanel?: boolean;
   onToggleAIEnhancements?: () => void;
   onToggleResponseStructure?: () => void;
   onToggleEnhancedPrompt?: () => void;
-  // Copy functionality props
-  generatedPrompt?: string;
-  promptCopied?: boolean;
-  onCopyPrompt?: () => void;
+  onToggleRefine?: () => void;
 }
 
 /**
@@ -44,13 +42,11 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
   showAIEnhancementsPanel,
   showResponseStructurePanel,
   showEnhancedPromptPanel,
+  showRefinePanel,
   onToggleAIEnhancements,
   onToggleResponseStructure,
   onToggleEnhancedPrompt,
-  // Copy functionality props
-  generatedPrompt = '',
-  promptCopied = false,
-  onCopyPrompt,
+  onToggleRefine,
 }) => {
   console.log('🔧 ControlsPanel received props:', {
     onToggleAIEnhancements: !!onToggleAIEnhancements,
@@ -100,12 +96,11 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
             showAIEnhancementsPanel={showAIEnhancementsPanel || false}
             showResponseStructurePanel={showResponseStructurePanel || false}
             showEnhancedPromptPanel={showEnhancedPromptPanel || false}
+            showRefinePanel={showRefinePanel || false}
             onToggleAIEnhancements={onToggleAIEnhancements || (() => {})}
             onToggleResponseStructure={onToggleResponseStructure || (() => {})}
             onToggleEnhancedPrompt={onToggleEnhancedPrompt || (() => {})}
-            generatedPrompt={generatedPrompt}
-            promptCopied={promptCopied}
-            onCopyPrompt={onCopyPrompt || (() => {})}
+            onToggleRefine={onToggleRefine || (() => {})}
             useBulbMode={useBulbMode}
             setUseBulbMode={setUseBulbMode}
           />
