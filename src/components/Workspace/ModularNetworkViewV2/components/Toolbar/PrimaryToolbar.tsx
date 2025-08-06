@@ -32,9 +32,6 @@ export const PrimaryToolbar: React.FC<PrimaryToolbarProps> = ({
           <h1 className={`font-semibold text-gray-900 dark:text-gray-100 ${isMobile ? 'text-lg' : 'text-xl'}`}>
             Network View
           </h1>
-          <div className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">
-            Modular V2
-          </div>
         </div>
 
         {/* Right side - Actions */}

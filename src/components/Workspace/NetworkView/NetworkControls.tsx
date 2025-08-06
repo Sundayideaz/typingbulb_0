@@ -21,6 +21,8 @@ interface NetworkControlsProps {
   onToggleAIEnhancements?: () => void;
   onToggleResponseStructure?: () => void;
   onToggleEnhancedPrompt?: () => void;
+  // Mobile awareness
+  isMobileView?: boolean;
 }
 
 const NetworkControls: React.FC<NetworkControlsProps> = ({
@@ -36,7 +38,8 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   showEnhancedPromptPanel,
   onToggleAIEnhancements,
   onToggleResponseStructure,
-  onToggleEnhancedPrompt
+  onToggleEnhancedPrompt,
+  isMobileView = false
 }) => {
   console.log('🔧 NetworkControls received props:', {
     onToggleAIEnhancements: !!onToggleAIEnhancements,
@@ -366,12 +369,14 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
           <>
             {/* Keyword Input */}
             <div className="space-y-2">
-              <div>
-                <h4 className="font-medium text-slate-800 dark:text-slate-200 mb-1">Real-time Activation</h4>
-                <p className="text-sm text-slate-600 dark:text-slate-400 mb-2">
-                  Type keywords to activate relevant nodes instantly
-                </p>
-              </div>
+              {!isMobileView && (
+                <div>
+                  <h4 className="font-medium text-slate-800 dark:text-slate-200 mb-1">Real-time Activation</h4>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 mb-2">
+                    Type keywords to activate relevant nodes instantly
+                  </p>
+                </div>
+              )}
               
               <div className="space-y-2">
                 <div className="flex space-x-2">
@@ -402,36 +407,38 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                 
                 {/* Bulb Mode Toggle moved to Magic Tools card - removed duplicate */}
                 
-                {/* Quick Keywords */}
-                <div className="space-y-2">
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    Quick Keywords from {currentProject.name}:
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {quickKeywords.length > 0 ? (
-                      quickKeywords.map((quickKeyword: string) => (
-                        <button
-                          key={quickKeyword}
-                          onClick={() => handleQuickKeyword(quickKeyword)}
-                          className={`px-3 py-1 text-sm rounded-full transition-colors touch-manipulation ${
-                            keyword === quickKeyword
-                              ? 'bg-blue-500 text-white'
-                              : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-800/50 active:bg-blue-300 dark:active:bg-blue-800'
-                          }`}
-                        >
-                          {quickKeyword}
-                        </button>
-                      ))
-                    ) : (
-                      <p className="text-xs text-slate-400 dark:text-slate-500 italic">
-                        No keywords found in current project nodes
-                      </p>
-                    )}
+                {/* Quick Keywords - Hidden on mobile */}
+                {!isMobileView && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                      Quick Keywords from {currentProject.name}:
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {quickKeywords.length > 0 ? (
+                        quickKeywords.map((quickKeyword: string) => (
+                          <button
+                            key={quickKeyword}
+                            onClick={() => handleQuickKeyword(quickKeyword)}
+                            className={`px-3 py-1 text-sm rounded-full transition-colors touch-manipulation ${
+                              keyword === quickKeyword
+                                ? 'bg-blue-500 text-white'
+                                : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-800/50 active:bg-blue-300 dark:active:bg-blue-800'
+                            }`}
+                          >
+                            {quickKeyword}
+                          </button>
+                        ))
+                      ) : (
+                        <p className="text-xs text-slate-400 dark:text-slate-500 italic">
+                          No keywords found in current project nodes
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
 
-                {/* Current Activation Status */}
-                {keyword && activeNodes.length > 0 && (
+                {/* Current Activation Status - Hidden on mobile */}
+                {!isMobileView && keyword && activeNodes.length > 0 && (
                   <div className="p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800/30 rounded-lg">
                     <div className="flex items-center space-x-2 mb-1">
                       <Send className="w-4 h-4 text-green-600 dark:text-green-400" />
@@ -445,8 +452,8 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                   </div>
                 )}
 
-                {/* No matches indicator */}
-                {keyword && activeNodes.length === 0 && !isProcessing && !isTyping && (
+                {/* No matches indicator - Hidden on mobile */}
+                {!isMobileView && keyword && activeNodes.length === 0 && !isProcessing && !isTyping && (
                   <div className="p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800/30 rounded-lg">
                     <div className="flex items-center space-x-2 mb-1">
                       <Search className="w-4 h-4 text-yellow-600 dark:text-yellow-400" />

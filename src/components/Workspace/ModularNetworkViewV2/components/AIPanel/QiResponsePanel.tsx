@@ -557,7 +557,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
         
         return (
           <div key={index} className="mb-6">
-            {/* Enhanced Card with unified design */}
+            {/* Enhanced Card with unified design - EXACT DESKTOP REPLICA */}
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-2xl transition-all duration-300 hover:scale-[1.02]">
               {/* Card Header with gradient */}
               <div className={`bg-gradient-to-r ${getSectionColor(headerText)} p-5`}>
@@ -650,10 +650,11 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
   return (
     <div
       ref={panelRef}
-      className="fixed top-0 right-0 h-full bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 shadow-2xl z-40 flex flex-col transform transition-transform duration-300 ease-in-out"
+      className="h-full bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 shadow-2xl flex flex-col flex-shrink-0"
       style={{ 
         width: `${width}px`,
-        transform: 'translateX(0)', // Ensures panel slides in smoothly
+        minWidth: `${width}px`,
+        maxWidth: `${width}px`,
         fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
       }}
     >

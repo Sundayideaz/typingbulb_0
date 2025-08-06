@@ -54,54 +54,154 @@ const MobileAIResponse: React.FC<MobileAIResponseProps> = ({
     return 'from-indigo-500 to-purple-600';
   };
 
+  // Section-aware citation stripping - preserves citations in Sources section
+  const stripCitationsSelectively = (text: string) => {
+    // Split into sections first to identify Sources section
+    const sections = text.split(/(?=^## )/gm);
+    
+    return sections.map(section => {
+      const lines = section.split('\n');
+      const headerLine = lines[0];
+      
+      // Check if this is a Sources section - preserve all citations here
+      if (headerLine && (headerLine.toLowerCase().includes('sources') || 
+                        headerLine.toLowerCase().includes('references') ||
+                        headerLine.toLowerCase().includes('citations'))) {
+        console.log('🔗 PRESERVING: Sources section found, keeping all citations');
+        return section; // Return unchanged
+      }
+      
+      // For all other sections, strip citations
+      return section
+        // CRITICAL: Strip markdown links [text](url) - replace with just the text
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        // CRITICAL: Strip parenthetical citations like (source.com), (website.com), etc.
+        .replace(/\([^)]*\.(com|org|net|edu|gov|io|co|uk|ca|au)[^)]*\)/gi, '')
+        // CRITICAL: Strip standalone URLs that might slip through
+        .replace(/https?:\/\/[^\s<>"]+/gi, '')
+        // CRITICAL: Strip reference-style citations like [1], [2], etc.
+        .replace(/\[\d+\]/g, '')
+        // Clean up any remaining double spaces from removed citations (but preserve line breaks)
+        .replace(/[ \t]{2,}/g, ' ')
+        // Clean up empty parentheses left from citation removal
+        .replace(/\(\s*\)/g, '')
+        // Clean up double periods or commas from citation removal
+        .replace(/[.,]{2,}/g, '.')
+        // Clean up spaces before punctuation
+        .replace(/\s+([.,;!?])/g, '$1');
+    }).join('\n').trim();
+  };
+
   // Enhanced response renderer (from desktop version)
   const renderEnhancedResponse = (response: string) => {
     if (!response) return null;
 
-    const processedResponse = replaceDynamicTakeaways(response);
-    const sections = processedResponse.split(/(?=^## )/gm).filter(section => section.trim());
+    // Debug: Log original response
+    console.log('🔴 MOBILE - ORIGINAL AI Response:', response.substring(0, 500) + '...');
+    console.log('🔴 MOBILE - Contains ## headers:', response.includes('##'));
+
+    // Apply dynamic takeaways replacement
+    let processedResponse = replaceDynamicTakeaways(response);
+    
+    // Strip citations selectively (preserve in Sources section)
+    processedResponse = stripCitationsSelectively(processedResponse);
+    
+    // FIX: Add missing ## header to first section if it's missing
+    const lines = processedResponse.split('\n');
+    if (lines.length > 0 && !lines[0].startsWith('##') && !lines[0].startsWith('#')) {
+      const firstLine = lines[0].trim();
+      if (firstLine.length > 0 && firstLine.length < 100 &&
+          (firstLine.includes('Takeaway') || firstLine.includes('Key') || firstLine.includes('Summary'))) {
+        console.log('🔧 MOBILE - FIXING: Adding ## to first line:', firstLine);
+        lines[0] = '## ' + firstLine;
+        processedResponse = lines.join('\n');
+      }
+    }
+    
+    // Enhanced section detection - try multiple header formats
+    let sections = processedResponse.split(/(?=^## )/gm).filter(section => section.trim());
+    
+    // If no ## headers found, try other formats
+    if (sections.length <= 1) {
+      sections = processedResponse.split(/(?=^# )/gm).filter(section => section.trim());
+    }
+    
+    // If still no sections, try **Bold Headers**
+    if (sections.length <= 1) {
+      sections = processedResponse.split(/(?=^\*\*[^*]+\*\*)/gm).filter(section => section.trim());
+    }
+    
+    console.log('📊 MOBILE - Found sections:', sections.length, sections.map(s => s.substring(0, 50) + '...'));
     
     return sections.map((section, index) => {
       const lines = section.split('\n');
       const headerLine = lines[0];
       const content = lines.slice(1).join('\n').trim();
       
+      // Enhanced header detection for multiple formats
+      let isHeader = false;
+      let headerText = '';
+      
       if (headerLine.startsWith('## ')) {
-        const headerText = headerLine.replace('## ', '').trim();
-        
+        isHeader = true;
+        headerText = headerLine.replace('## ', '').trim();
+      } else if (headerLine.startsWith('# ')) {
+        isHeader = true;
+        headerText = headerLine.replace('# ', '').trim();
+      } else if (headerLine.match(/^\*\*[^*]+\*\*$/)) {
+        isHeader = true;
+        headerText = headerLine.replace(/\*\*/g, '').trim();
+      } else if (lines.length === 1 && headerLine.trim().length > 0 && headerLine.trim().length < 100) {
+        // Single line sections might be headers
+        isHeader = true;
+        headerText = headerLine.trim();
+      }
+      
+      if (isHeader) {
         return (
-          <div key={index} className="space-y-3">
-            <div className={`bg-gradient-to-r ${getSectionColor(headerText)} rounded-xl p-4 shadow-lg`}>
-              <h3 className="text-white font-bold text-xl flex items-center">
-                {headerText}
-              </h3>
+          <div key={index} className="mb-6">
+            {/* Enhanced Card with unified design - EXACT DESKTOP REPLICA */}
+            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-2xl transition-all duration-300 hover:scale-[1.02]">
+              {/* Card Header with gradient */}
+              <div className={`bg-gradient-to-r ${getSectionColor(headerText)} p-5`}>
+                <h3 className="text-white font-bold text-xl flex items-center">
+                  <div className="w-2 h-8 bg-white/30 rounded-full mr-3"></div>
+                  {headerText}
+                </h3>
+              </div>
+              
+              {/* Card Content */}
+              {content && (
+                <div className="p-6 bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-900">
+                  <div className="prose dark:prose-invert max-w-none prose-lg">
+                    <div 
+                      className="text-gray-900 dark:text-gray-100 text-lg leading-relaxed"
+                      dangerouslySetInnerHTML={{
+                        __html: processMarkdown(content)
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
-            
-            {content && (
-              <div className="bg-white/50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-200/50 dark:border-gray-700/50 backdrop-blur-sm">
+          </div>
+        );
+      } else {
+        // Non-header content - render as clean content without forced headers
+        return (
+          <div key={index} className="mb-6">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+              <div className="p-6 bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-900">
                 <div className="prose dark:prose-invert max-w-none prose-lg">
                   <div 
-                    className="text-gray-900 dark:text-gray-100 text-lg"
-                    style={{ lineHeight: '1.4' }}
+                    className="text-gray-900 dark:text-gray-100 leading-relaxed text-lg"
                     dangerouslySetInnerHTML={{
-                      __html: processMarkdown(content)
+                      __html: processMarkdown(section)
                     }}
                   />
                 </div>
               </div>
-            )}
-          </div>
-        );
-      } else {
-        return (
-          <div key={index} className="bg-white/50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-200/50 dark:border-gray-700/50 backdrop-blur-sm">
-            <div 
-              className="text-gray-900 dark:text-gray-100 text-lg"
-              style={{ lineHeight: '1.4' }}
-              dangerouslySetInnerHTML={{
-                __html: processMarkdown(section)
-              }}
-            />
+            </div>
           </div>
         );
       }

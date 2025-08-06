@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useNetworkState } from '../../../hooks/useNetworkState';
 import { useProjectManager } from '../../../hooks/useProjectManager';
 import { NetworkCanvas } from './components/NetworkDisplay/NetworkCanvas';
 import NetworkMetrics from '../ModularNetworkView/components/NetworkDisplay/NetworkMetrics';
-import ZoomControls from '../ModularNetworkView/components/NetworkDisplay/ZoomControls';
+
 // import SearchAndFilter from '../ModularNetworkView/components/ControlPanel/SearchAndFilter'; // Removed - component is hidden
 
 import AIEnhancementsPanel from '../ModularNetworkView/components/ControlPanel/AIEnhancementsPanel';
@@ -131,6 +132,7 @@ const AuthReadyModularNetworkView: React.FC = () => {
   const networkState = realNetworkState || mockNetworkState;
   const currentProject = realCurrentProject || mockCurrentProject;
   const { isMobile, isMobileView } = useResponsive();
+  const navigate = useNavigate();
   
   // AI Provider for Qi Response functionality
   const {
@@ -159,7 +161,7 @@ const AuthReadyModularNetworkView: React.FC = () => {
   // const [showInactive, setShowInactive] = useState(true); // Unused - SearchAndFilter is hidden
   const [selectedLayer, setSelectedLayer] = useState<string | null>(null);
   const [zoomLevel, setZoomLevel] = useState(1.0);
-  const [showLabels, setShowLabels] = useState(true);
+  const [showLabels] = useState(true);
   
   // Salt/NoSalt (AI Enhancement) functionality
   const [useBulbMode, setUseBulbModeState] = useState(true);
@@ -279,18 +281,7 @@ const AuthReadyModularNetworkView: React.FC = () => {
     console.log('✅ Network reset completed');
   }, [resetNetwork]);
   
-  // Zoom controls handlers
-  const handleZoomIn = React.useCallback(() => {
-    setZoomLevel(prev => Math.min(prev * 1.2, 3.0));
-  }, []);
-  
-  const handleZoomOut = React.useCallback(() => {
-    setZoomLevel(prev => Math.max(prev / 1.2, 0.3));
-  }, []);
-  
-  const handleResetZoom = React.useCallback(() => {
-    setZoomLevel(1.0);
-  }, []);
+  // Zoom controls are handled directly in NetworkCanvas component
   
   // Auto-generate prompt when network state changes (matching original version)
   useEffect(() => {
@@ -337,6 +328,25 @@ const AuthReadyModularNetworkView: React.FC = () => {
   // Send to LLM function with real AI integration (matching original version)
   const sendToLLM = useCallback(async () => {
     // SendToLLM called
+    
+    // Auto-redirect to mobile view on mobile devices for better UI
+    if (isMobile) {
+      console.log('📱 Mobile device detected - redirecting to /mobile for better UI');
+      
+      // Preserve query and context when redirecting to mobile
+      const queryParams = new URLSearchParams();
+      if (keyword) queryParams.set('query', keyword);
+      if (generatedPrompt) queryParams.set('prompt', generatedPrompt);
+      if (pepperContent) queryParams.set('pepper', pepperContent);
+      if (picklesContent) queryParams.set('pickles', picklesContent);
+      if (refineContent) queryParams.set('refine', refineContent);
+      
+      const redirectUrl = queryParams.toString() ? `/mobile?${queryParams.toString()}` : '/mobile';
+      console.log('🔄 Redirecting with preserved data:', redirectUrl);
+      
+      navigate(redirectUrl);
+      return;
+    }
     
     if (!generatedPrompt) {
       setShowAIPanel(true);
@@ -386,7 +396,7 @@ const AuthReadyModularNetworkView: React.FC = () => {
     } finally {
       setIsLoadingAIResponse(false);
     }
-  }, [generatedPrompt, currentApiKey, selectedProvider]);
+  }, [generatedPrompt, currentApiKey, selectedProvider, isMobile, navigate, keyword, networkState, pepperContent, picklesContent, refineContent]);
   
 
 
@@ -485,13 +495,8 @@ const AuthReadyModularNetworkView: React.FC = () => {
 
   return (
     <div className="h-screen w-screen flex flex-col bg-white dark:bg-gray-900 overflow-hidden">
-      {/* Primary Toolbar - Responsive to AI Panel */}
-      <div 
-        className="transition-all duration-300 ease-in-out"
-        style={{
-          marginRight: showAIPanel && !isMobileView ? `${aiPanelWidth}px` : '0px'
-        }}
-      >
+      {/* Primary Toolbar - Full Width */}
+      <div className="flex-shrink-0">
         <PrimaryToolbar
           onToggleAI={() => setShowAIPanel(!showAIPanel)}
           onReset={handleReset}
@@ -500,31 +505,28 @@ const AuthReadyModularNetworkView: React.FC = () => {
         />
       </div>
 
-      {/* Network Metrics - Responsive to AI Panel */}
-      <div 
-        className="transition-all duration-300 ease-in-out"
-        style={{
-          marginRight: showAIPanel && !isMobileView ? `${aiPanelWidth}px` : '0px'
-        }}
-      >
-        <NetworkMetrics networkState={{
-          ...networkState,
-          useBulbMode: useBulbMode,
-          keyword: keyword,
-          generatedPrompt: generatedPrompt,
-          responseStructureItems: responseStructureItems,
-          showLLMPrompt: true,
-          promptCopied: false,
-          isLoadingAIResponse: isLoadingAIResponse,
-          aiResponse: aiResponse,
-          showAIPanel: showAIPanel,
-          pendingLLMRequest: false,
-          showApiKeyInput: false
-        } as unknown as NetworkViewState & AIState & PromptState} />
-      </div>
+      {/* Network Metrics - Hidden on mobile, visible on desktop */}
+      {!isMobileView && (
+        <div className="flex-shrink-0 min-w-0 overflow-hidden">
+          <NetworkMetrics networkState={{
+            ...networkState,
+            useBulbMode: useBulbMode,
+            keyword: keyword,
+            generatedPrompt: generatedPrompt,
+            responseStructureItems: responseStructureItems,
+            showLLMPrompt: true,
+            promptCopied: false,
+            isLoadingAIResponse: isLoadingAIResponse,
+            aiResponse: aiResponse,
+            showAIPanel: showAIPanel,
+            pendingLLMRequest: false,
+            showApiKeyInput: false
+          } as unknown as NetworkViewState & AIState & PromptState} />
+        </div>
+      )}
 
-      {/* Main Content Area - Full Screen Responsive */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
+      {/* Main Content Area - Responsive Flexbox Layout */}
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0 relative">
         {/* Left Panel - Controls - Responsive */}
         <div className={`
           ${isMobileView 
@@ -554,16 +556,16 @@ const AuthReadyModularNetworkView: React.FC = () => {
               
               {/* Scrollable Content Area */}
               <div className="flex-1 overflow-y-auto min-h-0">
-                {/* Magic Panels - Moved up for better visibility */}
+                {/* Magic Panels - Hidden on mobile, visible on desktop */}
                 <AIEnhancementsPanel
-                  isVisible={showAIEnhancementsPanel && useBulbMode}
+                  isVisible={showAIEnhancementsPanel && useBulbMode && !isMobileView}
                   onClose={() => setShowAIEnhancementsPanel(false)}
                   pepperContent={pepperContent}
                   onPepperContentChange={setPepperContent}
                 />
                 
                 <ResponseStructurePanel
-                  isVisible={showResponseStructurePanel && useBulbMode}
+                  isVisible={showResponseStructurePanel && useBulbMode && !isMobileView}
                   onClose={() => setShowResponseStructurePanel(false)}
                   takeawaysCount={takeawaysCount}
                   onTakeawaysCountChange={setTakeawaysCount}
@@ -572,7 +574,7 @@ const AuthReadyModularNetworkView: React.FC = () => {
                 
                 {/* Enhanced Prompt Panel - Integrated into Magic Tools */}
                 <EnhancedPromptPanel
-                  isVisible={showEnhancedPromptPanel && useBulbMode}
+                  isVisible={showEnhancedPromptPanel && useBulbMode && !isMobileView}
                   onClose={() => setShowEnhancedPromptPanel(false)}
                   keyword={keyword}
                   networkState={networkState}
@@ -588,7 +590,7 @@ const AuthReadyModularNetworkView: React.FC = () => {
                 
                 {/* Refine Panel - Refinement Instructions */}
                 <RefinePanel
-                  isVisible={showRefinePanel && useBulbMode}
+                  isVisible={showRefinePanel && useBulbMode && !isMobileView}
                   onClose={() => setShowRefinePanel(false)}
                   refineContent={refineContent}
                   onRefineContentChange={setRefineContent}
@@ -613,6 +615,7 @@ const AuthReadyModularNetworkView: React.FC = () => {
                     showResponseStructurePanel={showResponseStructurePanel}
                     showEnhancedPromptPanel={showEnhancedPromptPanel}
                     showRefinePanel={showRefinePanel}
+                    isMobileView={isMobileView}
                     onToggleAIEnhancements={() => {
                       if (!useBulbMode) {
                         console.log('📵 Cannot toggle AI Enhancements - NoSalt mode is active');
@@ -680,15 +683,11 @@ const AuthReadyModularNetworkView: React.FC = () => {
             />
         </div>
 
-        {/* Center - Network Visualization - Full Screen Responsive */}
+        {/* Center - Network Visualization - Responsive Flex */}
         <div className={`
-          flex-1 relative transition-all duration-300 ease-in-out min-w-0 min-h-0
+          flex-1 relative min-w-0 min-h-0
           ${isMobileView ? 'order-1' : ''}
         `}
-        style={{
-          marginRight: showAIPanel && !isMobileView ? `${aiPanelWidth}px` : '0px',
-          marginBottom: showAIPanel && isMobileView ? `${Math.min(aiPanelWidth, 300)}px` : '0px'
-        }}
         >
           <NetworkCanvas
             networkState={networkState}
@@ -698,32 +697,13 @@ const AuthReadyModularNetworkView: React.FC = () => {
             showLabels={showLabels}
             selectedLayer={selectedLayer ? parseInt(selectedLayer, 10) : undefined}
             showInactive={true} // Default to true since SearchAndFilter is hidden
+            isMobileView={isMobileView}
             className="w-full h-full min-w-0 min-h-0"
           />
           
-          {/* Zoom Controls */}
-          <ZoomControls
-            zoomLevel={zoomLevel}
-            onZoomIn={handleZoomIn}
-            onZoomOut={handleZoomOut}
-            onResetZoom={handleResetZoom}
-            showLabels={showLabels}
-            onToggleLabels={() => setShowLabels(!showLabels)}
-          />
+          {/* Zoom Controls - REMOVED: Non-functional, using NetworkCanvas metrics instead */}
 
-          {/* Mobile Controls Overlay */}
-          {isMobileView && (
-            <div className="absolute bottom-4 left-4 right-4">
-              <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 max-h-60 overflow-y-auto">
-                <ControlsPanel
-                  networkState={networkState}
-                  currentProject={currentProject}
-                  onReset={handleReset}
-                  compact={true}
-                />
-              </div>
-            </div>
-          )}
+          {/* Mobile Controls Overlay - REMOVED: Duplicate controls, using left panel instead */}
         </div>
 
         {/* Right Panel - AI & Prompt Panels */}

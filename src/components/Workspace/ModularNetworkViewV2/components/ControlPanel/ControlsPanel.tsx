@@ -21,6 +21,8 @@ interface ControlsPanelProps {
   onToggleResponseStructure?: () => void;
   onToggleEnhancedPrompt?: () => void;
   onToggleRefine?: () => void;
+  // Mobile awareness
+  isMobileView?: boolean;
 }
 
 /**
@@ -47,6 +49,8 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
   onToggleResponseStructure,
   onToggleEnhancedPrompt,
   onToggleRefine,
+  // Mobile awareness
+  isMobileView = false,
 }) => {
   console.log('🔧 ControlsPanel received props:', {
     onToggleAIEnhancements: !!onToggleAIEnhancements,
@@ -89,8 +93,8 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
         )}
       </div>
 
-      {/* Magic Tools Bar - New Modular Implementation */}
-      {useBulbMode !== undefined && setUseBulbMode && (
+      {/* Magic Tools Bar - Hidden on mobile, visible on desktop */}
+      {useBulbMode !== undefined && setUseBulbMode && !isMobileView && (
         <div className="mb-4">
           <MagicToolsBar
             showAIEnhancementsPanel={showAIEnhancementsPanel || false}
@@ -123,6 +127,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
           onToggleAIEnhancements={onToggleAIEnhancements}
           onToggleResponseStructure={onToggleResponseStructure}
           onToggleEnhancedPrompt={onToggleEnhancedPrompt}
+          isMobileView={isMobileView}
         />
       </div>
 

@@ -1,5 +1,4 @@
-import { NetworkState, Node } from '../types';
-import { nodeInstructionsService } from '../services/nodeInstructionsService';
+import { NetworkState } from '../types';
 import { extractContextualInfoEnhanced } from './enhancedContextualExtraction';
 
 // Magic Tools inputs interface
@@ -221,172 +220,76 @@ export const getActivatedNodesSummary = (networkState: NetworkState): string => 
   return `${activatedNodes.length}N`;
 }
 
+
+
 /**
- * Generates a prompt for AI API calls with mandatory instructions included
+ * Generates an AI-optimized prompt with Magic Tools integration and mandatory formatting
+ * This is the enhanced version used for AI processing with strict response structure requirements
  * @param query The user's original query/question
- * @param networkState The current network state containing activated nodes
- * @param magicToolsInputs Optional Magic Tools inputs (Pepper, Pickles, Charms, Refine)
- * @returns A structured prompt with mandatory instructions for AI processing
+ * @param networkState The current network state containing activated nodes (can be null for mobile)
+ * @param magicToolsInputs Magic Tools inputs (Pepper, Pickles, Charms, Refine)
+ * @returns A structured prompt optimized for AI with mandatory formatting instructions
  */
-export const generateLLMPromptForAI = async (query: string, networkState: NetworkState, magicToolsInputs?: MagicToolsInputs): Promise<string> => {
-  // CRITICAL: Start with the original user query
-  let prompt = `USER QUERY: "${query}"
-
-`;
+export const generateLLMPromptForAI = async (query: string, networkState: NetworkState | null, magicToolsInputs?: MagicToolsInputs): Promise<string> => {
+  // Generate base prompt using existing logic
+  const basePrompt = networkState ? 
+    generateLLMPrompt(query, networkState, magicToolsInputs) : 
+    query;
   
-  // Then add the network-based contextual information with Magic Tools inputs
-  const networkContext = generateLLMPrompt(query, networkState, magicToolsInputs);
-  prompt += networkContext;
+  let enhancedPrompt = basePrompt;
   
-  if (!networkState || !query) {
-    return prompt;
-  }
-
-  // Get all activated nodes
-  const activatedNodes = networkState.nodes.filter(node => node.activated);
-  
-  // If no activated nodes, still add basic instructional text for AI processing
-  if (activatedNodes.length === 0) {
-    // Add basic instructional text even without activated nodes
-    prompt += `\n\nWhen answering this question, please focus on providing comprehensive, well-structured insights.\n\n`;
-    return prompt;
-  }
-
-  // Extract sector and peer information for mandatory instructions
-  let sectorName = '';
-  let peerCompanies = '';
-  
-  // Find activated nodes with category information
-  const activatedNodesWithCategory = activatedNodes.filter(node => node.activationCategoryName);
-  
-  // Extract sector information from Sectors node
-  const sectorsNode = activatedNodesWithCategory.find(node => node.name === 'Sectors');
-  if (sectorsNode?.activationCategoryName) {
-    sectorName = sectorsNode.activationCategoryName;
-  }
-  
-  // Extract peer companies from Peers node
-  const peersNode = activatedNodesWithCategory.find(node => node.name === 'Peers');
-  if (peersNode?.activationCategoryName) {
-    peerCompanies = peersNode.activationCategoryName;
-  }
-  
-  // Add instructional text that was removed from regular view
-  // First, we need to regenerate the keywords and layer information
-  const nodesByLayer: { [layerKey: string]: Node[] } = {};
-  activatedNodes.forEach(node => {
-    const layerKey = node.layer || 'unknown';
-    if (!nodesByLayer[layerKey]) {
-      nodesByLayer[layerKey] = [];
+  // Add Magic Tools content if provided
+  if (magicToolsInputs) {
+    // Add Pepper content (AI Enhancements)
+    if (magicToolsInputs.pepperContent && magicToolsInputs.pepperContent.trim()) {
+      enhancedPrompt += `\n\n🌶️ AI ENHANCEMENTS (PEPPER):\n${magicToolsInputs.pepperContent}`;
     }
-    nodesByLayer[layerKey].push(node);
-  });
-  
-  // Get relevant layers (Hidden Layer 2 and deeper)
-  const HIDDEN_LAYER_2_ID = 'cdb93091-092f-4178-8a3b-9c1689925d34';
-  const OUTPUT_LAYER_ID = '0a2f3409-cfcf-4a1f-9310-814f1fe5feb6';
-  const LAYER_4_ID = '15c2644e-ea41-414e-809f-df55a4fc336a';
-  
-  const relevantLayers = Object.keys(nodesByLayer).filter(layerKey => {
-    if (layerKey === HIDDEN_LAYER_2_ID || layerKey === OUTPUT_LAYER_ID || layerKey === LAYER_4_ID) {
-      return true;
+    
+    // Add Pickles content (Response Structure) 
+    if (magicToolsInputs.picklesContent && magicToolsInputs.picklesContent.trim()) {
+      enhancedPrompt += `\n\n🥒 RESPONSE STRUCTURE (PICKLES):\n${magicToolsInputs.picklesContent}`;
     }
-    if (!isNaN(Number(layerKey))) {
-      return Number(layerKey) >= 2;
+    
+    // Add Charms content (Enhanced Prompt)
+    if (magicToolsInputs.charmsContent && magicToolsInputs.charmsContent.trim()) {
+      enhancedPrompt += `\n\n✨ ENHANCED PROMPT (CHARMS):\n${magicToolsInputs.charmsContent}`;
     }
-    const layerName = layerKey.toLowerCase();
-    return layerName.includes('hidden layer 2') || layerName.includes('hidden_layer_2') || 
-           layerName.includes('layer2') || layerName.includes('layer_2') || 
-           layerName.includes('hidden2') || layerName.includes('hidden 2') ||
-           layerKey === 'Hidden Layer 2' || layerKey === '2';
-  });
-  
-  // Collect all keywords from relevant layers
-  const allKeywords = new Set<string>();
-  relevantLayers.forEach(layerKey => {
-    const layerNodes = nodesByLayer[layerKey] || [];
-    layerNodes.forEach(node => {
-      if (node.name && node.name.trim() !== '') {
-        allKeywords.add(node.name.toLowerCase());
-      }
-    });
-  });
-  
-  // Get node names for specific instructions
-  const activatedNodeNames = activatedNodes.map(node => node.name.toLowerCase());
-  
-  // Add node-specific instructions first (these take priority)
-  try {
-    const nodeSpecificInstructions = await nodeInstructionsService.getInstructionsForNodes(activatedNodeNames);
-    if (nodeSpecificInstructions.length > 0) {
-      nodeSpecificInstructions.forEach((instruction: string) => {
-        prompt += `\n\n${instruction}\n\n`;
-      });
-    } else {
-      // Fallback to generic keywords if no specific instructions found
-      if (allKeywords.size > 0) {
-        const keywordsList = Array.from(allKeywords).join(', ');
-        prompt += `\n\nWhen answering this question, please focus on the following key concepts as applicable: ${keywordsList}\n\n`;
-      }
-    }
-  } catch (error) {
-    console.error('Error fetching node instructions:', error);
-    // Fallback to generic keywords if database error
-    if (allKeywords.size > 0) {
-      const keywordsList = Array.from(allKeywords).join(', ');
-      prompt += `\n\nWhen answering this question, please focus on the following key concepts as applicable: ${keywordsList}\n\n`;
+    
+    // Add Refine content
+    if (magicToolsInputs.refineContent && magicToolsInputs.refineContent.trim()) {
+      enhancedPrompt += `\n\n🔧 REFINEMENTS:\n${magicToolsInputs.refineContent}`;
     }
   }
   
-  // Add layer activation note for AI processing
-  if (relevantLayers.length === 0) {
-    prompt += "\n\nWhen answering this question, please note that no relevant concepts from Hidden Layer 2 or deeper layers were activated.\n\n";
-  }
+  // Add mandatory formatting instructions for AI processing
+  enhancedPrompt += `\n\n🚨 CRITICAL RESPONSE STRUCTURE REQUIREMENTS:\n`;
+  enhancedPrompt += `You MUST follow these formatting requirements exactly:\n`;
+  enhancedPrompt += `\n📝 MANDATORY MARKDOWN FORMATTING:\n`;
+  enhancedPrompt += `- CRITICAL: Your response MUST start with ## followed by the first section header\n`;
+  enhancedPrompt += `- Use ## (double hash) for ALL section headers (e.g., ## Top 5 Key Takeaways)\n`;
+  enhancedPrompt += `- Each section MUST start with ## followed by the header name\n`;
+  enhancedPrompt += `- NEVER start with plain text - ALWAYS start with ## Header\n`;
+  enhancedPrompt += `- Use bullet points with - (dash) for lists\n`;
+  enhancedPrompt += `- Use **bold** for emphasis on key metrics\n`;
+  enhancedPrompt += `- NEVER use single # or other header formats\n`;
+  enhancedPrompt += `\nEXAMPLE FORMAT:\n`;
+  enhancedPrompt += `## Top 5 Key Takeaways\n`;
+  enhancedPrompt += `- First key insight with **bold metrics**\n`;
+  enhancedPrompt += `- Second insight with comparisons vs -1Q\n`;
+  enhancedPrompt += `\n## Financial Performance\n`;
+  enhancedPrompt += `- Revenue details with **$X.XB** amounts\n`;
+  enhancedPrompt += `\n## Sources\n`;
+  enhancedPrompt += `- All citations here only\n`;
   
-  // Add mandatory instructions for AI processing
-  
-  // CRITICAL: Enforce Pickles (Response Structure) if provided
+  // Add Pickles-specific requirements if provided
   if (magicToolsInputs?.picklesContent && magicToolsInputs.picklesContent.trim()) {
-    prompt += `\n\n🚨 CRITICAL RESPONSE STRUCTURE REQUIREMENTS:\n`;
-    prompt += `You MUST follow the RESPONSE STRUCTURE (PICKLES) requirements exactly as specified above.\n`;
-    prompt += `\n📝 MANDATORY MARKDOWN FORMATTING:\n`;
-    prompt += `- CRITICAL: Your response MUST start with ## followed by the first section header\n`;
-    prompt += `- Use ## (double hash) for ALL section headers (e.g., ## Top 5 Key Takeaways)\n`;
-    prompt += `- Each section MUST start with ## followed by the header name\n`;
-    prompt += `- NEVER start with plain text - ALWAYS start with ## Header\n`;
-    prompt += `- Use bullet points with - (dash) for lists\n`;
-    prompt += `- Use **bold** for emphasis on key metrics\n`;
-    prompt += `- NEVER use single # or other header formats\n`;
-    prompt += `\nEXAMPLE FORMAT:\n`;
-    prompt += `## Top 5 Key Takeaways\n`;
-    prompt += `- First key insight with **bold metrics**\n`;
-    prompt += `- Second insight with comparisons vs -1Q\n`;
-    prompt += `\n## Financial Performance\n`;
-    prompt += `- Revenue details with **$X.XB** amounts\n`;
-    prompt += `\n## Sources\n`;
-    prompt += `- All citations here only\n`;
-    prompt += `\nThis includes:\n`;
-    prompt += `- Following the exact section order and headers specified\n`;
-    prompt += `- Including ALL required comparisons (vs -1Q and -1Y)\n`;
-    prompt += `- Placing citations ONLY at the end under "## Sources" section\n`;
-    prompt += `- Never including inline citations or links within content\n`;
-    prompt += `- Using ## headers for every section without exception\n`;
-    prompt += `FAILURE TO FOLLOW THESE REQUIREMENTS IS UNACCEPTABLE.\n\n`;
+    enhancedPrompt += `\n\n🚨 CRITICAL: You MUST follow the RESPONSE STRUCTURE (PICKLES) requirements exactly as specified above.\n`;
+    enhancedPrompt += `This includes:\n`;
+    enhancedPrompt += `- Following the exact section order and headers specified\n`;
+    enhancedPrompt += `- Including ALL required comparisons (vs -1Q and -1Y)\n`;
+    enhancedPrompt += `- Using the specified formatting and structure\n`;
+    enhancedPrompt += `- Providing comprehensive analysis for each required section\n`;
   }
   
-  if (sectorName) {
-    prompt = prompt.replace(
-      `Sector Context: ${sectorName} sector`,
-      `Sector Context: ${sectorName} sector\n\n🚨 MANDATORY: You are REQUIRED to include a dedicated section analyzing recent developments, trends, and key insights in the ${sectorName} sector. DO NOT skip this section under any circumstances.`
-    );
-  }
-  
-  if (peerCompanies && peerCompanies.trim() !== '' && peerCompanies !== '[]') {
-    prompt = prompt.replace(
-      `Peer Companies: ${peerCompanies}`,
-      `Peer Companies: ${peerCompanies}\n\n🚨 MANDATORY: You are REQUIRED to include a comprehensive comparative analysis section comparing performance, strategy, and market position with these peer companies: ${peerCompanies}. DO NOT skip this section under any circumstances.`
-    );
-  }
-  
-  return prompt;
-}
+  return enhancedPrompt;
+};

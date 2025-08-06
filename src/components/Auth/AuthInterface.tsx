@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Zap } from 'lucide-react';
+import { Zap, Lightbulb } from 'lucide-react';
 import LoginForm from './LoginForm';
 import RegisterForm from './RegisterForm';
 import ForgotPasswordForm from './ForgotPasswordForm';
@@ -89,7 +89,10 @@ const AuthInterface: React.FC<AuthInterfaceProps> = ({ initialMode = 'login' }) 
               </div>
               <div>
                 <h1 className="text-3xl font-bold text-white">Typing Bulb</h1>
-                <p className="text-blue-100">Thought Stream</p>
+                <div className="flex items-center space-x-2 text-blue-100">
+                  <Lightbulb className="w-4 h-4 text-yellow-300" />
+                  <span>Lit-Up Your Thoughts</span>
+                </div>
               </div>
             </div>
 
