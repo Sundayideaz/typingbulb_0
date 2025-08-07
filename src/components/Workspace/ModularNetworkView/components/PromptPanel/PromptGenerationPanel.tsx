@@ -1,5 +1,5 @@
 import React from 'react';
-import { Copy, CheckCircle, Zap, Play, Settings, Pickles, Wand2 } from 'lucide-react';
+import { Copy, CheckCircle, Zap, Settings, Wand2 } from 'lucide-react';
 import { PromptPanelProps } from '../../types';
 
 const PromptGenerationPanel: React.FC<PromptPanelProps> = ({

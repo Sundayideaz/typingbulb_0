@@ -1,4 +1,4 @@
-import { useState, useCallback, useReducer, useEffect } from 'react';
+import { useCallback, useReducer, useEffect } from 'react';
 import { NetworkViewState, AIState, PromptState, UseNetworkViewStateReturn } from '../types';
 
 // Initial state
@@ -24,14 +24,17 @@ const initialNetworkViewState: NetworkViewState = {
   showEnhancedPromptPanel: true,
   showApiKeyInput: false,
   
-  // Layout state
-  aiPanelWidth: 480,
-  controlsPanelWidth: 480,
+  // Layout state - Fixed canvas with resize dividers
+  aiPanelWidth: 600, // Can take up to 50% of screen space
+  controlsPanelWidth: 250, // Compact controls panel
+  controlsPanelCollapsed: false, // Panel collapse state
+  networkCanvasWidth: 200, // Compact default - users can resize up if needed
   isResizing: false,
   isControlsResizing: false,
+  isNetworkCanvasResizing: false,
   
   // Network display state
-  zoomLevel: 1.0,
+  zoomLevel: 0.5, // Default 50% zoom
   showLabels: true,
   isMobile: false,
   isMobileView: false,
@@ -87,8 +90,11 @@ type StateAction =
   | { type: 'SET_SHOW_API_KEY_INPUT'; payload: boolean }
   | { type: 'SET_AI_PANEL_WIDTH'; payload: number }
   | { type: 'SET_CONTROLS_PANEL_WIDTH'; payload: number }
+  | { type: 'SET_CONTROLS_PANEL_COLLAPSED'; payload: boolean }
+  | { type: 'SET_NETWORK_CANVAS_WIDTH'; payload: number }
   | { type: 'SET_IS_RESIZING'; payload: boolean }
   | { type: 'SET_IS_CONTROLS_RESIZING'; payload: boolean }
+  | { type: 'SET_IS_NETWORK_CANVAS_RESIZING'; payload: boolean }
   | { type: 'SET_ZOOM_LEVEL'; payload: number }
   | { type: 'SET_SHOW_LABELS'; payload: boolean }
   | { type: 'SET_IS_MOBILE'; payload: boolean }
@@ -147,10 +153,16 @@ function networkViewReducer(
       return { ...state, aiPanelWidth: action.payload };
     case 'SET_CONTROLS_PANEL_WIDTH':
       return { ...state, controlsPanelWidth: action.payload };
+    case 'SET_CONTROLS_PANEL_COLLAPSED':
+      return { ...state, controlsPanelCollapsed: action.payload };
+    case 'SET_NETWORK_CANVAS_WIDTH':
+      return { ...state, networkCanvasWidth: action.payload };
     case 'SET_IS_RESIZING':
       return { ...state, isResizing: action.payload };
     case 'SET_IS_CONTROLS_RESIZING':
       return { ...state, isControlsResizing: action.payload };
+    case 'SET_IS_NETWORK_CANVAS_RESIZING':
+      return { ...state, isNetworkCanvasResizing: action.payload };
     case 'SET_ZOOM_LEVEL':
       return { ...state, zoomLevel: action.payload };
     case 'SET_SHOW_LABELS':
@@ -258,10 +270,16 @@ export const useNetworkViewState = (): UseNetworkViewStateReturn => {
       dispatch({ type: 'SET_AI_PANEL_WIDTH', payload: width }), []),
     setControlsPanelWidth: useCallback((width: number) => 
       dispatch({ type: 'SET_CONTROLS_PANEL_WIDTH', payload: width }), []),
+    setControlsPanelCollapsed: useCallback((collapsed: boolean) => 
+      dispatch({ type: 'SET_CONTROLS_PANEL_COLLAPSED', payload: collapsed }), []),
+    setNetworkCanvasWidth: useCallback((width: number) => 
+      dispatch({ type: 'SET_NETWORK_CANVAS_WIDTH', payload: width }), []),
     setIsResizing: useCallback((resizing: boolean) => 
       dispatch({ type: 'SET_IS_RESIZING', payload: resizing }), []),
     setIsControlsResizing: useCallback((resizing: boolean) => 
       dispatch({ type: 'SET_IS_CONTROLS_RESIZING', payload: resizing }), []),
+    setIsNetworkCanvasResizing: useCallback((resizing: boolean) => 
+      dispatch({ type: 'SET_IS_NETWORK_CANVAS_RESIZING', payload: resizing }), []),
     
     // Network Display Actions
     setZoomLevel: useCallback((level: number) => 

@@ -1980,7 +1980,7 @@ const NetworkView: React.FC = () => {
               }`}
               onMouseDown={(e) => {
                 if (window.innerWidth < 768) return;
-                setisResizing(true);
+                setIsResizing(true);
                 const startX = e.clientX;
                 const startWidth = aiPanelWidth;
                 const maxWidth = Math.min(800, window.innerWidth * 0.4);
@@ -1991,7 +1991,7 @@ const NetworkView: React.FC = () => {
                   localStorage.setItem('fullscreen_ai_panel_width', String(newWidth));
                 };
                 const handleMouseUp = () => {
-                  setisResizing(false);
+                  setIsResizing(false);
                   document.removeEventListener('mousemove', handleMouseMove);
                   document.removeEventListener('mouseup', handleMouseUp);
                 };

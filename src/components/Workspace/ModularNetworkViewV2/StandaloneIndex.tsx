@@ -117,6 +117,9 @@ const ModularNetworkViewStandalone: React.FC = () => {
     setShowPromptPanel(prev => !prev);
     if (showAIPanel) setShowAIPanel(false);
   }, [showAIPanel]);
+  
+  // Suppress unused variable warning - may be used for future features
+  void togglePromptPanel;
 
   return (
     <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-900">

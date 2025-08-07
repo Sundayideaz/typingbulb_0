@@ -13,6 +13,13 @@ interface OpenAIResponsesAPIFormat {
   output?: OpenAIResponseItem[];
 }
 
+// Mock response interface for compatibility
+interface MockResponse {
+  ok: boolean;
+  status?: number;
+  json: () => Promise<unknown>;
+}
+
 export class AIService {
   private static instance: AIService;
 
@@ -29,12 +36,15 @@ export class AIService {
     prompt: string,
     enhancedPrompt: string
   ): Promise<string> {
+    // Suppress unused variable warning - prompt may be used for logging/debugging
+    void prompt;
+    
     if (!apiKey) {
       throw new Error(`API key required for ${provider}`);
     }
 
     try {
-      let response: Response | { ok: boolean; json: () => Promise<any> };
+      let response: Response | MockResponse;
 
       switch (provider) {
         case 'openai':
@@ -170,7 +180,7 @@ export class AIService {
     });
   }
 
-  private async callGemini(apiKey: string, prompt: string): Promise<{ ok: boolean; json: () => Promise<any> }> {
+  private async callGemini(apiKey: string, prompt: string): Promise<MockResponse> {
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
     
@@ -184,7 +194,7 @@ export class AIService {
     };
   }
 
-  private parseResponse(provider: AIProvider, data: any): string {
+  private parseResponse(provider: AIProvider, data: unknown): string {
     switch (provider) {
       case 'openai':
         return this.parseOpenAIResponse(data);
@@ -199,7 +209,7 @@ export class AIService {
     }
   }
 
-  private parseOpenAIResponse(data: any): string {
+  private parseOpenAIResponse(data: unknown): string {
     // Handle Responses API format (has object: 'response')
     if ((data as OpenAIResponsesAPIFormat).object === 'response') {
       const responseData = data as OpenAIResponsesAPIFormat;
@@ -236,25 +246,28 @@ export class AIService {
     }
   }
 
-  private parseClaudeResponse(data: any): string {
-    if (data.content && data.content[0] && data.content[0].text) {
-      return data.content[0].text;
+  private parseClaudeResponse(data: unknown): string {
+    const claudeData = data as { content?: Array<{ text?: string }> };
+    if (claudeData.content && claudeData.content[0] && claudeData.content[0].text) {
+      return claudeData.content[0].text;
     } else {
       throw new Error('Invalid Claude response format');
     }
   }
 
-  private parsePerplexityResponse(data: any): string {
-    if (data.choices && data.choices[0] && data.choices[0].message) {
-      return data.choices[0].message.content;
+  private parsePerplexityResponse(data: unknown): string {
+    const perplexityData = data as { choices?: Array<{ message?: { content?: string } }> };
+    if (perplexityData.choices && perplexityData.choices[0] && perplexityData.choices[0].message) {
+      return perplexityData.choices[0].message.content || '';
     } else {
       throw new Error('Invalid Perplexity response format');
     }
   }
 
-  private parseGeminiResponse(data: any): string {
-    if (data.geminiText) {
-      return data.geminiText;
+  private parseGeminiResponse(data: unknown): string {
+    const geminiData = data as { geminiText?: string };
+    if (geminiData.geminiText) {
+      return geminiData.geminiText;
     } else {
       throw new Error('Invalid Gemini response format');
     }

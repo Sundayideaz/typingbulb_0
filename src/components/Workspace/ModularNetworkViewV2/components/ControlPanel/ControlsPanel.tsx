@@ -21,6 +21,11 @@ interface ControlsPanelProps {
   onToggleResponseStructure?: () => void;
   onToggleEnhancedPrompt?: () => void;
   onToggleRefine?: () => void;
+  // Zoom controls
+  zoomLevel?: number;
+  onZoomIn?: () => void;
+  onZoomOut?: () => void;
+  onResetZoom?: () => void;
   // Mobile awareness
   isMobileView?: boolean;
 }
@@ -49,6 +54,11 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
   onToggleResponseStructure,
   onToggleEnhancedPrompt,
   onToggleRefine,
+  // Zoom controls
+  zoomLevel,
+  onZoomIn,
+  onZoomOut,
+  onResetZoom,
   // Mobile awareness
   isMobileView = false,
 }) => {
@@ -127,6 +137,10 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
           onToggleAIEnhancements={onToggleAIEnhancements}
           onToggleResponseStructure={onToggleResponseStructure}
           onToggleEnhancedPrompt={onToggleEnhancedPrompt}
+          zoomLevel={zoomLevel}
+          onZoomIn={onZoomIn}
+          onZoomOut={onZoomOut}
+          onResetZoom={onResetZoom}
           isMobileView={isMobileView}
         />
       </div>

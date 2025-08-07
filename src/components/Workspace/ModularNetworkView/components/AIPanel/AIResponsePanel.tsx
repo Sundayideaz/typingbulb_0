@@ -24,7 +24,8 @@ const AIResponsePanel: React.FC<AIPanelProps> = ({
     if (!isResizing) return;
     
     const newWidth = window.innerWidth - e.clientX;
-    const constrainedWidth = Math.max(300, Math.min(800, newWidth));
+    const maxWidth = window.innerWidth * 0.5; // Allow up to 50% of screen width
+    const constrainedWidth = Math.max(300, Math.min(maxWidth, newWidth));
     onResize(constrainedWidth);
   }, [isResizing, onResize]);
 
@@ -78,8 +79,12 @@ const AIResponsePanel: React.FC<AIPanelProps> = ({
   return (
     <div
       ref={panelRef}
-      className="fixed top-0 right-0 h-full bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 shadow-lg z-40 flex flex-col"
-      style={{ width: `${width}px` }}
+      className="fixed top-0 right-0 h-screen bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 shadow-xl z-40 flex flex-col overflow-hidden"
+      style={{ 
+        width: `${Math.min(width, window.innerWidth * 0.6)}px`, // Ensure max 60% of screen
+        maxWidth: '800px', // Reasonable maximum for readability
+        minWidth: '300px' // Minimum for usability
+      }}
     >
       {/* Resize handle */}
       <div
@@ -122,36 +127,48 @@ const AIResponsePanel: React.FC<AIPanelProps> = ({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4">
-        {isLoading ? (
-          <div className="flex items-center justify-center h-32">
-            <div className="flex items-center space-x-2">
-              <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
-              <span className="text-gray-600 dark:text-gray-300">
-                Generating response...
-              </span>
+      <div className="flex-1 overflow-y-auto">
+        <div className="p-6 max-w-none">
+          {isLoading ? (
+            <div className="flex items-center justify-center h-32">
+              <div className="flex items-center space-x-3">
+                <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+                <span className="text-gray-600 dark:text-gray-300 text-base">
+                  Generating response...
+                </span>
+              </div>
             </div>
-          </div>
-        ) : error ? (
-          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-            <h4 className="text-red-800 dark:text-red-200 font-medium mb-2">
-              Error
-            </h4>
-            <p className="text-red-700 dark:text-red-300 text-sm">
-              {error}
-            </p>
-          </div>
-        ) : response ? (
-          <div className="prose dark:prose-invert max-w-none">
-            <div className="whitespace-pre-wrap text-gray-900 dark:text-gray-100">
-              {response}
+          ) : error ? (
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-6">
+              <h4 className="text-red-800 dark:text-red-200 font-semibold mb-3 text-lg">
+                Error
+              </h4>
+              <p className="text-red-700 dark:text-red-300 text-base leading-relaxed">
+                {error}
+              </p>
             </div>
-          </div>
-        ) : (
-          <div className="text-center text-gray-500 dark:text-gray-400 py-8">
-            <p>No response yet. Send a prompt to get started.</p>
-          </div>
-        )}
+          ) : response ? (
+            <div className="prose prose-lg dark:prose-invert max-w-none">
+              <div 
+                className="whitespace-pre-wrap text-gray-900 dark:text-gray-100 leading-relaxed"
+                style={{
+                  fontSize: '15px',
+                  lineHeight: '1.7',
+                  fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                }}
+              >
+                {response}
+              </div>
+            </div>
+          ) : (
+            <div className="text-center text-gray-500 dark:text-gray-400 py-12">
+              <div className="max-w-sm mx-auto">
+                <p className="text-base leading-relaxed mb-4">No response yet.</p>
+                <p className="text-sm text-gray-400 dark:text-gray-500">Send a prompt to get started with AI assistance.</p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

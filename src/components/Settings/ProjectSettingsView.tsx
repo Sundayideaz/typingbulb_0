@@ -285,7 +285,7 @@ const ProjectSettingsView: React.FC = () => {
                 </div>
                 <div className="flex flex-col space-y-2">
                   <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
-                    <span>Small (10px)</span>
+                    <span>Small (5px)</span>
                     <span>Default (20px)</span>
                     <span>Large (30px)</span>
                   </div>
@@ -294,7 +294,7 @@ const ProjectSettingsView: React.FC = () => {
                   <div className="relative">
                     <input
                       type="range"
-                      min="10"
+                      min="5"
                       max="30"
                       step="1"
                       value={currentProject.settings.nodeSize || 20}
@@ -322,7 +322,7 @@ const ProjectSettingsView: React.FC = () => {
                     
                     {/* Tick marks */}
                     <div className="absolute w-full flex justify-between px-1 -mt-3 pointer-events-none">
-                      {[10, 15, 20, 25, 30].map((value) => (
+                      {[5, 10, 15, 20, 25, 30].map((value) => (
                         <div key={value} className="flex flex-col items-center">
                           <div className="h-2 w-0.5 bg-slate-400 dark:bg-slate-500"></div>
                           <span className="text-xs text-slate-500 dark:text-slate-400 mt-1">{value}px</span>
@@ -333,6 +333,70 @@ const ProjectSettingsView: React.FC = () => {
                   
                   <div className="text-center text-sm font-medium text-slate-700 dark:text-slate-300">
                     Selected: {currentProject.settings.nodeSize || 20}px
+                  </div>
+                </div>
+              </div>
+              
+              {/* Font Size Slider */}
+              <div className="pt-2">
+                <div>
+                  <h3 className="font-medium text-slate-800 dark:text-slate-200">
+                    Label Font Size
+                  </h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 mb-2">
+                    Adjust the size of text labels on network nodes
+                  </p>
+                </div>
+                <div className="flex flex-col space-y-2">
+                  <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
+                    <span>Small (3px)</span>
+                    <span>Default (6px)</span>
+                    <span>Large (12px)</span>
+                  </div>
+                  
+                  {/* Slider with tick marks */}
+                  <div className="relative">
+                    <input
+                      type="range"
+                      min="3"
+                      max="12"
+                      step="1"
+                      value={currentProject.settings.fontSize || 6}
+                      onChange={(e) => {
+                        if (!currentProject) return;
+                        
+                        // Get the new font size value
+                        const newFontSize = parseInt(e.target.value);
+                        console.log('Setting font size to:', newFontSize);
+                        
+                        // Create a copy of the current project with the updated setting
+                        const updatedProject = {
+                          ...currentProject,
+                          settings: {
+                            ...currentProject.settings,
+                            fontSize: newFontSize
+                          }
+                        };
+                        
+                        // Save the updated project settings
+                        saveProjectSettings(updatedProject);
+                      }}
+                      className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-600 z-10 relative"
+                    />
+                    
+                    {/* Tick marks */}
+                    <div className="absolute w-full flex justify-between px-1 -mt-3 pointer-events-none">
+                      {[3, 6, 9, 12].map((value) => (
+                        <div key={value} className="flex flex-col items-center">
+                          <div className="h-2 w-0.5 bg-slate-400 dark:bg-slate-500"></div>
+                          <span className="text-xs text-slate-500 dark:text-slate-400 mt-1">{value}px</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  <div className="text-center text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Selected: {currentProject.settings.fontSize || 6}px
                   </div>
                 </div>
               </div>

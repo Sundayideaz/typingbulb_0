@@ -30,8 +30,11 @@ export interface NetworkViewState {
   // Layout state
   aiPanelWidth: number;
   controlsPanelWidth: number;
+  controlsPanelCollapsed: boolean;
+  networkCanvasWidth: number;
   isResizing: boolean;
   isControlsResizing: boolean;
+  isNetworkCanvasResizing: boolean;
   
   // Network display state
   zoomLevel: number;
@@ -157,8 +160,11 @@ export interface NetworkViewActions {
   // Layout Actions
   setAiPanelWidth: (width: number) => void;
   setControlsPanelWidth: (width: number) => void;
+  setControlsPanelCollapsed: (collapsed: boolean) => void;
+  setNetworkCanvasWidth: (width: number) => void;
   setIsResizing: (resizing: boolean) => void;
   setIsControlsResizing: (resizing: boolean) => void;
+  setIsNetworkCanvasResizing: (resizing: boolean) => void;
   
   // Network Display Actions
   setZoomLevel: (level: number) => void;

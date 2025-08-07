@@ -96,6 +96,7 @@ export interface ProjectSettings {
   autoSave: boolean;
   keywordDebounceDelay?: number; // Delay in milliseconds for keyword input debouncing (default: 500)
   nodeSize?: number; // Size of nodes in the network visualization (default: 20)
+  fontSize?: number; // Font size for network node labels (default: 6)
   layers: Layer[];
   keywordCategories?: KeywordCategory[];
   keywords?: Keyword[];

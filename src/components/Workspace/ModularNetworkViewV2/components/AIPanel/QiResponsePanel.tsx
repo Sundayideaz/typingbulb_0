@@ -19,7 +19,6 @@ interface QiResponsePanelProps {
   onProviderChange: (provider: AIProvider) => void;
   onApiKeyUpdate: (provider: AIProvider, key: string) => void;
   // Enhanced UI props
-  width?: number;
   onResize?: (width: number) => void;
   // Dynamic content props
   takeawaysCount?: number;
@@ -42,7 +41,6 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
   aiProviders,
   onProviderChange,
   onApiKeyUpdate,
-  width = 500,
   onResize,
   takeawaysCount = 5
 }) => {
@@ -63,7 +61,9 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
     if (!isResizing || !onResize) return;
     
     const newWidth = window.innerWidth - e.clientX;
-    const constrainedWidth = Math.max(300, Math.min(800, newWidth));
+    // Updated constraints: 320px min, max 70% of viewport or 1400px
+    const maxWidth = Math.min(1400, window.innerWidth * 0.7);
+    const constrainedWidth = Math.max(320, Math.min(maxWidth, newWidth));
     onResize(constrainedWidth);
   }, [isResizing, onResize]);
 
@@ -650,20 +650,32 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
   return (
     <div
       ref={panelRef}
-      className="h-full bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 shadow-2xl flex flex-col flex-shrink-0"
-      style={{ 
-        width: `${width}px`,
-        minWidth: `${width}px`,
-        maxWidth: `${width}px`,
+      className="h-full bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 shadow-2xl flex flex-col overflow-hidden"
+      style={{
+        width: '100%',
+        height: '100%',
+        maxHeight: '100%', // Respect parent container height
+        minHeight: 'min(400px, 100%)', // Don't exceed container
         fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
       }}
     >
-      {/* Resize handle */}
+      {/* Resize handle - SUPER VISIBLE */}
       {onResize && (
         <div
-          className="absolute left-0 top-0 w-1 h-full cursor-col-resize bg-gradient-to-b from-blue-400 to-purple-500 hover:from-blue-500 hover:to-purple-600 transition-all duration-200 opacity-60 hover:opacity-100"
+          className="absolute -left-3 top-0 w-6 h-full cursor-col-resize bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 transition-all duration-200 z-50 shadow-xl border-r-2 border-white/30"
           onMouseDown={handleMouseDown}
-        />
+          title="◀▶ Drag to resize panel"
+          style={{ marginLeft: '-3px' }}
+        >
+          {/* Simple resize handle */}
+          <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 text-white/60 hover:text-white/90 transition-colors duration-200">
+            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <circle cx="5" cy="12" r="2"/>
+              <circle cx="12" cy="12" r="2"/>
+              <circle cx="19" cy="12" r="2"/>
+            </svg>
+          </div>
+        </div>
       )}
       {/* Modern Card Header */}
       <div className="p-6 bg-white dark:bg-gray-900">
@@ -790,7 +802,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
       </div>
 
       {/* Modern Response Content Cards */}
-      <div className="flex-1 overflow-y-auto p-6 bg-white dark:bg-gray-900">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 bg-white dark:bg-gray-900 min-h-0">
         {isLoading ? (
           <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl p-8 border border-blue-200 dark:border-gray-700 shadow-lg">
             <div className="flex items-center justify-center space-x-4">

@@ -146,7 +146,13 @@ const AuthReadyModularNetworkView: React.FC = () => {
   // AI Response state
   const [isLoadingAIResponse, setIsLoadingAIResponse] = useState(false);
   const [aiResponse, setAIResponse] = useState<string>('');
-  const [aiPanelWidth, setAiPanelWidth] = useState(500);
+  const [aiPanelWidth, setAiPanelWidth] = useState(() => {
+    // Much wider default width for optimal content display
+    if (typeof window !== 'undefined') {
+      return Math.min(1200, window.innerWidth * 0.5); // Max 1200px or 50% of screen
+    }
+    return 1200; // Much wider fallback
+  });
   
   // Left Panel state
   const [leftPanelWidth, setLeftPanelWidth] = useState(320); // Default 320px (w-80)
@@ -281,7 +287,18 @@ const AuthReadyModularNetworkView: React.FC = () => {
     console.log('✅ Network reset completed');
   }, [resetNetwork]);
   
-  // Zoom controls are handled directly in NetworkCanvas component
+  // Zoom handlers
+  const handleZoomIn = React.useCallback(() => {
+    setZoomLevel(prev => Math.min(prev * 1.2, 3)); // Max zoom 300%
+  }, []);
+  
+  const handleZoomOut = React.useCallback(() => {
+    setZoomLevel(prev => Math.max(prev * 0.8, 0.1)); // Min zoom 10%
+  }, []);
+  
+  const handleResetZoom = React.useCallback(() => {
+    setZoomLevel(1); // Reset to 100%
+  }, []);
   
   // Auto-generate prompt when network state changes (matching original version)
   useEffect(() => {
@@ -525,8 +542,8 @@ const AuthReadyModularNetworkView: React.FC = () => {
         </div>
       )}
 
-      {/* Main Content Area - Responsive Flexbox Layout */}
-      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0 relative">
+      {/* Main Content Area - Simple 2-Column Layout */}
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0 relative w-full max-w-full">
         {/* Left Panel - Controls - Responsive */}
         <div className={`
           ${isMobileView 
@@ -653,6 +670,10 @@ const AuthReadyModularNetworkView: React.FC = () => {
                       setShowAIPanel(false); // Close AI Response panel first
                       setShowRefinePanel(!showRefinePanel);
                     }}
+                    zoomLevel={zoomLevel}
+                    onZoomIn={handleZoomIn}
+                    onZoomOut={handleZoomOut}
+                    onResetZoom={handleResetZoom}
                   />
                 </div>
               </div>
@@ -684,10 +705,18 @@ const AuthReadyModularNetworkView: React.FC = () => {
         </div>
 
         {/* Center - Network Visualization - Responsive Flex */}
-        <div className={`
-          flex-1 relative min-w-0 min-h-0
-          ${isMobileView ? 'order-1' : ''}
-        `}
+        <div 
+          className={`
+            flex-1 relative min-w-0 min-h-0 transition-all duration-300 ease-in-out
+            ${isMobileView ? 'order-1' : ''}
+            ${showAIPanel && !isMobileView ? 'pr-2' : ''}
+          `}
+          style={{
+            // Reduce width when AI panel is open to prevent overlap
+            width: showAIPanel && !isMobileView 
+              ? `calc(100% - ${aiPanelWidth}px)` 
+              : '100%'
+          }}
         >
           <NetworkCanvas
             networkState={networkState}
@@ -698,6 +727,8 @@ const AuthReadyModularNetworkView: React.FC = () => {
             selectedLayer={selectedLayer ? parseInt(selectedLayer, 10) : undefined}
             showInactive={true} // Default to true since SearchAndFilter is hidden
             isMobileView={isMobileView}
+            overlayOpen={showAIPanel}
+            overlayWidth={aiPanelWidth}
             className="w-full h-full min-w-0 min-h-0"
           />
           
@@ -706,32 +737,49 @@ const AuthReadyModularNetworkView: React.FC = () => {
           {/* Mobile Controls Overlay - REMOVED: Duplicate controls, using left panel instead */}
         </div>
 
-        {/* Right Panel - AI & Prompt Panels */}
-        <div className="flex flex-col">
-          {/* Enhanced Prompt Panel now integrated into Magic Tools panel */}
-          
-          {/* AI Response Panel - Supercool Resizable Overlay */}
-          {showAIPanel && (
-            <QiResponsePanel
-              onClose={() => setShowAIPanel(false)}
-              networkState={networkState}
-              currentProject={currentProject}
-              isLoading={isLoadingAIResponse}
-              aiResponse={aiResponse}
-              currentApiKey={currentApiKey}
-              selectedProvider={selectedProvider}
-              aiProviders={aiProviders}
-              onProviderChange={setSelectedProvider}
-              onApiKeyUpdate={updateApiKey}
-              width={aiPanelWidth}
-              onResize={setAiPanelWidth}
-              takeawaysCount={takeawaysCount}
-            />
-          )}
-
-
-        </div>
       </div>
+
+      {/* QI Response Panel - Viewport-Aware Overlay */}
+      {showAIPanel && (
+        <div 
+          className="fixed right-0 z-50 transform transition-transform duration-300 ease-in-out"
+          style={{
+            top: `clamp(${isMobileView ? '60px' : '120px'}, ${isMobileView ? '60px' : '120px'}, min(200px, 20vh))`,
+            bottom: 'clamp(0px, 0px, 10vh)',
+            maxHeight: `calc(100vh - ${isMobileView ? '70px' : '130px'})`, // Ensure it fits within viewport
+            minHeight: 'min(400px, 60vh)', // Minimum usable height
+            width: `clamp(320px, ${aiPanelWidth}px, min(1400px, 90vw))`,
+            transform: showAIPanel ? 'translateX(0)' : 'translateX(100%)'
+          }}
+        >
+          <QiResponsePanel
+            onClose={() => setShowAIPanel(false)}
+            networkState={networkState}
+            currentProject={currentProject}
+            isLoading={isLoadingAIResponse}
+            aiResponse={aiResponse}
+            currentApiKey={currentApiKey}
+            selectedProvider={selectedProvider}
+            aiProviders={aiProviders}
+            onProviderChange={setSelectedProvider}
+            onApiKeyUpdate={updateApiKey}
+            onResize={setAiPanelWidth}
+            takeawaysCount={takeawaysCount}
+          />
+        </div>
+      )}
+
+      {/* Overlay backdrop when QI panel is open */}
+      {showAIPanel && (
+        <div 
+          className="fixed left-0 right-0 bg-black bg-opacity-20 z-40 lg:hidden"
+          style={{
+            top: `clamp(${isMobileView ? '60px' : '120px'}, ${isMobileView ? '60px' : '120px'}, min(200px, 20vh))`,
+            bottom: 'clamp(0px, 0px, 10vh)'
+          }}
+          onClick={() => setShowAIPanel(false)}
+        />
+      )}
 
       {/* User ID indicator for debugging - HIDDEN */}
       {/* <div className="px-4 py-1 bg-gray-100 dark:bg-gray-800 text-xs text-gray-500 dark:text-gray-400">

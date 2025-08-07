@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
-import { ZoomIn, ZoomOut } from 'lucide-react';
+// Zoom icons removed - zoom controls now handled by parent component
 import { Node, Connection, Layer } from '../types';
 import { useTheme } from '../contexts/ThemeContext';
 import layerService from '../services/layerService';
@@ -11,6 +11,7 @@ interface NetworkVisualizationProps {
   nodeSize?: number;
   onNodeClick?: (node: Node) => void;
   zoomLevel?: number;
+  onZoomChange?: (zoomLevel: number) => void;
   showLabels?: boolean;
   activationMode?: 'single' | 'multiple';
   className?: string;
@@ -18,6 +19,9 @@ interface NetworkVisualizationProps {
   // Enhanced responsive props to match desktop view
   fontSize?: number;
   labelWidth?: number;
+  // Explicit dimensions for overlay-aware sizing
+  width?: number;
+  height?: number;
 }
 
 interface Transform {
@@ -32,26 +36,32 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
   layers,
   nodeSize = 9, // Ultra-refined minimal node size
   onNodeClick,
-  zoomLevel = 1, // TODO: Implement zoom functionality
+  zoomLevel = 1, // Zoom level controlled by parent component
+  onZoomChange,
   showLabels = true, // TODO: Implement label visibility
   activationMode = 'single', // TODO: Implement activation mode
   className = '',
   hideLabelBackground = false,
   // Enhanced responsive props with defaults
-  fontSize = 14,
-  labelWidth = 70
+  fontSize = 6,
+  labelWidth = 70,
+  // Explicit dimensions
+  width,
+  height
 }) => {
   // Suppress unused variable warnings for props that may be used in future implementations
   void showLabels;
   void activationMode;
+  void hideLabelBackground;
+  void labelWidth;
   
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
+  const [dimensions, setDimensions] = useState({ width: 300, height: 300 }); // Ultra-compact default, will be responsive
   const [transform, setTransform] = useState<Transform>({
     x: 0,
     y: 0,
-    scale: 1
+    scale: zoomLevel // Initialize with the zoomLevel prop
   });
   
   // Sync external zoomLevel prop with internal transform state
@@ -70,6 +80,69 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
   const [isInitialRender, setIsInitialRender] = useState(true);
   const [renderedNodesCount, setRenderedNodesCount] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+  
+  // Responsive node size based on canvas dimensions - ultra-compact (half size)
+  const responsiveNodeSize = useMemo(() => {
+    const baseWidth = Math.max(dimensions.width, 150);
+    // Ultra-compact node sizing - always use minimum
+    const scaledSize = 2; // Absolute minimum node radius
+    console.log(`[NetworkVisualization] Node size: ${scaledSize}px (canvas: ${baseWidth}px)`);
+    return scaledSize;
+  }, [dimensions.width]);
+  
+  // Mouse event handlers for zoom and pan functionality
+  const handleMouseDown = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
+    if (e.button !== 0) return; // Only handle left mouse button
+    e.preventDefault();
+    setIsDragging(true);
+    setDragStart({ x: e.clientX - transform.x, y: e.clientY - transform.y });
+  }, [transform.x, transform.y]);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    const newX = e.clientX - dragStart.x;
+    const newY = e.clientY - dragStart.y;
+    setTransform(prev => ({ ...prev, x: newX, y: newY }));
+  }, [isDragging, dragStart.x, dragStart.y]);
+
+  const handleMouseUp = useCallback(() => {
+    setIsDragging(false);
+  }, []);
+
+  const handleWheel = useCallback((e: React.WheelEvent<SVGSVGElement>) => {
+    e.preventDefault();
+    
+    // Get the mouse position relative to the SVG
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    
+    // Calculate zoom factor (negative deltaY means zoom in)
+    const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+    const newScale = Math.max(0.1, Math.min(3, transform.scale * zoomFactor));
+    
+    // Calculate new position to zoom towards mouse cursor
+    const scaleChange = newScale / transform.scale;
+    const newX = mouseX - (mouseX - transform.x) * scaleChange;
+    const newY = mouseY - (mouseY - transform.y) * scaleChange;
+    
+    setTransform({
+      x: newX,
+      y: newY,
+      scale: newScale
+    });
+    
+    // Notify parent component of zoom change
+    if (onZoomChange && newScale !== transform.scale) {
+      onZoomChange(newScale);
+    }
+  }, [transform, onZoomChange]);
+
+  // Suppress unused variable warnings - may be used for responsive features
+  void isMobile;
+  void nodeSize; // Using fixed minimum size instead
+  void layers; // Hidden per user request
   
   // Professional color scheme for enterprise networks
   const getLayerColor = useCallback((layerId?: string | number) => {
@@ -115,9 +188,9 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
     const updateDimensions = () => {
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect();
-        // Use actual container dimensions with minimum values
-        const newWidth = Math.max(rect.width, 400);
-        const newHeight = Math.max(rect.height, 300);
+        // Use actual container dimensions with very small minimum values for ultra-compact layout
+        const newWidth = Math.max(rect.width, 150);
+        const newHeight = Math.max(rect.height, 150);
         
         // Only update state if dimensions actually changed
         setDimensions(prev => {
@@ -212,9 +285,11 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
     // Calculate positions for each node in each layer
     sortedLayers.forEach((layerId, layerIndex) => {
       const layerNodes = layerMap.get(layerId) || [];
-      const layerWidth = dimensions.width * 0.8;
-      const layerStartX = dimensions.width * 0.1;
-      const layerY = 100 + layerIndex * 150;
+      // Scale positioning based on canvas size - more compact for smaller canvases
+      const layerWidth = dimensions.width * 0.85;
+      const layerStartX = dimensions.width * 0.075;
+      const layerSpacing = Math.min(120, dimensions.height / (sortedLayers.length + 1));
+      const layerY = layerSpacing * (layerIndex + 1);
       
       layerNodes.forEach((node, nodeIndex) => {
         const nodeSpacing = layerWidth / (layerNodes.length + 1);
@@ -224,85 +299,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
     });
     
     return positions;
-  }, [nodes, dimensions.width]);
-
-  // Handle mouse events for panning
-  const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    if (e.button !== 0) return; // Only left mouse button
-    setIsDragging(true);
-    setDragStart({ x: e.clientX, y: e.clientY });
-  }, []);
-
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    if (!isDragging) return;
-    
-    const dx = e.clientX - dragStart.x;
-    const dy = e.clientY - dragStart.y;
-    
-    setTransform(prev => ({
-      ...prev,
-      x: prev.x + dx,
-      y: prev.y + dy
-    }));
-    
-    setDragStart({ x: e.clientX, y: e.clientY });
-  }, [isDragging, dragStart]);
-
-  const handleMouseUp = useCallback(() => {
-    setIsDragging(false);
-  }, []);
-  
-  // Handle mouse wheel zoom
-  const handleWheel = useCallback((e: React.WheelEvent) => {
-    e.preventDefault(); // Prevent page scrolling
-    
-    // Determine zoom direction
-    const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
-    
-    // Apply zoom centered on mouse position
-    setTransform(prev => {
-      // Calculate mouse position relative to SVG
-      const svgRect = svgRef.current?.getBoundingClientRect();
-      if (!svgRect) return prev;
-      
-      const mouseX = e.clientX - svgRect.left;
-      const mouseY = e.clientY - svgRect.top;
-      
-      // Calculate mouse position in the transformed space
-      const mouseXInSvg = (mouseX - prev.x) / prev.scale;
-      const mouseYInSvg = (mouseY - prev.y) / prev.scale;
-      
-      // Calculate new scale (with limits)
-      const newScale = Math.min(Math.max(prev.scale * zoomFactor, 0.5), 3);
-      
-      // Calculate new position to keep mouse over same point
-      const newX = mouseX - mouseXInSvg * newScale;
-      const newY = mouseY - mouseYInSvg * newScale;
-      
-      return {
-        x: newX,
-        y: newY,
-        scale: newScale
-      };
-    });
-  }, []);
-
-  // Handle zoom controls
-  const handleZoomIn = useCallback(() => {
-    setTransform(prev => ({
-      ...prev,
-      scale: Math.min(prev.scale * 1.2, 3)
-    }));
-  }, []);
-
-  const handleZoomOut = useCallback(() => {
-    setTransform(prev => ({
-      ...prev,
-      scale: Math.max(prev.scale / 1.2, 0.5)
-    }));
-  }, []);
-
-  // handleReset function removed - was unused after removing reset button
+  }, [nodes, dimensions.width, dimensions.height]);
 
   // Handle node click
   const handleNodeClick = useCallback((node: Node) => {
@@ -355,38 +352,23 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
   }
   
   return (
-    <div 
+    <div
       ref={containerRef}
-      className={`relative w-full h-full flex flex-col overflow-hidden bg-slate-900 transition-all duration-500 ${className}`}
+      className={`relative flex flex-col overflow-hidden bg-slate-900 transition-all duration-500 ${className}`}
       style={{
+        width: width ? `${width}px` : '100%',
+        height: height ? `${height}px` : '100%',
         minHeight: '100%'
       }}
     >
-      {/* Zoom controls */}
-      <div className="absolute top-4 right-4 flex flex-col space-y-2 z-10">
-        <button 
-          onClick={handleZoomIn}
-          className="p-2 bg-white dark:bg-slate-800 rounded-full shadow-md hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-          aria-label="Zoom in"
-        >
-          <ZoomIn className="w-5 h-5 text-slate-600 dark:text-slate-300" />
-        </button>
-        <button 
-          onClick={handleZoomOut}
-          className="p-2 bg-white dark:bg-slate-800 rounded-full shadow-md hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
-          aria-label="Zoom out"
-        >
-          <ZoomOut className="w-5 h-5 text-slate-600 dark:text-slate-300" />
-        </button>
-        {/* Reset button removed - function was undefined and causing errors */}
-      </div>
+
       
       {/* Network visualization */}
       <svg
         ref={svgRef}
-        className="network-visualization w-full h-full"
-        width="100%"
-        height="100%"
+        className="network-visualization"
+        width={width || '100%'}
+        height={height || '100%'}
         preserveAspectRatio="xMidYMid meet"
         viewBox={`0 0 ${Math.max(dimensions.width, 1)} ${Math.max(dimensions.height, 1)}`}
         onMouseDown={handleMouseDown}
@@ -538,22 +520,22 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
               return (
                 <g
                   key={node.id}
-                  className="cursor-pointer transition-all duration-300 hover:scale-125 hover:drop-shadow-2xl touch-manipulation"
+                  className="cursor-pointer transition-all duration-300 touch-manipulation"
                   onClick={() => handleNodeClick(node)}
                   transform={`translate(${position.x}, ${position.y})`}
                 >
-                  {/* Professional multi-layer shadow effect */}
+                  {/* Drop shadow for depth */}
                   <circle
                     cx={2}
-                    cy={3}
-                    r={nodeSize + 1}
+                    cy={2.5}
+                    r={responsiveNodeSize + 1}
                     fill={theme === 'dark' ? 'rgba(0,0,0,0.4)' : 'rgba(0,0,0,0.15)'}
                     opacity="0.6"
                   />
                   <circle
                     cx={1}
                     cy={1.5}
-                    r={nodeSize + 0.5}
+                    r={responsiveNodeSize + 0.5}
                     fill={theme === 'dark' ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.08)'}
                     opacity="0.8"
                   />
@@ -562,7 +544,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                   <circle
                     cx={0}
                     cy={0}
-                    r={nodeSize}
+                    r={responsiveNodeSize}
                     fill={node.activated ? 'url(#activated-gradient)' : getLayerColor(node.layer)}
                     className="node-circle"
                     filter={node.activated ? "url(#activated-glow)" : "url(#glow)"}
@@ -577,7 +559,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                   <circle
                     cx={0}
                     cy={0}
-                    r={nodeSize}
+                    r={responsiveNodeSize}
                     fill="none"
                     stroke={theme === 'dark' ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.4)'}
                     strokeWidth="1.5"
@@ -586,9 +568,9 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                   
                   {/* Inner glass highlight */}
                   <circle
-                    cx={-nodeSize * 0.3}
-                    cy={-nodeSize * 0.3}
-                    r={nodeSize * 0.4}
+                    cx={-responsiveNodeSize * 0.3}
+                    cy={-responsiveNodeSize * 0.3}
+                    r={responsiveNodeSize * 0.4}
                     fill={theme === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.6)'}
                     opacity="0.5"
                   />
@@ -598,7 +580,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                     <circle
                       cx={0}
                       cy={0}
-                      r={nodeSize * 0.75 * node.activationStrength}
+                      r={responsiveNodeSize * 0.75 * node.activationStrength}
                       fill="none"
                       stroke="#ffffff"
                       strokeWidth="2"
@@ -616,7 +598,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                   {showLabels && node.name && (
                     <text
                       x={0}
-                      y={nodeSize + 15 + (fontSize / 2) + 2}
+                      y={responsiveNodeSize + 15 + (fontSize / 2) + 2}
                       textAnchor="middle"
                       fill={theme === 'dark' ? '#ffffff' : '#1e293b'}
                       className="pointer-events-none"
@@ -641,7 +623,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                       {/* Category label text - responsive font size */}
                       <text
                         x={0}
-                        y={nodeSize + 35 + (fontSize * 0.9 / 2) + 2}
+                        y={responsiveNodeSize + 35 + (fontSize * 0.9 / 2) + 2}
                         textAnchor="middle"
                         fill="#ffffff"
                         className="pointer-events-none"
@@ -663,7 +645,7 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                           {/* Removed keyword background for cleaner look */}
                           <text
                             x={0}
-                            y={nodeSize + 55 + (fontSize * 0.9 / 2) + 2}
+                            y={responsiveNodeSize + 55 + (fontSize * 0.9 / 2) + 2}
                             textAnchor="middle"
                             fill="#ffffff"
                             className="pointer-events-none"
@@ -689,79 +671,9 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
             })}
           </g>
           
-          {/* Layer labels */}
-          {layers && layers.length > 0 && (
-            <g className="layer-labels">
-              {/* Layer labels container with background - positioned on the left */}
-              <rect 
-                x={-(dimensions.width / 2) + 20} 
-                y={-(dimensions.height / 2) + 20} 
-                width="180" 
-                height={layers.length * 30 + 40} 
-                rx="6" 
-                fill={theme === 'dark' ? 'rgba(30, 41, 59, 0.85)' : 'rgba(241, 245, 249, 0.9)'}
-                stroke={theme === 'dark' ? '#475569' : '#cbd5e1'}
-                strokeWidth="1"
-              />
-              
-              {/* Layer panel header */}
-              <text
-                x={-(dimensions.width / 2) + 40}
-                y={-(dimensions.height / 2) + 45}
-                fill={theme === 'dark' ? '#e2e8f0' : '#334155'}
-                className="text-sm font-semibold"
-                dominantBaseline="middle"
-              >
-                Network Layers
-              </text>
-              
-              {/* Horizontal divider */}
-              <line
-                x1={-(dimensions.width / 2) + 30}
-                y1={-(dimensions.height / 2) + 55}
-                x2={-(dimensions.width / 2) + 190}
-                y2={-(dimensions.height / 2) + 55}
-                stroke={theme === 'dark' ? '#475569' : '#cbd5e1'}
-                strokeWidth="1"
-              />
-              
-              {/* Layer items */}
-              {layers.map((layer, index) => {
-                return (
-                  <g key={`layer-${index}`}>
-                    {/* Layer color indicator */}
-                    <rect
-                      x={-(dimensions.width / 2) + 40}
-                      y={-(dimensions.height / 2) + 65 + index * 30}
-                      width="12"
-                      height="12"
-                      rx="2"
-                      fill={getLayerColor(index)}
-                    />
-                    
-                    {/* Layer name */}
-                    <text
-                      x={-(dimensions.width / 2) + 60}
-                      y={-(dimensions.height / 2) + 71 + index * 30}
-                      fill={theme === 'dark' ? '#e2e8f0' : '#334155'}
-                      className="text-sm font-medium"
-                      dominantBaseline="middle"
-                      textAnchor="start"
-                    >
-                      {layer.name}
-                    </text>
-                  </g>
-                );
-              })}
-            </g>
-          )}
+          {/* Layer labels panel - HIDDEN per user request */}
         </g>
       </svg>
-      
-      {/* Stats overlay */}
-      <div className="absolute bottom-2 left-2 text-xs text-slate-500 dark:text-slate-400">
-        {renderedNodesCount} nodes | {connections.length} connections | Scale: {transform.scale.toFixed(1)}x
-      </div>
     </div>
   );
 };

@@ -21,6 +21,11 @@ interface NetworkControlsProps {
   onToggleAIEnhancements?: () => void;
   onToggleResponseStructure?: () => void;
   onToggleEnhancedPrompt?: () => void;
+  // Zoom controls
+  zoomLevel?: number;
+  onZoomIn?: () => void;
+  onZoomOut?: () => void;
+  onResetZoom?: () => void;
   // Mobile awareness
   isMobileView?: boolean;
 }
@@ -39,6 +44,11 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   onToggleAIEnhancements,
   onToggleResponseStructure,
   onToggleEnhancedPrompt,
+  // Zoom controls
+  zoomLevel = 1,
+  onZoomIn,
+  onZoomOut,
+  onResetZoom,
   isMobileView = false
 }) => {
   console.log('🔧 NetworkControls received props:', {
@@ -469,7 +479,63 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
               </div>
             </div>
 
-
+            {/* Zoom Controls */}
+            {onZoomIn && onZoomOut && onResetZoom && (
+              <div className="space-y-2">
+                <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">
+                  Zoom Controls
+                </h4>
+                <div className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 rounded-lg p-2">
+                  {/* Zoom Out */}
+                  <button
+                    onClick={onZoomOut}
+                    className="flex items-center justify-center w-8 h-8 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-md transition-all duration-200 border border-gray-200 dark:border-gray-600"
+                    title="Zoom Out"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+                      <line x1="8" x2="14" y1="11" y2="11"></line>
+                    </svg>
+                  </button>
+                  
+                  {/* Zoom Level Display */}
+                  <div className="flex-1 text-center">
+                    <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      {Math.round(zoomLevel * 100)}%
+                    </span>
+                  </div>
+                  
+                  {/* Zoom In */}
+                  <button
+                    onClick={onZoomIn}
+                    className="flex items-center justify-center w-8 h-8 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-md transition-all duration-200 border border-gray-200 dark:border-gray-600"
+                    title="Zoom In"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <line x1="21" x2="16.65" y1="21" y2="16.65"></line>
+                      <line x1="11" x2="11" y1="8" y2="14"></line>
+                      <line x1="8" x2="14" y1="11" y2="11"></line>
+                    </svg>
+                  </button>
+                </div>
+                
+                {/* Reset Zoom */}
+                <button
+                  onClick={onResetZoom}
+                  className="w-full flex items-center justify-center space-x-2 py-2 bg-blue-600 dark:bg-blue-700 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 active:bg-blue-800 dark:active:bg-blue-500 transition-colors touch-manipulation"
+                  title="Reset Zoom to 100%"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <circle cx="12" cy="12" r="6"></circle>
+                    <circle cx="12" cy="12" r="2"></circle>
+                  </svg>
+                  <span>Reset Zoom</span>
+                </button>
+              </div>
+            )}
 
             {/* Reset */}
             <button

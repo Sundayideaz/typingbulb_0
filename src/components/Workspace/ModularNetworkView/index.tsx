@@ -87,6 +87,37 @@ const ModularNetworkView: React.FC<NetworkViewProps> = ({
     }
   }, [state.generatedPrompt, actions]);
 
+  // Keyboard shortcuts for zoom
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Only handle zoom shortcuts when not in input fields
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey) {
+        switch (e.key) {
+          case '=':
+          case '+':
+            e.preventDefault();
+            actions.setZoomLevel(Math.min(state.zoomLevel * 1.2, 3));
+            break;
+          case '-':
+            e.preventDefault();
+            actions.setZoomLevel(Math.max(state.zoomLevel * 0.8, 0.1));
+            break;
+          case '0':
+            e.preventDefault();
+            actions.setZoomLevel(1);
+            break;
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [actions, state.zoomLevel]);
+
   // Enhanced prompt generation
   const generateEnhancedPrompt = useCallback((basePrompt: string): string => {
     if (!state.useBulbMode) return basePrompt;
@@ -189,7 +220,7 @@ ${structureRequirements}
   }, [state.zoomLevel, actions]);
 
   return (
-    <div className={`h-full flex flex-col bg-gray-50 dark:bg-gray-900 ${className}`}>
+    <div className={`h-screen w-screen flex flex-col bg-gray-50 dark:bg-gray-900 overflow-hidden ${className}`}>
       {/* Primary Toolbar */}
       <PrimaryToolbar
         currentProject={currentProject}
@@ -207,30 +238,65 @@ ${structureRequirements}
         isMobile={layout.isMobile}
       />
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Controls Panel - Desktop always visible, Mobile overlay */}
+      {/* Main Content Area - Viewport constrained */}
+      <div className="flex-1 flex overflow-hidden h-full max-h-full">
+        {/* Controls Panel - Responsive with collapse */}
         <div
-          className={`${
-            layout.isMobile
-              ? `fixed top-16 left-0 h-[calc(100vh-4rem)] z-30 transform transition-transform ${
-                  state.isMobileControlsOpen ? 'translate-x-0' : '-translate-x-full'
-                }`
-              : 'relative'
-          } bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700`}
-          style={{ width: `${state.controlsPanelWidth}px` }}
+          className={`relative overflow-hidden transition-all duration-300 ease-in-out ${
+                layout.isMobile 
+                  ? `fixed top-0 left-0 h-full z-50 transform transition-transform duration-300 ${
+                      state.isMobileControlsOpen ? 'translate-x-0' : '-translate-x-full'
+                    }` 
+                  : state.controlsPanelCollapsed ? 'w-12' : ''
+                } bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex-shrink-0`}
+          style={{ 
+            width: layout.isMobile 
+              ? `${state.controlsPanelWidth}px` 
+              : state.controlsPanelCollapsed 
+                ? '48px' 
+                : `clamp(250px, ${Math.max(15, Math.min(30, (100 - (state.showAIPanel ? 40 : 0)) * 0.3))}vw, 400px)`
+          }}
         >
-          <ControlsPanel
-            networkState={networkState}
-            currentProject={currentProject}
-            onReset={handleReset}
-            keyword={state.keyword}
-            setKeyword={actions.setKeyword}
-            isProcessing={state.isProcessing}
-            setIsProcessing={actions.setIsProcessing}
-            sendToLLM={sendToLLM}
-            setShowAIPanel={actions.setShowAIPanel}
-          />
+          {/* Collapse/Expand Button */}
+          {!layout.isMobile && (
+            <button
+              onClick={() => actions.setControlsPanelCollapsed(!state.controlsPanelCollapsed)}
+              className="absolute top-2 right-2 z-10 p-1 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded transition-colors"
+              title={state.controlsPanelCollapsed ? 'Expand Panel' : 'Collapse Panel'}
+            >
+              <svg 
+                className={`w-4 h-4 text-gray-600 dark:text-gray-300 transition-transform ${
+                  state.controlsPanelCollapsed ? 'rotate-180' : ''
+                }`} 
+                fill="none" 
+                stroke="currentColor" 
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+          )}
+
+          {/* Collapsed Panel Content */}
+          {state.controlsPanelCollapsed ? (
+            <div className="p-2 flex flex-col items-center space-y-2">
+              <div className="text-xs font-semibold text-gray-600 dark:text-gray-400 transform -rotate-90 whitespace-nowrap">
+                Controls
+              </div>
+            </div>
+          ) : (
+            <ControlsPanel
+              networkState={networkState}
+              currentProject={currentProject}
+              onReset={handleReset}
+              keyword={state.keyword}
+              setKeyword={actions.setKeyword}
+              isProcessing={state.isProcessing}
+              setIsProcessing={actions.setIsProcessing}
+              sendToLLM={sendToLLM}
+              setShowAIPanel={actions.setShowAIPanel}
+            />
+          )}
 
           {/* Resize handle for desktop */}
           {!layout.isMobile && (
@@ -244,8 +310,15 @@ ${structureRequirements}
           )}
         </div>
 
-        {/* Main Network Display Area */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Main Network Display Area - Responsive with minimum space */}
+        <div 
+          className="flex flex-col overflow-hidden relative flex-shrink-0"
+          style={{ 
+            width: layout.isMobile 
+              ? `calc(100vw - ${state.isMobileControlsOpen ? state.controlsPanelWidth : 0}px)`
+              : `clamp(200px, ${Math.max(20, Math.min(40, (100 - (state.showAIPanel ? 40 : 0) - (state.controlsPanelCollapsed ? 5 : 25))))}vw, 600px)`
+          }}
+        >
           {/* Network Canvas */}
           <div className="flex-1 relative">
             <NetworkCanvas
@@ -258,7 +331,11 @@ ${structureRequirements}
               showInactive={state.showInactive}
               isMobile={layout.isMobile}
             />
+            
+
           </div>
+
+          {/* Zoom controls now handled within NetworkVisualization component */}
 
           {/* Prompt Generation Panel - Bottom */}
           {state.showLLMPrompt && (
@@ -274,17 +351,55 @@ ${structureRequirements}
               />
             </div>
           )}
+          
+          {/* Invisible Resize Divider for Network Canvas */}
+          <div
+            className="absolute top-0 right-0 w-2 h-full cursor-col-resize z-10 hover:bg-blue-500 hover:opacity-20 transition-all duration-200"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              actions.setIsNetworkCanvasResizing(true);
+              
+              const startX = e.clientX;
+              const startWidth = state.networkCanvasWidth || 200;
+              
+              const handleMouseMove = (moveEvent: MouseEvent) => {
+                const deltaX = moveEvent.clientX - startX;
+                const newWidth = Math.max(200, Math.min(500, startWidth + deltaX));
+                actions.setNetworkCanvasWidth(newWidth);
+              };
+              
+              const handleMouseUp = () => {
+                actions.setIsNetworkCanvasResizing(false);
+                document.removeEventListener('mousemove', handleMouseMove);
+                document.removeEventListener('mouseup', handleMouseUp);
+              };
+              
+              document.addEventListener('mousemove', handleMouseMove);
+              document.addEventListener('mouseup', handleMouseUp);
+            }}
+          />
         </div>
 
-        {/* AI Response Panel - Right side */}
-        <AIResponsePanel
-          isVisible={state.showAIPanel}
-          onClose={() => actions.setShowAIPanel(false)}
-          response={state.aiResponse}
-          isLoading={state.isLoadingAIResponse}
-          width={state.aiPanelWidth}
-          onResize={actions.setAiPanelWidth}
-        />
+        {/* AI Response Panel - Right side with responsive width */}
+        {state.showAIPanel && (
+          <div 
+            className="bg-white dark:bg-gray-800 border-l border-gray-200 dark:border-gray-700 flex-shrink-0 overflow-hidden"
+            style={{
+              width: layout.isMobile 
+                ? '100vw' 
+                : `clamp(300px, ${Math.max(30, Math.min(50, 100 - (state.controlsPanelCollapsed ? 5 : 25) - 25))}vw, 800px)`
+            }}
+          >
+            <AIResponsePanel
+              isVisible={true}
+              onClose={() => actions.setShowAIPanel(false)}
+              response={state.aiResponse}
+              isLoading={state.isLoadingAIResponse}
+              width={state.aiPanelWidth}
+              onResize={actions.setAiPanelWidth}
+            />
+          </div>
+        )}
       </div>
 
       {/* Mobile overlay backdrop */}
