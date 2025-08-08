@@ -377,69 +377,20 @@ class StorageManager {
   }
 
   private getDefaultNetworkState(): NetworkState {
-    const defaultNodes: Node[] = [
-      // Input Layer
-      { id: '1', name: 'Text Input', keywords: ['text', 'input', 'word'], layer: 0, x: 100, y: 200, activated: false, activationStrength: 0, createdAt: new Date() },
-      { id: '2', name: 'Voice Input', keywords: ['voice', 'audio', 'speech'], layer: 0, x: 100, y: 300, activated: false, activationStrength: 0, createdAt: new Date() },
-      
-      // Hidden Layer 1
-      { id: '3', name: 'Language Processing', keywords: ['language', 'nlp', 'process'], layer: 1, x: 300, y: 150, activated: false, activationStrength: 0, createdAt: new Date() },
-      { id: '4', name: 'Pattern Recognition', keywords: ['pattern', 'recognition', 'match'], layer: 1, x: 300, y: 250, activated: false, activationStrength: 0, createdAt: new Date() },
-      { id: '5', name: 'Context Analysis', keywords: ['context', 'analysis', 'meaning'], layer: 1, x: 300, y: 350, activated: false, activationStrength: 0, createdAt: new Date() },
-      
-      // Hidden Layer 2
-      { id: '6', name: 'Semantic Understanding', keywords: ['semantic', 'understanding', 'meaning'], layer: 2, x: 500, y: 200, activated: false, activationStrength: 0, createdAt: new Date() },
-      { id: '7', name: 'Intent Classification', keywords: ['intent', 'classification', 'purpose'], layer: 2, x: 500, y: 300, activated: false, activationStrength: 0, createdAt: new Date() },
-      
-      // Output Layer
-      { id: '8', name: 'Response Generation', keywords: ['response', 'generation', 'output'], layer: 3, x: 700, y: 200, activated: false, activationStrength: 0, createdAt: new Date() },
-      { id: '9', name: 'Action Planning', keywords: ['action', 'planning', 'decision'], layer: 3, x: 700, y: 300, activated: false, activationStrength: 0, createdAt: new Date() }
-    ];
-
-    const defaultConnections: Connection[] = [
-      { id: 'c1', fromNodeId: '1', toNodeId: '3', weight: 0.8, activated: false, createdAt: new Date() },
-      { id: 'c2', fromNodeId: '1', toNodeId: '4', weight: 0.6, activated: false, createdAt: new Date() },
-      { id: 'c3', fromNodeId: '2', toNodeId: '3', weight: 0.7, activated: false, createdAt: new Date() },
-      { id: 'c4', fromNodeId: '2', toNodeId: '5', weight: 0.5, activated: false, createdAt: new Date() },
-      { id: 'c5', fromNodeId: '3', toNodeId: '6', weight: 0.9, activated: false, createdAt: new Date() },
-      { id: 'c6', fromNodeId: '4', toNodeId: '6', weight: 0.7, activated: false, createdAt: new Date() },
-      { id: 'c7', fromNodeId: '4', toNodeId: '7', weight: 0.8, activated: false, createdAt: new Date() },
-      { id: 'c8', fromNodeId: '5', toNodeId: '7', weight: 0.6, activated: false, createdAt: new Date() },
-      { id: 'c9', fromNodeId: '6', toNodeId: '8', weight: 0.8, activated: false, createdAt: new Date() },
-      { id: 'c10', fromNodeId: '7', toNodeId: '8', weight: 0.7, activated: false, createdAt: new Date() },
-      { id: 'c11', fromNodeId: '7', toNodeId: '9', weight: 0.9, activated: false, createdAt: new Date() }
-    ];
-
-    const defaultScenarios: Scenario[] = [
-      {
-        id: 's1',
-        name: 'Text Processing',
-        description: 'Process text input through language understanding',
-        keywords: ['text', 'language', 'process'],
-        expectedNodes: ['1', '3', '6', '8'],
-        createdAt: new Date()
-      },
-      {
-        id: 's2',
-        name: 'Voice Recognition',
-        description: 'Process voice input through pattern recognition',
-        keywords: ['voice', 'pattern', 'recognition'],
-        expectedNodes: ['2', '4', '6', '8'],
-        createdAt: new Date()
-      }
-    ];
-
+    // 🎯 DATABASE-ONLY: Return empty network state - let database-driven search populate nodes dynamically
+    this.log('info', '🎯 Creating empty network state - database-driven nodes will be loaded dynamically');
+    
     return {
-      nodes: defaultNodes,
-      connections: defaultConnections,
-      scenarios: defaultScenarios,
+      nodes: [], // Empty - nodes will be populated from database via enhanced search
+      connections: [], // Empty - connections will be created dynamically
+      scenarios: [], // Empty - scenarios will be database-driven
       activationHistory: [],
       metrics: {
         totalActivations: 0,
         averageActivationTime: 0,
         mostActiveNodes: [],
         connectionUtilization: 0,
-        layerDistribution: { 0: 2, 1: 3, 2: 2, 3: 2 }
+        layerDistribution: {}
       }
     };
   }

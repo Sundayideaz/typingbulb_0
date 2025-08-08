@@ -66,10 +66,21 @@ export function extractContextualInfoEnhanced(activatedNodes: Node[]): {
     // OLD METHOD: Fallback to original logic (backward compatibility)
     if (node.name === 'Company' && node.activationCategoryName) {
       console.log('[DEBUG] Found old-style Company node with category:', node.activationCategoryName);
-      companies.push(node.activationCategoryName);
-      if (node.activationStrength > maxActivationStrength) {
-        focusCompany = node.activationCategoryName;
-        maxActivationStrength = node.activationStrength;
+      
+      // Check if we have a Peers node with multiple companies (sector search)
+      const peersNode = activatedNodes.find(n => n.name === 'Peers' && n.activationCategoryName);
+      const hasMultiplePeers = peersNode && peersNode.activationCategoryName && peersNode.activationCategoryName.includes(',');
+      
+      if (hasMultiplePeers) {
+        console.log('[DEBUG] Sector search detected - skipping Company node labeling to keep it empty');
+        // Don't add to companies array or set focusCompany for sector searches
+      } else {
+        // Individual company search - proceed with normal labeling
+        companies.push(node.activationCategoryName);
+        if (node.activationStrength > maxActivationStrength) {
+          focusCompany = node.activationCategoryName;
+          maxActivationStrength = node.activationStrength;
+        }
       }
     }
     

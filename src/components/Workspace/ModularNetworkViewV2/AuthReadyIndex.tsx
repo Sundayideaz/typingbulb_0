@@ -14,7 +14,7 @@ import RefinePanel from './components/ControlPanel/RefinePanel';
 import { ControlsPanel } from './components/ControlPanel/ControlsPanel';
 import { QiResponsePanel } from './components/AIPanel/QiResponsePanel';
 import { NetworkViewState, AIState, PromptState } from '../ModularNetworkView/types';
-import { NetworkState, Project } from '../../../types';
+import { NetworkState } from '../../../types';
 
 import { PrimaryToolbar } from './components/Toolbar/PrimaryToolbar';
 import { useResponsive } from './hooks/useResponsive';
@@ -40,97 +40,12 @@ const AuthReadyModularNetworkView: React.FC = () => {
   const { networkState: realNetworkState, resetNetwork } = useNetworkState(); // This provides the actual network data
   const { currentProject: realCurrentProject } = useProjectManager();
   
-  // Mock data fallback when real data is not available
-  const mockNetworkState: NetworkState = {
-    nodes: [
-      { 
-        id: '1', 
-        name: 'Apple',
-        label: 'Apple Inc.', 
-        keywords: ['apple', 'aapl', 'iphone', 'technology'],
-        layer: 0,
-        x: 100, 
-        y: 100, 
-        activated: false,
-        activationStrength: 0.8,
-        createdAt: new Date()
-      },
-      { 
-        id: '2', 
-        name: 'Google',
-        label: 'Alphabet Inc.', 
-        keywords: ['google', 'googl', 'alphabet', 'search'],
-        layer: 0,
-        x: 200, 
-        y: 150, 
-        activated: false,
-        activationStrength: 0.6,
-        createdAt: new Date()
-      },
-      { 
-        id: '3', 
-        name: 'Demo Node 3',
-        label: 'Demo Node 3', 
-        keywords: ['network', 'visualization'],
-        layer: 1,
-        x: 150, 
-        y: 250, 
-        activated: true,
-        activationStrength: 0.9,
-        createdAt: new Date()
-      }
-    ],
-    connections: [
-      { 
-        id: 'c1', 
-        fromNodeId: '1', 
-        toNodeId: '2', 
-        activated: true,
-        weight: 0.7,
-        createdAt: new Date()
-      },
-      { 
-        id: 'c2', 
-        fromNodeId: '2', 
-        toNodeId: '3', 
-        activated: false,
-        weight: 0.5,
-        createdAt: new Date()
-      }
-    ],
-    scenarios: [],
-    activationHistory: [],
-    metrics: {
-      totalActivations: 2,
-      averageActivationTime: 150,
-      mostActiveNodes: ['1', '3'],
-      connectionUtilization: 0.5,
-      layerDistribution: { '0': 2, '1': 1 }
-    }
-  };
+  // 🎯 DATABASE-ONLY: All mock data removed - using real database data exclusively
   
-  const mockCurrentProject: Project = {
-    id: 'demo-project',
-    name: 'Demo Project',
-    description: 'Demo project for testing ModularNetworkView V2',
-    networkState: mockNetworkState,
-    settings: {
-      layers: [
-        { id: '0', name: 'Layer 0', position: 0, color: '#3B82F6', createdAt: new Date(), updatedAt: new Date() },
-        { id: '1', name: 'Layer 1', position: 1, color: '#10B981', createdAt: new Date(), updatedAt: new Date() }
-      ],
-      theme: 'dark',
-      visualizationMode: 'standard',
-      defaultLayer: 0,
-      autoSave: true
-    },
-    createdAt: new Date(),
-    lastModified: new Date()
-  };
   
-  // Use real data if available, otherwise fall back to mock data
-  const networkState = realNetworkState || mockNetworkState;
-  const currentProject = realCurrentProject || mockCurrentProject;
+  // 🎯 DATABASE-ONLY: Use real data exclusively, no mock fallback
+  const networkState = realNetworkState;
+  const currentProject = realCurrentProject;
   const { isMobile, isMobileView } = useResponsive();
   const navigate = useNavigate();
   

@@ -7,6 +7,7 @@ import { Node as NetworkNode, Connection, NetworkState } from '../../../types';
 import { logDebug } from '../../../utils/logger';
 import { PromptPreviewModal } from './PromptPreviewModal';
 import { generateLLMPromptForAI, MagicToolsInputs } from '../../../utils/promptGenerator';
+import { TrigramSearchService } from '../../../services/trigramSearchService';
 
 interface NetworkControlsProps {
   networkState: NetworkState;
@@ -39,7 +40,10 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   currentProject,
   onReset,
   sendToLLM,
+  // Unused props - keeping for future compatibility
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   useBulbMode = true,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   setUseBulbMode,
   setParentKeyword,
   showAIEnhancementsPanel,
@@ -55,7 +59,8 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   onResetZoom,
   isMobileView = false,
   magicToolsInputs
-}) => {
+}: NetworkControlsProps) => {
+  console.log('🔍 NetworkControls component loaded with trigram search functionality');
   console.log('🔧 NetworkControls received props:', {
     onToggleAIEnhancements: !!onToggleAIEnhancements,
     onToggleResponseStructure: !!onToggleResponseStructure,
@@ -78,6 +83,10 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
 
   // State for quick keywords loaded from companies and sectors
   const [quickKeywords, setQuickKeywords] = useState<string[]>([]);
+  
+  // Smart search state (works invisibly in background)
+  const [searchResults, setSearchResults] = useState<{id: string, name: string, description: string | null, similarityScore: number, type: string}[]>([]);
+  const searchTimeoutRef = useRef<NodeJS.Timeout>();
   
   // Load quick keywords from database (replaces hardcoded arrays)
   useEffect(() => {
@@ -121,7 +130,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
     };
     
     loadQuickKeywords();
-  }, [currentProject?.id, networkState?.nodes]);
+  }, [currentProject?.id, networkState?.nodes, onReset]);
 
   // Shared universal activation function
   const performUniversalActivation = useCallback(async (input: string) => {
@@ -141,7 +150,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
       // Database-driven approach: Always try sector lookup first
       const companySectorMappings = await companySectorsService.getCompanySectorMappings();
       
-      // Check if input matches any sector name (case insensitive)
+      // Check if input matches any sector name (exact match only - let enhanced search handle fuzzy matching)
       const matchingSector = Object.values(companySectorMappings).find((mapping: { categoryName: string; categoryId: string; description?: string }) => 
         mapping.categoryName?.toLowerCase() === input.toLowerCase()
       );
@@ -247,7 +256,79 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
         activatedNodes: networkState?.nodes?.filter(n => n.activated)?.length || 0
       });
       
-      await performUniversalActivation(targetKeyword);
+      // 🎯 ENHANCED: Use PostgreSQL trigram search results with proper semantic node hierarchy
+      if (searchResults.length > 0 && searchResults[0].similarityScore > 0.25) {
+        console.log('🔍 Using enhanced PostgreSQL search results with keyword-category bridging');
+        
+        // Check if this is a sector-based search (multiple companies with similar scores = category match)
+        const isSectorSearch = searchResults.length >= 3 && 
+          searchResults.filter(result => result.similarityScore > 0.25).length >= 3;
+        
+        if (isSectorSearch) {
+          console.log('🏢 Sector-based search detected - activating ONLY Peers node');
+          
+          // Log Company node label issue for sector searches
+          const companyNode = networkState?.nodes?.find(n => n.name === 'Company');
+          if (companyNode && companyNode.activationCategoryName) {
+            console.log('🧹 Note: Company node has label from previous search:', companyNode.activationCategoryName);
+            console.log('🧹 This will be handled by the extraction logic to keep Company node empty in results');
+          }
+          
+          // For sector searches, activate ONLY the Peers node by name (not ID)
+          await activateByKeyword('Peers');
+          
+          // Log the companies that would be represented under Peers
+          const companies = searchResults
+            .filter(result => result.similarityScore > 0.25)
+            .map(result => {
+              let companyName = result.name;
+              if (result.name.includes(' (via ')) {
+                companyName = result.name.split(' (via ')[0];
+              }
+              return companyName;
+            });
+          
+          console.log('🏢 Companies represented under Peers node:', companies);
+          console.log('🚫 STOPPING here - no other nodes should be activated for sector searches');
+          
+          // Clear search results and RETURN EARLY to prevent any other activation logic
+          setSearchResults([]);
+          setIsProcessing(false);
+          return; // ⚡ CRITICAL: Stop all other activation logic for sector searches
+          
+        } else {
+          console.log('🏢 Individual company search - activating Company nodes');
+          
+          // For individual company searches, activate specific Company nodes
+          for (const result of searchResults) {
+            if (result.similarityScore > 0.25) {
+              console.log('🎯 Activating individual company:', {
+                name: result.name,
+                type: result.type,
+                similarity: result.similarityScore
+              });
+              
+              // Extract the actual company name from enhanced results
+              let companyToActivate = result.name;
+              
+              // If it's a sector/keyword/category match, extract the company name
+              if (result.name.includes(' (via ')) {
+                companyToActivate = result.name.split(' (via ')[0];
+              }
+              
+              // Directly activate by keyword (bypass performUniversalActivation to avoid circular logic)
+              await activateByKeyword(companyToActivate);
+            }
+          }
+        }
+        
+        // Clear search results after use
+        setSearchResults([]);
+      } else {
+        // Fallback to original activation logic only if no enhanced results
+        console.log('🔄 No enhanced results available, using original activation');
+        await performUniversalActivation(targetKeyword);
+      }
       
       // Add a small delay to ensure state propagation
       await new Promise(resolve => setTimeout(resolve, 50));
@@ -262,11 +343,12 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
     } finally {
       setIsProcessing(false);
     }
-  }, [keyword, performUniversalActivation, networkState]);
+  }, [keyword, performUniversalActivation, networkState, searchResults, activateByKeyword]);
 
-  // Handle keyword input changes with debouncing
+  // Handle keyword input changes with debouncing and trigram search
   const handleKeywordChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
+    console.log('🔍 HANDLE KEYWORD CHANGE CALLED:', value);
     setKeyword(value);
     
     // Sync with parent if provided
@@ -274,13 +356,55 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
       setParentKeyword(value);
     }
     
-    // Clear existing timeout
+    // Clear existing timeouts
     if (debounceTimeoutRef.current) {
       clearTimeout(debounceTimeoutRef.current);
+    }
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
     }
     
     // Set typing state
     setIsTyping(true);
+    
+    // Auto-clear activations when input field is empty
+    if (!value.trim()) {
+      console.log('🔄 Input field cleared - auto-clearing all activations');
+      onReset(); // Clear all node activations
+      setIsProcessing(false);
+      setIsTyping(false);
+      return; // Exit early since there's nothing to process
+    }
+    
+    // Handle invisible smart search enhancement
+    console.log('🔍 SMART SEARCH LOGIC REACHED:', { value, trimmedLength: value.trim().length });
+    if (value.trim().length > 1) {
+      console.log('🔍 Value length > 1, triggering background smart search...');
+      // Perform smart search in background to enhance keyword matching
+      searchTimeoutRef.current = setTimeout(async () => {
+        try {
+          console.log('🔍 Background smart search for:', value, 'in project:', currentProject.id);
+          const results = await TrigramSearchService.search(value, currentProject.id, 10); // Get multiple results for sector detection
+          console.log('🔍 Smart search results:', results);
+          
+          // If we found good fuzzy matches, use them to enhance the keyword activation
+          if (results.length > 0 && keyword === value) {
+            // Filter results with good similarity scores (>25%)
+            const goodMatches = results.filter(result => result.similarityScore > 0.25);
+            
+            if (goodMatches.length > 0) {
+              console.log('🔍 Found', goodMatches.length, 'good fuzzy matches for sector detection');
+              console.log('🔍 Best match:', goodMatches[0].name, 'similarity:', goodMatches[0].similarityScore);
+              
+              // Store ALL good matches for sector detection and activation
+              setSearchResults(goodMatches);
+            }
+          }
+        } catch (error) {
+          console.error('🔍 Smart search error:', error);
+        }
+      }, 200); // 200ms delay for smart search
+    }
     
     // Check for exact keyword match in any node - activate immediately (case insensitive)
     const trimmedValue = value.trim();
@@ -328,7 +452,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
         }
       }, 300); // 300ms debounce
     }
-  }, [setParentKeyword, handleKeywordActivation, quickKeywords, networkState]);
+  }, [setParentKeyword, handleKeywordActivation, quickKeywords, networkState, currentProject.id, keyword]);
   
   // Handle quick keyword selection
   const handleQuickKeyword = useCallback((quickKeyword: string) => {
@@ -340,6 +464,8 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
     logDebug('Calling handleKeywordActivation from quick keyword click');
     handleKeywordActivation(quickKeyword);
   }, [handleKeywordActivation, setParentKeyword, networkState?.nodes, currentProject?.id]);
+
+  // Note: Smart search now works invisibly in background - no click handlers needed
 
   const handleReset = () => {
     // Use the comprehensive reset function passed from parent
@@ -424,9 +550,14 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                     <input
                       type="text"
                       value={keyword}
-                      onChange={handleKeywordChange}
+                      onChange={(e) => {
+                        console.log('🔍 INPUT CHANGE EVENT FIRED:', e.target.value);
+                        handleKeywordChange(e);
+                      }}
                       onKeyPress={(e) => e.key === 'Enter' && handleKeywordActivation()}
-                      placeholder="Start typing keywords..."
+                      onFocus={() => {/* Smart search works invisibly - no UI needed */}}
+                      onBlur={() => {/* Smart search works invisibly - no UI needed */}}
+                      placeholder="Start typing keywords... (smart search enabled)"
                       className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
                     />
                     {(isProcessing || isTyping) && keyword.trim() && (
@@ -434,6 +565,8 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                         <div className="w-4 h-4 border-2 border-blue-500 dark:border-blue-400 border-t-transparent rounded-full animate-spin" />
                       </div>
                     )}
+                    
+                    {/* Smart search works invisibly in background - no dropdown UI */}
                   </div>
                   {/* Preview Prompt Button */}
                   <button

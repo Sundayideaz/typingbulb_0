@@ -22,6 +22,7 @@ interface QiResponsePanelProps {
   onApiKeyUpdate: (provider: AIProvider, key: string) => void;
   // Enhanced UI props
   onResize?: (width: number) => void;
+  takeawaysCount: number;
 }
 
 /**
@@ -42,7 +43,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
   onProviderChange,
   onApiKeyUpdate,
   onResize,
-
+  takeawaysCount,
 }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const [isResizing, setIsResizing] = React.useState(false);
@@ -626,12 +627,12 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
             {/* Enhanced Response Content with Mobile-Style Cards */}
             <div className="p-6 space-y-6">
               {(() => {
-                // Apply dynamic takeaways replacement
-                let processedResponse = aiResponse
-                  .replace(/Top \d+ Key Takeaways/gi, `Top 5 Key Takeaways`)
-                  .replace(/Top \d+ Takeaways/gi, `Top 5 Takeaways`)
-                  .replace(/🚀 Top \d+ Key Takeaways/gi, `🚀 Top 5 Key Takeaways`)
-                  .replace(/## 🚀 Top \d+ Key Takeaways/gi, `## 🚀 Top 5 Key Takeaways`);
+                // Apply dynamic takeaways replacement using takeawaysCount
+                const processedResponse = aiResponse
+                  .replace(/Top \d+ Key Takeaways/gi, `Top ${takeawaysCount} Key Takeaways`)
+                  .replace(/Top \d+ Takeaways/gi, `Top ${takeawaysCount} Takeaways`)
+                  .replace(/🚀 Top \d+ Key Takeaways/gi, `🚀 Top ${takeawaysCount} Key Takeaways`)
+                  .replace(/## 🚀 Top \d+ Key Takeaways/gi, `## 🚀 Top ${takeawaysCount} Key Takeaways`);
 
                 // Enhanced section detection - try multiple header formats
                 let sections = processedResponse.split(/(?=^## )/gm).filter(section => section.trim());

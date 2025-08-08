@@ -616,7 +616,25 @@ const NetworkVisualization: React.FC<NetworkVisualizationProps> = ({
                   )}
                   
                   {/* Enhanced category labels for ALL activated nodes - matching desktop view */}
-                  {showLabels && node.activated && node.activationCategoryName && node.activationCategoryName !== 'Unknown Category' && (
+                  {showLabels && node.activated && node.activationCategoryName && node.activationCategoryName !== 'Unknown Category' && (() => {
+                    // Skip Company node labels ONLY during sector searches (when Peers node has multiple companies AND Company node would show a different company)
+                    if (node.name === 'Company') {
+                      const peersNode = nodes.find(n => n.name === 'Peers' && n.activated && n.activationCategoryName);
+                      const hasMultiplePeers = peersNode && peersNode.activationCategoryName && peersNode.activationCategoryName.includes(',');
+                      
+                      // Only skip Company label if:
+                      // 1. Peers has multiple companies (sector search)
+                      // 2. Company label is different from what user searched for (not the focus company)
+                      if (hasMultiplePeers && peersNode.activationCategoryName) {
+                        const companyInPeers = peersNode.activationCategoryName.split(',').map(c => c.trim()).includes(node.activationCategoryName);
+                        if (companyInPeers) {
+                          console.log('🧹 Skipping Company node label for sector search - company is already in Peers:', node.activationCategoryName);
+                          return false; // Don't show Company label when it's already represented in Peers
+                        }
+                      }
+                    }
+                    return true; // Show label for individual company searches or when Company is not in Peers
+                  })() && (
                     <>
                       {/* Removed category background for cleaner look */}
                       
