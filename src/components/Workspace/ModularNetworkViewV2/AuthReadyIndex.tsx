@@ -633,6 +633,13 @@ const AuthReadyModularNetworkView: React.FC = () => {
                     showEnhancedPromptPanel={showEnhancedPromptPanel}
                     showRefinePanel={showRefinePanel}
                     isMobileView={isMobileView}
+                    // Magic Tools content for prompt preview
+                    magicToolsInputs={{
+                      pepperContent,
+                      picklesContent,
+                      charmsContent: '', // Charms content is auto-generated
+                      refineContent
+                    }}
                     onToggleAIEnhancements={() => {
                       if (!useBulbMode) {
                         console.log('📵 Cannot toggle AI Enhancements - NoSalt mode is active');

@@ -238,28 +238,8 @@ export const generateLLMPromptForAI = async (query: string, networkState: Networ
   
   let enhancedPrompt = basePrompt;
   
-  // Add Magic Tools content if provided
-  if (magicToolsInputs) {
-    // Add Pepper content (AI Enhancements)
-    if (magicToolsInputs.pepperContent && magicToolsInputs.pepperContent.trim()) {
-      enhancedPrompt += `\n\n🌶️ AI ENHANCEMENTS (PEPPER):\n${magicToolsInputs.pepperContent}`;
-    }
-    
-    // Add Pickles content (Response Structure) 
-    if (magicToolsInputs.picklesContent && magicToolsInputs.picklesContent.trim()) {
-      enhancedPrompt += `\n\n🥒 RESPONSE STRUCTURE (PICKLES):\n${magicToolsInputs.picklesContent}`;
-    }
-    
-    // Add Charms content (Enhanced Prompt)
-    if (magicToolsInputs.charmsContent && magicToolsInputs.charmsContent.trim()) {
-      enhancedPrompt += `\n\n✨ ENHANCED PROMPT (CHARMS):\n${magicToolsInputs.charmsContent}`;
-    }
-    
-    // Add Refine content
-    if (magicToolsInputs.refineContent && magicToolsInputs.refineContent.trim()) {
-      enhancedPrompt += `\n\n🔧 REFINEMENTS:\n${magicToolsInputs.refineContent}`;
-    }
-  }
+  // Note: Magic Tools content is already included in basePrompt by generateLLMPrompt
+  // We don't need to add it again here to avoid duplication
   
   // Add mandatory formatting instructions for AI processing
   enhancedPrompt += `\n\n🚨 CRITICAL RESPONSE STRUCTURE REQUIREMENTS:\n`;
@@ -272,12 +252,22 @@ export const generateLLMPromptForAI = async (query: string, networkState: Networ
   enhancedPrompt += `- Use bullet points with - (dash) for lists\n`;
   enhancedPrompt += `- Use **bold** for emphasis on key metrics\n`;
   enhancedPrompt += `- NEVER use single # or other header formats\n`;
+  enhancedPrompt += `\n📊 TABLE AND CHART FORMATTING:\n`;
+  enhancedPrompt += `- Use markdown tables for financial data comparisons (quarterly, yearly, peer analysis)\n`;
+  enhancedPrompt += `- Present key metrics in tables when comparing multiple periods or companies\n`;
+  enhancedPrompt += `- Use tables for: Revenue/Earnings comparisons, Key ratios, Peer benchmarking\n`;
+  enhancedPrompt += `- Table format: | Metric | Current | Previous | Change |\n`;
+  enhancedPrompt += `- For charts, describe data trends that would benefit from visualization\n`;
   enhancedPrompt += `\nEXAMPLE FORMAT:\n`;
   enhancedPrompt += `## Top 5 Key Takeaways\n`;
   enhancedPrompt += `- First key insight with **bold metrics**\n`;
   enhancedPrompt += `- Second insight with comparisons vs -1Q\n`;
   enhancedPrompt += `\n## Financial Performance\n`;
-  enhancedPrompt += `- Revenue details with **$X.XB** amounts\n`;
+  enhancedPrompt += `\n| Metric | Q3 2024 | Q2 2024 | Change |\n`;
+  enhancedPrompt += `|--------|---------|---------|--------|\n`;
+  enhancedPrompt += `| Revenue | **$2.1B** | $1.9B | +10.5% |\n`;
+  enhancedPrompt += `| EPS | **$1.25** | $1.10 | +13.6% |\n`;
+  enhancedPrompt += `\n- Revenue details with **$X.XB** amounts\n`;
   enhancedPrompt += `\n## Sources\n`;
   enhancedPrompt += `- All citations here only\n`;
   

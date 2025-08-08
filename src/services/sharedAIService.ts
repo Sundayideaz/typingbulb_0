@@ -1,6 +1,7 @@
 import { AIService } from '../components/Workspace/ModularNetworkView/services/aiService';
 import { AIProvider } from '../components/Workspace/ModularNetworkView/types';
 import { generateLLMPromptForAI, MagicToolsInputs } from '../utils/promptGenerator';
+import { NetworkState } from '../types';
 
 /**
  * SharedAIService - Unified AI service for both desktop and mobile
@@ -27,7 +28,8 @@ export class SharedAIService {
   async processQuery(
     selectedProvider: AIProvider,
     currentApiKey: string,
-    query: string
+    query: string,
+    networkState?: NetworkState | null | undefined
   ): Promise<string> {
     if (!currentApiKey) {
       throw new Error('Please configure your AI provider API key to use Qi Response functionality.');
@@ -45,7 +47,7 @@ export class SharedAIService {
       // Use the same AI prompt generation as desktop with Magic Tools
       const aiPrompt = await generateLLMPromptForAI(
         query, // Use the query as the keyword
-        null as any, // No network state in mobile
+        networkState || null, // Pass the actual network state from mobile, ensuring null instead of undefined
         magicToolsInputs
       );
       

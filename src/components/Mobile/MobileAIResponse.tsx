@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Copy, Download, Radio, FileText, Check, Loader2 } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { PodcastPlayer } from '../Workspace/ModularNetworkViewV2/components/AIPanel/PodcastPlayer';
 
 interface MobileAIResponseProps {
@@ -26,15 +28,7 @@ const MobileAIResponse: React.FC<MobileAIResponseProps> = ({
       .replace(/## 🚀 Top \d+ Key Takeaways/gi, `## 🚀 Top ${takeawaysCount} Key Takeaways`);
   };
 
-  // Enhanced markdown processing function (from desktop version)
-  const processMarkdown = (text: string): string => {
-    return text
-      .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-gray-900 dark:text-gray-100">$1</strong>')
-      .replace(/\*(.*?)\*/g, '<em class="italic text-gray-800 dark:text-gray-200">$1</em>')
-      .replace(/^- (.*$)/gm, '<div class="flex items-center" style="margin-bottom: 2px; line-height: 1.4;"><div class="flex-shrink-0 mr-2" style="color: #3b82f6; font-size: 0.875rem; font-weight: bold;">▶</div><div class="flex-1 text-gray-800 dark:text-gray-200" style="line-height: 1.4; font-size: 1.125rem;">$1</div></div>')
-      .replace(/\n/g, '<br />')
-      .replace(/<br \/>\s*<br \/>/g, '<br /><br />');
-  };
+
 
   // Section color helper (from desktop version)
   const getSectionColor = (header: string) => {
@@ -173,13 +167,74 @@ const MobileAIResponse: React.FC<MobileAIResponseProps> = ({
               {/* Card Content */}
               {content && (
                 <div className="p-6 bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-900">
-                  <div className="prose dark:prose-invert max-w-none prose-lg">
-                    <div 
-                      className="text-gray-900 dark:text-gray-100 text-lg leading-relaxed"
-                      dangerouslySetInnerHTML={{
-                        __html: processMarkdown(content)
+                  <div className="prose dark:prose-invert max-w-none prose-lg prose-table:text-sm">
+                    <ReactMarkdown 
+                      remarkPlugins={[remarkGfm]}
+                      components={{
+                        // Custom bullet points to match desktop
+                        ul: ({children}) => (
+                          <ul className="space-y-2 my-4">
+                            {children}
+                          </ul>
+                        ),
+                        li: ({children}) => (
+                          <li className="flex items-start" style={{marginBottom: '8px', lineHeight: '1.4'}}>
+                            <div className="flex-shrink-0 mr-3 mt-1" style={{color: '#3b82f6', fontSize: '0.875rem', fontWeight: 'bold'}}>
+                              ▶
+                            </div>
+                            <div className="flex-1 text-gray-800 dark:text-gray-200" style={{lineHeight: '1.4', fontSize: '1.125rem'}}>
+                              {children}
+                            </div>
+                          </li>
+                        ),
+                        // Enhanced table styling to match desktop
+                        table: ({children}) => (
+                          <div className="overflow-x-auto my-4">
+                            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg">
+                              {children}
+                            </table>
+                          </div>
+                        ),
+                        thead: ({children}) => (
+                          <thead className="bg-gray-50 dark:bg-gray-800">
+                            {children}
+                          </thead>
+                        ),
+                        tbody: ({children}) => (
+                          <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+                            {children}
+                          </tbody>
+                        ),
+                        th: ({children}) => (
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider border-r border-gray-200 dark:border-gray-600 last:border-r-0">
+                            {children}
+                          </th>
+                        ),
+                        td: ({children}) => (
+                          <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100 border-r border-gray-200 dark:border-gray-600 last:border-r-0">
+                            {children}
+                          </td>
+                        ),
+                        // Enhanced text formatting to match desktop
+                        strong: ({children}) => (
+                          <strong className="font-bold text-gray-900 dark:text-gray-100">
+                            {children}
+                          </strong>
+                        ),
+                        em: ({children}) => (
+                          <em className="italic text-gray-800 dark:text-gray-200">
+                            {children}
+                          </em>
+                        ),
+                        p: ({children}) => (
+                          <p className="mb-4 text-gray-900 dark:text-gray-100 leading-relaxed">
+                            {children}
+                          </p>
+                        )
                       }}
-                    />
+                    >
+                      {content}
+                    </ReactMarkdown>
                   </div>
                 </div>
               )}
@@ -192,13 +247,74 @@ const MobileAIResponse: React.FC<MobileAIResponseProps> = ({
           <div key={index} className="mb-6">
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
               <div className="p-6 bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-900">
-                <div className="prose dark:prose-invert max-w-none prose-lg">
-                  <div 
-                    className="text-gray-900 dark:text-gray-100 leading-relaxed text-lg"
-                    dangerouslySetInnerHTML={{
-                      __html: processMarkdown(section)
+                <div className="prose dark:prose-invert max-w-none prose-lg prose-table:text-sm">
+                  <ReactMarkdown 
+                    remarkPlugins={[remarkGfm]}
+                    components={{
+                      // Custom bullet points to match desktop
+                      ul: ({children}) => (
+                        <ul className="space-y-2 my-4">
+                          {children}
+                        </ul>
+                      ),
+                      li: ({children}) => (
+                        <li className="flex items-start" style={{marginBottom: '8px', lineHeight: '1.4'}}>
+                          <div className="flex-shrink-0 mr-3 mt-1" style={{color: '#3b82f6', fontSize: '0.875rem', fontWeight: 'bold'}}>
+                            ▶
+                          </div>
+                          <div className="flex-1 text-gray-800 dark:text-gray-200" style={{lineHeight: '1.4', fontSize: '1.125rem'}}>
+                            {children}
+                          </div>
+                        </li>
+                      ),
+                      // Enhanced table styling to match desktop
+                      table: ({children}) => (
+                        <div className="overflow-x-auto my-4">
+                          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg">
+                            {children}
+                          </table>
+                        </div>
+                      ),
+                      thead: ({children}) => (
+                        <thead className="bg-gray-50 dark:bg-gray-800">
+                          {children}
+                        </thead>
+                      ),
+                      tbody: ({children}) => (
+                        <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+                          {children}
+                        </tbody>
+                      ),
+                      th: ({children}) => (
+                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider border-r border-gray-200 dark:border-gray-600 last:border-r-0">
+                          {children}
+                        </th>
+                      ),
+                      td: ({children}) => (
+                        <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100 border-r border-gray-200 dark:border-gray-600 last:border-r-0">
+                          {children}
+                        </td>
+                      ),
+                      // Enhanced text formatting to match desktop
+                      strong: ({children}) => (
+                        <strong className="font-bold text-gray-900 dark:text-gray-100">
+                          {children}
+                        </strong>
+                      ),
+                      em: ({children}) => (
+                        <em className="italic text-gray-800 dark:text-gray-200">
+                          {children}
+                        </em>
+                      ),
+                      p: ({children}) => (
+                        <p className="mb-4 text-gray-900 dark:text-gray-100 leading-relaxed">
+                          {children}
+                        </p>
+                      )
                     }}
-                  />
+                  >
+                    {section}
+                  </ReactMarkdown>
                 </div>
               </div>
             </div>

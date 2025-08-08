@@ -2,6 +2,7 @@ import React from 'react';
 import NetworkControls from '../../../NetworkView/NetworkControls';
 import { MagicToolsBar } from '../MagicTools/MagicToolsBar';
 import { NetworkState, Project } from '../../../../../types';
+import { MagicToolsInputs } from '../../../../../utils/promptGenerator';
 
 interface ControlsPanelProps {
   networkState: NetworkState | null;
@@ -28,6 +29,8 @@ interface ControlsPanelProps {
   onResetZoom?: () => void;
   // Mobile awareness
   isMobileView?: boolean;
+  // Magic Tools content for prompt preview
+  magicToolsInputs?: MagicToolsInputs;
 }
 
 /**
@@ -61,6 +64,8 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
   onResetZoom,
   // Mobile awareness
   isMobileView = false,
+  // Magic Tools content
+  magicToolsInputs,
 }) => {
   console.log('🔧 ControlsPanel received props:', {
     onToggleAIEnhancements: !!onToggleAIEnhancements,
@@ -142,6 +147,7 @@ export const ControlsPanel: React.FC<ControlsPanelProps> = ({
           onZoomOut={onZoomOut}
           onResetZoom={onResetZoom}
           isMobileView={isMobileView}
+          magicToolsInputs={magicToolsInputs}
         />
       </div>
 

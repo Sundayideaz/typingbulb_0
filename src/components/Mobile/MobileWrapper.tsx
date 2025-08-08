@@ -3,6 +3,7 @@ import { Send, Zap, Menu, X, Key } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { SharedAIService } from '../../services/sharedAIService';
 import { useAIProvider } from '../Workspace/ModularNetworkView/hooks/useAIProvider';
+import { useNetworkState } from '../../hooks/useNetworkState';
 import MobileAIResponse from './MobileAIResponse';
 import { useLocation } from 'react-router-dom';
 
@@ -13,6 +14,7 @@ interface MobileWrapperProps {
 const MobileWrapper: React.FC<MobileWrapperProps> = ({ className = '' }) => {
   const { user } = useAuth();
   const { selectedProvider, currentApiKey } = useAIProvider();
+  const { networkState } = useNetworkState();
   const location = useLocation();
   const [query, setQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -77,7 +79,8 @@ const MobileWrapper: React.FC<MobileWrapperProps> = ({ className = '' }) => {
       const response = await sharedAIService.processQuery(
         selectedProvider,
         effectiveApiKey,
-        query
+        query,
+        networkState
       );
       
       setAiResponse(response);
@@ -91,7 +94,7 @@ const MobileWrapper: React.FC<MobileWrapperProps> = ({ className = '' }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [query, currentApiKey, apiKey, selectedProvider]);
+  }, [query, currentApiKey, apiKey, selectedProvider, networkState]);
 
   // Handle query submission
   const handleSubmit = async (e: React.FormEvent) => {

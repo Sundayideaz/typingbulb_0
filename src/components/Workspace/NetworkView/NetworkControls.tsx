@@ -1,10 +1,12 @@
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
-import { Send, RotateCcw, Search } from 'lucide-react';
+import { Send, RotateCcw, Search, Eye } from 'lucide-react';
 import { useNetworkState } from '../../../hooks/useNetworkState';
 import DatabaseDrivenCompanyLookupService from '../../../services/databaseDrivenCompanyLookup';
 import { companySectorsService } from '../../../services/companySectorsService';
 import { Node as NetworkNode, Connection, NetworkState } from '../../../types';
 import { logDebug } from '../../../utils/logger';
+import { PromptPreviewModal } from './PromptPreviewModal';
+import { generateLLMPromptForAI, MagicToolsInputs } from '../../../utils/promptGenerator';
 
 interface NetworkControlsProps {
   networkState: NetworkState;
@@ -28,6 +30,8 @@ interface NetworkControlsProps {
   onResetZoom?: () => void;
   // Mobile awareness
   isMobileView?: boolean;
+  // Magic Tools content for prompt preview
+  magicToolsInputs?: MagicToolsInputs;
 }
 
 const NetworkControls: React.FC<NetworkControlsProps> = ({
@@ -49,7 +53,8 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   onZoomIn,
   onZoomOut,
   onResetZoom,
-  isMobileView = false
+  isMobileView = false,
+  magicToolsInputs
 }) => {
   console.log('🔧 NetworkControls received props:', {
     onToggleAIEnhancements: !!onToggleAIEnhancements,
@@ -66,6 +71,10 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   const [isTyping, setIsTyping] = useState(false);
   const debounceTimeoutRef = useRef<NodeJS.Timeout>();
   const processingTimeoutRef = useRef<NodeJS.Timeout>();
+  
+  // Prompt preview state
+  const [showPromptPreview, setShowPromptPreview] = useState(false);
+  const [previewPrompt, setPreviewPrompt] = useState('');
 
   // State for quick keywords loaded from companies and sectors
   const [quickKeywords, setQuickKeywords] = useState<string[]>([]);
@@ -369,6 +378,27 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
     return networkState.nodes.filter((n: NetworkNode) => n.activated);
   }, [networkState?.nodes]);
 
+  // Handle prompt preview
+  const handlePreviewPrompt = useCallback(async () => {
+    try {
+      console.log('🔍 Generating prompt preview with Magic Tools content...', {
+        keyword,
+        hasMagicTools: !!magicToolsInputs,
+        pepperContent: magicToolsInputs?.pepperContent?.length || 0,
+        picklesContent: magicToolsInputs?.picklesContent?.length || 0,
+        refineContent: magicToolsInputs?.refineContent?.length || 0
+      });
+      const prompt = await generateLLMPromptForAI(keyword || 'No query entered', networkState, magicToolsInputs);
+      setPreviewPrompt(prompt);
+      setShowPromptPreview(true);
+      console.log('✅ Prompt preview generated:', { length: prompt.length, keyword });
+    } catch (error) {
+      console.error('❌ Error generating prompt preview:', error);
+      setPreviewPrompt('Error generating prompt preview');
+      setShowPromptPreview(true);
+    }
+  }, [keyword, networkState, magicToolsInputs]);
+
   // Always show expanded panel - no collapse functionality
 
   return (
@@ -405,6 +435,15 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
                       </div>
                     )}
                   </div>
+                  {/* Preview Prompt Button */}
+                  <button
+                    onClick={handlePreviewPrompt}
+                    className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 transition-colors touch-manipulation"
+                    title="Preview Prompt"
+                  >
+                    <Eye className="w-4 h-4" />
+                  </button>
+                  {/* Send to LLM Button */}
                   <button
                     onClick={() => sendToLLM && sendToLLM()}
                     disabled={!sendToLLM}
@@ -562,6 +601,14 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
           </div>
         )}
       </div>
+      
+      {/* Prompt Preview Modal */}
+      <PromptPreviewModal
+        isOpen={showPromptPreview}
+        onClose={() => setShowPromptPreview(false)}
+        prompt={previewPrompt}
+        onConfirmSend={sendToLLM}
+      />
     </div>
   );
 };

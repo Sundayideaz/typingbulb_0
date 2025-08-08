@@ -19,7 +19,11 @@ export default defineConfig({
   resolve: {
     alias: {
       // Add any path aliases if needed
-      '@': resolve(__dirname, 'src')
+      '@': resolve(__dirname, 'src'),
+      // Fix for vfile import resolution issues
+      '#minpath': resolve(__dirname, 'node_modules/vfile/lib/minpath.browser.js'),
+      '#minproc': resolve(__dirname, 'node_modules/vfile/lib/minproc.browser.js'),
+      '#minurl': resolve(__dirname, 'node_modules/vfile/lib/minurl.browser.js')
     }
   },
 });
