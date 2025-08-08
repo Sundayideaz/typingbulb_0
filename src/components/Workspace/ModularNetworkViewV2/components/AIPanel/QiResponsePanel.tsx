@@ -1,7 +1,8 @@
 import React, { useRef, useEffect } from 'react';
-import { X, Settings, Key, Loader2, Copy, Download, Sparkles, FileText, Radio } from 'lucide-react';
+import { X, Settings, Key, Loader2, Copy, Download, Sparkles, FileText, Radio, Zap } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
 import { PodcastPlayer } from './PodcastPlayer';
 import { NetworkState, Project } from '../../../../../types';
 import { AIProvider } from '../../../ModularNetworkView/types';
@@ -33,7 +34,6 @@ interface QiResponsePanelProps {
  */
 export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
   onClose,
-  networkState,
   currentProject,
   isLoading,
   aiResponse,
@@ -98,7 +98,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
     const autoSavePodcast = async () => {
       if (aiResponse && !isLoading && !podcastSaved) {
         try {
-          const companyName = currentProject?.name;
+          const companyName = currentProject?.name || 'Unknown Project';
           console.log('🎙️ Generating natural podcast script with LLM...');
           
           const podcastScript = await PodcastTextProcessor.createPodcastScript(aiResponse, companyName);
@@ -147,243 +147,178 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const handleExportToPDF = async () => {
+  const handleExportToPDF = () => {
     if (!aiResponse) return;
 
-    // Create a new window for PDF generation
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) return;
+    try {
+      console.log('🔄 Starting PDF export by capturing QI Panel layout...');
+      
+      // Find the response content container in the current QI Panel
+      const responseContainer = document.querySelector('[data-qi-response-content]');
+      if (!responseContainer) {
+        throw new Error('Could not find QI response content to export.');
+      }
 
-    const timestamp = new Date().toLocaleString();
-    
-    // PDF-specific markdown processing function
-    const processPDFMarkdown = (text: string): string => {
-      return text
-        // Bold text for headings and emphasis
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-        // Italic text
-        .replace(/\*(.*?)\*/g, '<em>$1</em>')
-        // Section headers
-        .replace(/^## (.*$)/gm, '<h2>$1</h2>')
-        // Bullet points - use CSS classes for PDF
-        .replace(/^- (.*$)/gm, '<div class="bullet-item"><div class="bullet-arrow">▶</div><div class="bullet-text">$1</div></div>')
-        // Line breaks
-        .replace(/\n/g, '<br />')
-        // Clean up extra breaks
-        .replace(/<br \/>\s*<br \/>/g, '<br /><br />');
-    };
-    
-    // Process the AI response with proper formatting for PDF
-    const processedContent = processPDFMarkdown(aiResponse);
-    
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html lang="en">
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Qi AI Response - ${timestamp}</title>
-        <style>
-          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-          
-          * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+      // Create a new window with the exact content and styling
+      const printWindow = window.open('', '_blank');
+      if (!printWindow) {
+        throw new Error('Could not open print window. Please allow popups.');
+      }
+
+      // Get all the current page's stylesheets
+      const stylesheets = Array.from(document.styleSheets)
+        .map(sheet => {
+          try {
+            return Array.from(sheet.cssRules)
+              .map(rule => rule.cssText)
+              .join('\n');
+          } catch (e) {
+            return '';
           }
-          
-          body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-            color: #1a202c;
-            padding: 2rem;
-            max-width: 210mm;
-            margin: 0 auto;
-            line-height: 1.6;
-          }
-          
-          .document-container {
-            background: white;
-            border-radius: 1.5rem;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
-            overflow: hidden;
-          }
-          
-          .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 3rem 2rem;
-            text-align: center;
-            position: relative;
-          }
-          
-          .header::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="50" cy="50" r="1" fill="%23ffffff" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
-          }
-          
-          .title {
-            font-size: 2.5rem;
-            font-weight: 700;
-            margin-bottom: 0.5rem;
-            position: relative;
-            z-index: 1;
-          }
-          
-          .subtitle {
-            font-size: 1.1rem;
-            opacity: 0.9;
-            font-weight: 300;
-            position: relative;
-            z-index: 1;
-          }
-          
-          .meta-info {
-            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-            padding: 1rem 2rem;
-            border-bottom: 1px solid #e2e8f0;
-          }
-          
-          .content {
-            padding: 2.5rem;
-            font-size: 1.1rem;
-            line-height: 1.7;
-            color: #2d3748;
-          }
-          
-          .content h2 {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 1rem 1.5rem;
-            border-radius: 0.75rem;
-            margin: 2rem 0 1rem 0;
-            font-size: 1.3rem;
-            font-weight: 600;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-          }
-          
-          .content h2:first-child {
-            margin-top: 0;
-          }
-          
-          /* Enhanced bullet styles for PDF */
-          .bullet-item {
-            display: flex;
-            align-items: flex-start;
-            margin-bottom: 0.5rem;
-            padding: 0.25rem 0;
-          }
-          
-          .bullet-arrow {
-            color: #3b82f6;
-            font-size: 0.875rem;
-            font-weight: bold;
-            margin-right: 0.5rem;
-            margin-top: 0.1rem;
-            flex-shrink: 0;
-          }
-          
-          .bullet-text {
-            flex: 1;
-            font-size: 1.125rem;
-            line-height: 1.4;
-            color: #2d3748;
-          }
-          
-          .footer {
-            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
-            padding: 1.5rem;
-            text-align: center;
-            border-top: 1px solid #e2e8f0;
-          }
-          
-          @media print {
-            body {
-              background: white;
-              padding: 0;
+        })
+        .join('\n');
+
+      // Clone the response content with all its styling
+      const clonedContent = responseContainer.cloneNode(true) as HTMLElement;
+      
+      // Create print-optimized HTML that preserves the exact QI Panel layout
+      const printContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Lit-Up Insights Report</title>
+          <meta charset="utf-8">
+          <style>
+            /* Include all current page styles */
+            ${stylesheets}
+            
+            /* Print-specific overrides */
+            @page {
+              margin: 0.75in;
+              size: A4;
             }
             
-            .document-container {
-              box-shadow: none;
-              border-radius: 0;
+            @media print {
+              body {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+              }
+              
+              /* Hide elements we don't want in PDF */
+              .export-buttons,
+              button,
+              [title*="Copy"],
+              [title*="Download"],
+              [title*="Export"],
+              [title*="Podcast"] {
+                display: none !important;
+              }
+              
+              /* Ensure backgrounds print */
+              * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+              }
+              
+              /* Optimize for print */
+              .bg-gradient-to-br,
+              .bg-gradient-to-r {
+                background: #f8fafc !important;
+                border: 1px solid #e2e8f0 !important;
+              }
+              
+              /* Ensure proper page breaks */
+              .section {
+                break-inside: avoid;
+                page-break-inside: avoid;
+              }
             }
             
-            .header {
-              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
-              -webkit-print-color-adjust: exact;
-              print-color-adjust: exact;
+            /* Print layout container */
+            .print-container {
+              max-width: 100%;
+              margin: 0;
+              padding: 20px;
+              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             }
             
-            .content h2 {
-              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
-              -webkit-print-color-adjust: exact;
-              print-color-adjust: exact;
+            .print-header {
+              background: linear-gradient(to right, #10b981, #059669);
+              color: white;
+              padding: 20px;
+              text-align: center;
+              margin-bottom: 30px;
+              border-radius: 12px;
             }
             
-            .bullet-arrow {
-              color: #667eea !important;
-              -webkit-print-color-adjust: exact;
-              print-color-adjust: exact;
+            .print-header h1 {
+              margin: 0 0 8px 0;
+              font-size: 24px;
+              font-weight: bold;
             }
-          }
-        </style>
-      </head>
-      <body>
-        <div class="document-container">
-          <div class="header">
-            <h1 class="title">🚀 Qi AI Response</h1>
-            <div class="subtitle">Professional AI Analysis Report</div>
-          </div>
-          
-          <div class="meta-info">
-            <div style="text-align: center; color: #64748b; font-size: 0.9rem;">
-              Generated: ${timestamp}
+            
+            .print-header p {
+              margin: 0;
+              font-size: 14px;
+              opacity: 0.9;
+            }
+            
+            .print-footer {
+              margin-top: 40px;
+              padding-top: 20px;
+              border-top: 1px solid #e5e7eb;
+              text-align: center;
+              font-size: 12px;
+              color: #666;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="print-container">
+            <div class="print-header">
+              <h1>⚡ Lit-Up Insights Report</h1>
+              <p>Generated: ${new Date().toLocaleString()}</p>
+            </div>
+            
+            <div class="qi-response-content">
+              ${clonedContent.innerHTML}
+            </div>
+            
+            <div class="print-footer">
+              Generated by TypingBulb - Think. Link. Lit-Up.
             </div>
           </div>
-          
-          <div class="content">${processedContent}</div>
-          
-          <div class="footer">
-            <div style="text-align: center; color: #a0aec0; font-size: 0.8rem;">
-              Powered by Qi Response Intelligence
-            </div>
-          </div>
-        </div>
-      </body>
-      </html>
-    `;
+        </body>
+        </html>
+      `;
 
-    printWindow.document.write(htmlContent);
-    printWindow.document.close();
-    
-    // Wait for content to load, then print
-    printWindow.onload = () => {
-      setTimeout(() => {
-        printWindow.print();
-        printWindow.close();
-      }, 500);
-    };
+      // Write content to print window
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+      
+      // Wait for content to load, then print
+      printWindow.onload = () => {
+        setTimeout(() => {
+          printWindow.print();
+          printWindow.close();
+        }, 1000);
+      };
+      
+      console.log('✅ PDF export initiated with preserved QI Panel layout');
+      
+    } catch (error) {
+      console.error('❌ PDF generation failed:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      alert(`PDF export failed: ${errorMessage}. Downloading as TXT instead.`);
+      // Fallback to simple download
+      handleDownloadResponse();
+    }
   };
-
 
 
   // Note: renderEnhancedResponse function removed - now using ReactMarkdown directly
 
-  // Generate network summary for context
-  const networkSummary = React.useMemo(() => {
-    if (!networkState) return 'No network data available';
-    
-    const nodeCount = networkState.nodes?.length || 0;
-    const connectionCount = networkState.connections?.length || 0;
-    const activeNodes = networkState.nodes?.filter(n => n.activated)?.length || 0;
-    
-    return `${nodeCount} nodes, ${connectionCount} connections, ${activeNodes} active`;
-  }, [networkState]);
+
 
   const handleApiKeySubmit = () => {
     if (tempApiKey.trim()) {
@@ -429,19 +364,16 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
           </div>
         </div>
       )}
-      {/* Modern Card Header */}
-      <div className="p-6 bg-white dark:bg-gray-900">
-        <div className="bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 rounded-2xl p-6 shadow-xl">
+      {/* Compact TypingBulb Header */}
+      <div className="p-4 bg-white dark:bg-gray-900">
+        <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-4 shadow-lg">
           <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-white/20 backdrop-blur-sm rounded-xl shadow-lg">
-                <Sparkles className="text-white" size={24} />
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-white/20 backdrop-blur-sm rounded-lg shadow-md">
+                <Zap className="text-white animate-pulse" size={20} />
               </div>
               <div>
-                <h3 className="font-bold text-white text-xl mb-1">Qi Response</h3>
-                <span className="text-white/80 text-sm bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">
-                  AI Assistant
-                </span>
+                <h3 className="font-bold text-white text-lg">Qi Response</h3>
               </div>
             </div>
             <div className="flex items-center space-x-2">
@@ -526,32 +458,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
         </div>
       )}
 
-      {/* Modern Network Context Card */}
-      <div className="p-6 bg-white dark:bg-gray-900">
-        <div className="bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl p-5 border border-emerald-200 dark:border-gray-700 shadow-lg">
-          <div className="flex items-start space-x-3">
-            <div className="p-2 bg-gradient-to-br from-emerald-500 to-teal-500 rounded-lg flex-shrink-0">
-              <Sparkles className="text-white w-4 h-4" />
-            </div>
-            <div className="flex-1">
-              <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">Network Context</h4>
-              <div className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
-                <div className="bg-white/50 dark:bg-gray-800/50 rounded-lg p-3 backdrop-blur-sm">
-                  {networkSummary}
-                </div>
-                {currentProject && (
-                  <div className="mt-3 flex items-center space-x-2">
-                    <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
-                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                      Project: {currentProject.name}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+
 
       {/* Modern Response Content Cards */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 bg-white dark:bg-gray-900 min-h-0">
@@ -588,34 +495,34 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-1 sm:space-x-2 overflow-x-auto scrollbar-hide">
                   <button
                     onClick={handleCopyResponse}
-                    className="p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-all duration-200 hover:scale-110 group border border-white/20"
+                    className="flex-shrink-0 p-2 sm:p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-all duration-200 hover:scale-110 group border border-white/20"
                     title="Copy Response"
                   >
-                    <Copy className="w-5 h-5 text-white group-hover:rotate-12 transition-transform" />
+                    <Copy className="w-4 h-4 sm:w-5 sm:h-5 text-white group-hover:rotate-12 transition-transform" />
                   </button>
                   <button
                     onClick={handleDownloadResponse}
-                    className="p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-all duration-200 hover:scale-110 group border border-white/20"
-                    title="Download Response"
+                    className="flex-shrink-0 p-2 sm:p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-all duration-200 hover:scale-110 group border border-white/20"
+                    title="Download TXT"
                   >
-                    <Download className="w-5 h-5 text-white group-hover:-translate-y-1 transition-transform" />
+                    <Download className="w-4 h-4 sm:w-5 sm:h-5 text-white group-hover:-translate-y-1 transition-transform" />
                   </button>
                   <button
                     onClick={handleExportToPDF}
-                    className="p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-all duration-200 hover:scale-110 group border border-white/20"
-                    title="Export to PDF"
+                    className="flex-shrink-0 p-2 sm:p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-all duration-200 hover:scale-110 group border border-white/20"
+                    title="Export PDF"
                   >
-                    <FileText className="w-5 h-5 text-white group-hover:rotate-12 transition-transform" />
+                    <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-white group-hover:rotate-12 transition-transform" />
                   </button>
                   <button
                     onClick={() => setShowPodcastPlayer(true)}
-                    className="p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-all duration-200 hover:scale-110 group border border-white/20 relative"
+                    className="flex-shrink-0 p-2 sm:p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-all duration-200 hover:scale-110 group border border-white/20 relative"
                     title={podcastSaved ? "Listen as Podcast (Auto-saved)" : "Listen as Podcast"}
                   >
-                    <Radio className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
+                    <Radio className="w-4 h-4 sm:w-5 sm:h-5 text-white group-hover:scale-110 transition-transform" />
                     {podcastSaved && (
                       <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full border-2 border-white animate-pulse" />
                     )}
@@ -625,7 +532,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
             </div>
             
             {/* Enhanced Response Content with Mobile-Style Cards */}
-            <div className="p-6 space-y-6">
+            <div className="p-6 space-y-6" data-qi-response-content>
               {(() => {
                 // Apply dynamic takeaways replacement using takeawaysCount
                 const processedResponse = aiResponse
@@ -709,6 +616,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                               <div className="prose dark:prose-invert max-w-none prose-lg prose-table:text-sm">
                                 <ReactMarkdown 
                                   remarkPlugins={[remarkGfm]}
+                                  rehypePlugins={[rehypeRaw]}
                                   components={{
                                     // Custom bullet points to match mobile
                                     ul: ({children}) => (
@@ -766,10 +674,28 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                                       </em>
                                     ),
                                     p: ({children}) => (
-                                      <p className="mb-4 text-gray-900 dark:text-gray-100 leading-relaxed">
+                                      <p className="mb-4 text-gray-700 dark:text-gray-300 leading-relaxed">
                                         {children}
                                       </p>
-                                    )
+                                    ),
+                                    // Custom component to style LLM-provided number highlights
+                                    span: ({className, children, ...props}) => {
+                                      if (className === 'number-highlight') {
+                                        return (
+                                          <span
+                                            className="font-semibold"
+                                            style={{
+                                              color: '#3B82F6',
+                                              opacity: 0.9,
+                                            }}
+                                            {...props}
+                                          >
+                                            {children}
+                                          </span>
+                                        );
+                                      }
+                                      return <span className={className} {...props}>{children}</span>;
+                                    },
                                   }}
                                 >
                                   {content}
@@ -789,6 +715,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                             <div className="prose dark:prose-invert max-w-none prose-lg prose-table:text-sm">
                               <ReactMarkdown 
                                 remarkPlugins={[remarkGfm]}
+                                rehypePlugins={[rehypeRaw]}
                                 components={{
                                   // Custom bullet points to match mobile
                                   ul: ({children}) => (
@@ -846,10 +773,28 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                                     </em>
                                   ),
                                   p: ({children}) => (
-                                    <p className="mb-4 text-gray-900 dark:text-gray-100 leading-relaxed">
+                                    <p className="mb-4 text-gray-700 dark:text-gray-300 leading-relaxed">
                                       {children}
                                     </p>
-                                  )
+                                  ),
+                                  // Custom component to style LLM-provided number highlights (matches node line color)
+                                  span: ({className, children, ...props}) => {
+                                    if (className === 'number-highlight') {
+                                      return (
+                                        <span
+                                          className="font-semibold"
+                                          style={{
+                                            color: '#3B82F6',
+                                            opacity: 0.9,
+                                          }}
+                                          {...props}
+                                        >
+                                          {children}
+                                        </span>
+                                      );
+                                    }
+                                    return <span className={className} {...props}>{children}</span>;
+                                  },
                                 }}
                               >
                                 {section}

@@ -25,7 +25,7 @@ const DEFAULT_SETTINGS: PodcastSettings = {
     volume: 1.0
   },
   brandingSettings: {
-    showName: 'Qi Beat',
+    showName: 'The Lit-Up Pod',
     tagline: 'Your source for data-driven financial analysis',
     disclaimer: 'This information is for educational purposes only and should not be considered financial advice.'
   }
@@ -75,10 +75,10 @@ const PodcastSettingsAdmin: React.FC = () => {
     setSettings(prev => {
       const newSettings = { ...prev };
       const keys = path.split('.');
-      let current: Record<string, any> = newSettings;
+      let current: Record<string, unknown> = newSettings;
       
       for (let i = 0; i < keys.length - 1; i++) {
-        current = current[keys[i]];
+        current = current[keys[i]] as Record<string, unknown>;
       }
       
       current[keys[keys.length - 1]] = value;
@@ -145,7 +145,7 @@ const PodcastSettingsAdmin: React.FC = () => {
               value={settings.brandingSettings.showName}
               onChange={(e) => updateSettings('brandingSettings.showName', e.target.value)}
               className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-              placeholder="e.g., Qi Beat"
+              placeholder="e.g., The Lit-Up Pod"
             />
           </div>
           

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Zap, BarChart3, BookOpen, Menu, X, TrendingUp, Settings, Radio, Smartphone, Lightbulb } from 'lucide-react';
+import { Zap, BarChart3, BookOpen, Menu, X, TrendingUp, Settings, Radio, Smartphone } from 'lucide-react';
 import { ViewMode } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { useProjectManager } from '../hooks/useProjectManager';
@@ -88,8 +88,8 @@ const Navigation: React.FC<NavigationProps> = ({ activeView, onViewChange }) => 
                 TypingBulb
               </h1>
               <div className="flex items-center space-x-2 text-sm text-slate-500 dark:text-slate-400 hidden md:flex">
-                <Lightbulb className="w-4 h-4 text-yellow-500 animate-pulse" />
-                <span className="font-medium">AI-Powered Insights</span>
+                <Zap className="w-4 h-4 text-yellow-500 animate-pulse" />
+                <span className="font-medium">Lit-Up</span>
               </div>
             </div>
           </div>

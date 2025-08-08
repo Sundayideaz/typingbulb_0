@@ -156,7 +156,7 @@ export default function LandingPage() {
                 darkMode ? "text-white drop-shadow-sm" : "text-slate-900"
               }`}
             >
-              See Your Ideas, Lit Up.
+              Lit-Up Your Ideas.
             </h1>
 
             <p
@@ -164,7 +164,7 @@ export default function LandingPage() {
                 darkMode ? "text-slate-300" : "text-slate-600"
               }`}
             >
-              Typing Bulb is a new kind of tool that connects what you write to a visual map of your thoughts. Just type, and watch your ideas light up and show you the path.
+              Think. Link. Lit-Up.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
@@ -172,7 +172,7 @@ export default function LandingPage() {
                 to="/app"
                 className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-cyan-600 via-purple-600 to-pink-600 hover:from-cyan-500 hover:via-purple-500 hover:to-pink-500 px-8 py-4 text-lg shadow-xl shadow-purple-500/25 hover:shadow-purple-500/40 hover:scale-105 transition-all duration-300 text-white"
               >
-                Start Creating
+                Get Lit-Up
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Link>
               <button

@@ -126,7 +126,7 @@ export const PodcastPlayer: React.FC<PodcastPlayerProps> = ({
                 <Radio className="w-6 h-6" />
               </div>
               <div>
-                <h2 className="text-xl font-bold">Qi Beat</h2>
+                <h2 className="text-xl font-bold">The Lit-Up Pod</h2>
 
               </div>
             </div>
@@ -154,7 +154,7 @@ export const PodcastPlayer: React.FC<PodcastPlayerProps> = ({
           {/* Podcast Info */}
           <div className="text-center space-y-2">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              Qi Beat
+              The Lit-Up Pod
             </h3>
             <p className="text-gray-600 dark:text-gray-400 text-sm">
               {segments.length} segments • Financial analysis

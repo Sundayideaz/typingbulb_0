@@ -143,7 +143,7 @@ const MobileWrapper: React.FC<MobileWrapperProps> = ({ className = '' }) => {
             <div className="relative">
               <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-600 rounded-2xl blur-sm opacity-75"></div>
               <div className="relative p-3 bg-gradient-to-r from-blue-500 to-purple-600 rounded-2xl shadow-lg">
-                <Zap className="w-7 h-7 text-white" />
+                <Zap className="w-7 h-7 text-white animate-pulse" />
               </div>
             </div>
             <div>
@@ -151,7 +151,7 @@ const MobileWrapper: React.FC<MobileWrapperProps> = ({ className = '' }) => {
                 TypingBulb
               </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
-                AI-Powered Insights
+                Lit-Up
               </p>
             </div>
           </div>
@@ -283,7 +283,7 @@ const MobileWrapper: React.FC<MobileWrapperProps> = ({ className = '' }) => {
                   Welcome to TypingBulb
                 </h2>
                 <p className="text-slate-600 dark:text-slate-400 max-w-md mx-auto">
-                  Lit-Up Your Ideas with AI-powered insights and analysis. Just ask your question below.
+                  Lit-Up Your Ideas with intelligent insights and analysis. Just ask your question below.
                 </p>
               </div>
             </div>

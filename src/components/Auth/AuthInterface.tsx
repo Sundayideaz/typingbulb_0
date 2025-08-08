@@ -91,37 +91,36 @@ const AuthInterface: React.FC<AuthInterfaceProps> = ({ initialMode = 'login' }) 
                 <h1 className="text-3xl font-bold text-white">Typing Bulb</h1>
                 <div className="flex items-center space-x-2 text-blue-100">
                   <Lightbulb className="w-4 h-4 text-yellow-300" />
-                  <span>Lit-Up Your Thoughts</span>
+                  <span>Lit-Up</span>
                 </div>
               </div>
             </div>
 
             <div className="space-y-6 text-white">
               <h2 className="text-4xl font-bold leading-tight">
-                Build, Visualize & Interact with Neural Networks
+                Lit-Up Your Ideas
               </h2>
               
               <p className="text-xl text-blue-100 leading-relaxed">
-                Create sophisticated neural networks with an intuitive interface. 
-                Visualize data flow, test scenarios, and understand AI behavior in real-time.
+                Transform scattered thoughts into illuminated networks. Watch your ideas connect in ways that spark new understanding and breakthrough moments.
               </p>
 
               <div className="space-y-4 pt-6">
                 <div className="flex items-center space-x-3">
                   <div className="w-2 h-2 bg-white rounded-full"></div>
-                  <span className="text-blue-100">Interactive neural network visualization</span>
+                  <span className="text-blue-100">Interactive thought visualization</span>
                 </div>
                 <div className="flex items-center space-x-3">
                   <div className="w-2 h-2 bg-white rounded-full"></div>
-                  <span className="text-blue-100">Real-time keyword activation</span>
+                  <span className="text-blue-100">Smart pattern recognition</span>
                 </div>
                 <div className="flex items-center space-x-3">
                   <div className="w-2 h-2 bg-white rounded-full"></div>
-                  <span className="text-blue-100">Scenario testing and validation</span>
+                  <span className="text-blue-100">Breakthrough insight generation</span>
                 </div>
                 <div className="flex items-center space-x-3">
                   <div className="w-2 h-2 bg-white rounded-full"></div>
-                  <span className="text-blue-100">Project management and collaboration</span>
+                  <span className="text-blue-100">Seamless idea organization</span>
                 </div>
               </div>
             </div>

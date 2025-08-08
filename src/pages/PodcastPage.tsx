@@ -195,10 +195,10 @@ export const PodcastPage: React.FC = () => {
               </div>
               <div>
                 <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                  Qi Podcast Library
+                  The Lit-Up Pod Library
                 </h1>
                 <p className="text-gray-600 dark:text-gray-400">
-                  Your saved financial analysis podcasts
+                  Your saved breakthrough insights as podcasts
                 </p>
               </div>
             </div>

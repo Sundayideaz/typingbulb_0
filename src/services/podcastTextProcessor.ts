@@ -40,7 +40,7 @@ export class PodcastTextProcessor {
         volume: 1.0
       },
       brandingSettings: {
-        showName: 'Qi Beat',
+        showName: 'The Lit-Up Pod',
         tagline: 'Your source for data-driven financial analysis',
         disclaimer: 'This information is for educational purposes only and should not be considered financial advice.'
       }
@@ -69,8 +69,8 @@ export class PodcastTextProcessor {
       const podcastContent = await this.generateNaturalPodcastContent(aiResponse, companyName);
       
       const title = companyName 
-        ? `${companyName} Analysis | Qi Beat` 
-        : 'Market Analysis | Qi Beat';
+        ? `${companyName} Analysis | The Lit-Up Pod` 
+        : 'Market Analysis | The Lit-Up Pod';
       
       return {
         id: this.generateId(),
@@ -149,7 +149,7 @@ export class PodcastTextProcessor {
    * Creates a detailed prompt for generating natural podcast content
    */
   private static createPodcastPrompt(aiResponse: string, companyName?: string): string {
-    return `You are a professional financial podcast host for "Qi Beat". Transform the following financial analysis into a natural, conversational podcast script optimized for text-to-speech.
+    return `You are a professional podcast host for "The Lit-Up Pod" where breakthrough conversations illuminate new possibilities. Transform the following analysis into a natural, conversational podcast script optimized for text-to-speech.
 
 IMPORTANT REQUIREMENTS:
 1. Write numbers in a way that sounds natural when spoken:
@@ -221,9 +221,9 @@ Generate the podcast script in this exact JSON format:
 
       const parsed = JSON.parse(jsonMatch[0]);
       
-      const intro = parsed.intro || 'Welcome to Qi Beat.';
+      const intro = parsed.intro || 'Welcome to The Lit-Up Pod.';
       const takeaways = Array.isArray(parsed.takeaways) ? parsed.takeaways : [];
-      const conclusion = parsed.conclusion || 'Thank you for listening to Qi Beat.';
+      const conclusion = parsed.conclusion || 'Thank you for listening to The Lit-Up Pod.';
       
       const fullScript = this.assembleFullScript(intro, takeaways, conclusion);
       
@@ -232,10 +232,10 @@ Generate the podcast script in this exact JSON format:
       console.error('Error parsing LLM response:', error);
       // Return fallback content
       return {
-        intro: 'Welcome to Qi Beat, your source for financial analysis.',
+        intro: 'Welcome to The Lit-Up Pod, where breakthrough conversations illuminate new possibilities.',
         takeaways: ['Analysis is being processed.'],
         conclusion: 'Thank you for listening. Remember, this is not financial advice.',
-        fullScript: 'Welcome to Qi Beat. Analysis is being processed. Thank you for listening.'
+        fullScript: 'Welcome to The Lit-Up Pod. Analysis is being processed. Thank you for listening.'
       };
     }
   }
@@ -248,8 +248,8 @@ Generate the podcast script in this exact JSON format:
     const takeaways = this.extractTopTakeaways(cleanedText);
     
     const title = companyName 
-      ? `${companyName} Analysis | Qi Beat` 
-      : 'Market Analysis | Qi Beat';
+      ? `${companyName} Analysis | The Lit-Up Pod` 
+      : 'Market Analysis | The Lit-Up Pod';
     
     const intro = this.generateEngagingIntro(companyName);
     const conclusion = this.generateEngagingConclusion();
@@ -371,17 +371,17 @@ Generate the podcast script in this exact JSON format:
   private static generateEngagingIntro(companyName?: string): string {
     // Create natural, conversational intros
     const generalIntros = [
-      "Hi, this is Qi Beat. Here's what I found on your query.",
-      "Hi, this is Qi Beat. Here's what I found on your query.",
-      "Hi, this is Qi Beat. Here's what I found on your query.",
-      "Hi, this is Qi Beat. Here's what I found on your query."
+      "Welcome to The Lit-Up Pod. Let's explore what the data reveals.",
+      "Hi, this is The Lit-Up Pod. Here's what lit up in our analysis.",
+      "Welcome to The Lit-Up Pod, where we think, link, and get lit up by insights.",
+      "This is The Lit-Up Pod. Let's illuminate what we discovered."
     ];
     
     const companyIntros = [
-      `Hi, this is Qi Beat. Here's what I found on your ${companyName} query.`,
-      `Hi, this is Qi Beat. Here's what I found on your ${companyName} query.`,
-      `Hi, this is Qi Beat. Here's what I found on your ${companyName} query.`,
-      `Hi, this is Qi Beat. Here's what I found on your ${companyName} query.`
+      `Welcome to The Lit-Up Pod. Let's explore what lit up in our ${companyName} analysis.`,
+      `This is The Lit-Up Pod. Here's what the ${companyName} data reveals.`,
+      `Welcome to The Lit-Up Pod, where we illuminate insights about ${companyName}.`,
+      `This is The Lit-Up Pod. Let's think through what we discovered about ${companyName}.`
     ];
     
     if (companyName) {
@@ -398,10 +398,10 @@ Generate the podcast script in this exact JSON format:
    */
   private static generateEngagingConclusion(): string {
     const conclusions = [
-      "That wraps up today's Qi Beat analysis. As always, this is just one perspective, so make sure to do your own research before making any investment moves. Thanks for tuning in.",
-      "And that's a wrap on this Qi Beat breakdown. Remember, these are data-driven insights, but the market can be unpredictable. Always do your homework before investing. Catch you next time.",
-      "That's all for today's Qi Beat session. Keep in mind, this analysis is based on current data, but things change fast in the markets. Do your due diligence and invest wisely. Thanks for listening.",
-      "Alright, that's your Qi Beat update. These numbers tell a story, but remember to consider multiple sources before making investment decisions. Until next time, stay informed."
+      "Every great idea starts with a spark. Thanks for letting us be part of your thinking journey on The Lit-Up Pod. Go out there and light up the world with your ideas!",
+      "That's a wrap on today's Lit-Up Pod. Remember, these insights are just the beginning - keep connecting ideas and discovering new possibilities.",
+      "Thanks for getting lit up with us today. This is The Lit-Up Pod, where breakthrough conversations illuminate new possibilities. Think. Link. Lit-Up.",
+      "Every insight starts with curiosity. Thanks for exploring these connections with us on The Lit-Up Pod. Keep thinking, keep linking, and stay lit up!"
     ];
     
     const randomIndex = Math.floor(Math.random() * conclusions.length);

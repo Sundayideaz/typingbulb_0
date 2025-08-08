@@ -184,7 +184,7 @@ export class PodcastService {
       return [
         {
           id: 'fallback',
-          text: 'Welcome to Qi Beat. We encountered an issue generating the podcast content. Please try again.',
+          text: 'Welcome to The Lit-Up Pod. We encountered an issue generating the podcast content. Please try again.',
           speaker: 'host'
         }
       ];
