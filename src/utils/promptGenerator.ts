@@ -251,9 +251,9 @@ export const generateLLMPromptForAI = async (query: string, networkState: Networ
   enhancedPrompt += `- NEVER start with plain text - ALWAYS start with ## Header\n`;
   enhancedPrompt += `- Use bullet points with - (dash) for lists\n`;
   enhancedPrompt += `- Use **bold** for emphasis on key metrics\n`;
-  enhancedPrompt += `- CRITICAL: Wrap numbers in <span class="number-highlight">NUMBER</span> tags ONLY in bullet points and paragraphs\n`;
-  enhancedPrompt += `- DO NOT use number-highlight tags inside tables - keep table numbers clean and unformatted\n`;
-  enhancedPrompt += `- Example for bullets: <span class="number-highlight">19%</span>, <span class="number-highlight">$116.1 million</span>\n`;
+  enhancedPrompt += `- CRITICAL: Wrap important numbers in **bold** formatting ONLY in bullet points and paragraphs\n`;
+  enhancedPrompt += `- DO NOT use bold for numbers inside tables - keep table numbers clean and unformatted\n`;
+  enhancedPrompt += `- Example for bullets: **19%**, **$116.1 million**, **4.2%**, **$95.4 billion**\n`;
   enhancedPrompt += `- Example for tables: | Revenue | $2.1B | $1.9B | +10.5% | (no special tags)\n`;
   enhancedPrompt += `- NEVER use single # or other header formats\n`;
   enhancedPrompt += `\n📊 TABLE AND CHART FORMATTING:\n`;

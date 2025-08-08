@@ -172,7 +172,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
             return Array.from(sheet.cssRules)
               .map(rule => rule.cssText)
               .join('\n');
-          } catch (e) {
+          } catch {
             return '';
           }
         })
@@ -461,19 +461,19 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
 
 
       {/* Modern Response Content Cards */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 bg-white dark:bg-gray-900 min-h-0">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6 bg-white dark:bg-gray-900 min-h-0">
         {isLoading ? (
-          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl p-8 border border-blue-200 dark:border-gray-700 shadow-lg">
+          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900 rounded-xl sm:rounded-2xl p-4 sm:p-6 md:p-8 border border-blue-200 dark:border-gray-700 shadow-lg">
             <div className="flex items-center justify-center space-x-4">
               <div className="relative">
                 <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
                 <div className="absolute inset-0 w-8 h-8 border-2 border-blue-200 rounded-full animate-pulse"></div>
               </div>
               <div className="text-gray-700 dark:text-gray-300">
-                <div className="font-semibold text-lg">Generating Response</div>
-                <div className="text-sm text-blue-600 dark:text-blue-400 flex items-center">
-                  <div className="w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"></div>
-                  Analyzing with Qi Response Intelligence
+                <div className="font-semibold text-base sm:text-lg">Generating Response</div>
+                <div className="text-xs sm:text-sm text-blue-600 dark:text-blue-400 flex items-center">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse flex-shrink-0"></div>
+                  <span className="truncate">Analyzing with Qi Response Intelligence</span>
                 </div>
               </div>
             </div>
@@ -495,7 +495,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center space-x-1 sm:space-x-2 overflow-x-auto scrollbar-hide">
+                <div className="flex items-center space-x-1 sm:space-x-2 flex-shrink-0">
                   <button
                     onClick={handleCopyResponse}
                     className="flex-shrink-0 p-2 sm:p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl transition-all duration-200 hover:scale-110 group border border-white/20"
@@ -532,14 +532,26 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
             </div>
             
             {/* Enhanced Response Content with Mobile-Style Cards */}
-            <div className="p-6 space-y-6" data-qi-response-content>
+            <div className="p-3 sm:p-4 md:p-6 space-y-4 sm:space-y-6" data-qi-response-content>
               {(() => {
-                // Apply dynamic takeaways replacement using takeawaysCount
-                const processedResponse = aiResponse
+                // Apply dynamic takeaways replacement and fix HTML span rendering
+                let processedResponse = aiResponse
                   .replace(/Top \d+ Key Takeaways/gi, `Top ${takeawaysCount} Key Takeaways`)
                   .replace(/Top \d+ Takeaways/gi, `Top ${takeawaysCount} Takeaways`)
                   .replace(/🚀 Top \d+ Key Takeaways/gi, `🚀 Top ${takeawaysCount} Key Takeaways`)
                   .replace(/## 🚀 Top \d+ Key Takeaways/gi, `## 🚀 Top ${takeawaysCount} Key Takeaways`);
+
+                // Robust fix for literal HTML span tags - extract numbers and format them properly
+                processedResponse = processedResponse.replace(
+                  /<span class="number-highlight">([^<]+)<\/span>/g, 
+                  (_, number) => `**${number.trim()}**`
+                ).replace(
+                  /&lt;span class=&quot;number-highlight&quot;&gt;([^&]+)&lt;\/span&gt;/g,
+                  (_, number) => `**${number.trim()}**`
+                ).replace(
+                  /&lt;span class="number-highlight"&gt;([^&]+)&lt;\/span&gt;/g,
+                  (_, number) => `**${number.trim()}**`
+                );
 
                 // Enhanced section detection - try multiple header formats
                 let sections = processedResponse.split(/(?=^## )/gm).filter(section => section.trim());
@@ -599,47 +611,49 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                   
                   if (isHeader) {
                     return (
-                      <div key={index} className="mb-6">
-                        {/* Enhanced Card with unified design - MOBILE STYLE */}
-                        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-2xl transition-all duration-300 hover:scale-[1.02]">
-                          {/* Card Header with gradient */}
-                          <div className={`bg-gradient-to-r ${getSectionColor(headerText)} p-5`}>
-                            <h3 className="text-white font-bold text-xl flex items-center">
-                              <div className="w-2 h-8 bg-white/30 rounded-full mr-3"></div>
-                              {headerText}
+                      <div key={index} className="mb-4 sm:mb-6">
+                        {/* Enhanced Card with unified design - BULLETPROOF MOBILE */}
+                        <div className="bg-white dark:bg-gray-800 rounded-xl sm:rounded-2xl shadow-lg sm:shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-xl sm:hover:shadow-2xl transition-all duration-300 hover:scale-[1.01] sm:hover:scale-[1.02]">
+                          {/* Card Header with gradient - Mobile Optimized */}
+                          <div className={`bg-gradient-to-r ${getSectionColor(headerText)} p-3 sm:p-4 md:p-5`}>
+                            <h3 className="text-white font-bold text-lg sm:text-xl flex items-center">
+                              <div className="w-1.5 sm:w-2 h-6 sm:h-8 bg-white/30 rounded-full mr-2 sm:mr-3 flex-shrink-0"></div>
+                              <span className="truncate">{headerText}</span>
                             </h3>
                           </div>
                           
                           {/* Card Content */}
                           {content && (
-                            <div className="p-6 bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-900">
-                              <div className="prose dark:prose-invert max-w-none prose-lg prose-table:text-sm">
+                            <div className="p-3 sm:p-4 md:p-6 bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-900">
+                              <div className="prose dark:prose-invert max-w-none prose-sm sm:prose-base md:prose-lg prose-table:text-xs sm:prose-table:text-sm">
                                 <ReactMarkdown 
                                   remarkPlugins={[remarkGfm]}
                                   rehypePlugins={[rehypeRaw]}
                                   components={{
                                     // Custom bullet points to match mobile
                                     ul: ({children}) => (
-                                      <ul className="space-y-2 my-4">
+                                      <ul className="space-y-1.5 sm:space-y-2 my-3 sm:my-4">
                                         {children}
                                       </ul>
                                     ),
                                     li: ({children}) => (
-                                      <li className="flex items-start" style={{marginBottom: '8px', lineHeight: '1.4'}}>
-                                        <div className="flex-shrink-0 mr-3 mt-1" style={{color: '#3b82f6', fontSize: '0.875rem', fontWeight: 'bold'}}>
+                                      <li className="flex items-start" style={{marginBottom: '6px', lineHeight: '1.5'}}>
+                                        <div className="flex-shrink-0 mr-2 sm:mr-3 mt-0.5 sm:mt-1" style={{color: '#3b82f6', fontSize: '0.75rem', fontWeight: 'bold'}}>
                                           ▶
                                         </div>
-                                        <div className="flex-1 text-gray-800 dark:text-gray-200" style={{lineHeight: '1.4', fontSize: '1.125rem'}}>
+                                        <div className="flex-1 text-gray-800 dark:text-gray-200 text-sm sm:text-base" style={{lineHeight: '1.5'}}>
                                           {children}
                                         </div>
                                       </li>
                                     ),
                                     // Enhanced table styling
                                     table: ({children}) => (
-                                      <div className="overflow-x-auto my-4">
-                                        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg">
-                                          {children}
-                                        </table>
+                                      <div className="overflow-x-auto my-3 sm:my-4 -mx-3 sm:mx-0">
+                                        <div className="min-w-full inline-block align-middle">
+                                          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg">
+                                            {children}
+                                          </table>
+                                        </div>
                                       </div>
                                     ),
                                     thead: ({children}) => (
@@ -653,13 +667,13 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                                       </tbody>
                                     ),
                                     th: ({children}) => (
-                                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider border-r border-gray-200 dark:border-gray-600 last:border-r-0">
+                                      <th className="px-2 sm:px-3 md:px-4 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider border-r border-gray-200 dark:border-gray-600 last:border-r-0 whitespace-nowrap">
                                         {children}
                                       </th>
                                     ),
                                     td: ({children}) => (
-                                      <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100 border-r border-gray-200 dark:border-gray-600 last:border-r-0">
-                                        {children}
+                                      <td className="px-2 sm:px-3 md:px-4 py-2 sm:py-3 text-xs sm:text-sm text-gray-900 dark:text-gray-100 border-r border-gray-200 dark:border-gray-600 last:border-r-0">
+                                        <div className="break-words">{children}</div>
                                       </td>
                                     ),
                                     // Enhanced text formatting
@@ -674,7 +688,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                                       </em>
                                     ),
                                     p: ({children}) => (
-                                      <p className="mb-4 text-gray-700 dark:text-gray-300 leading-relaxed">
+                                      <p className="mb-3 sm:mb-4 text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed break-words">
                                         {children}
                                       </p>
                                     ),
@@ -709,36 +723,38 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                   } else {
                     // Non-header content - render as clean content without forced headers
                     return (
-                      <div key={index} className="mb-6">
-                        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-                          <div className="p-6 bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-900">
-                            <div className="prose dark:prose-invert max-w-none prose-lg prose-table:text-sm">
+                      <div key={index} className="mb-4 sm:mb-6">
+                        <div className="bg-white dark:bg-gray-800 rounded-xl sm:rounded-2xl shadow-lg sm:shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-xl sm:hover:shadow-2xl transition-all duration-300">
+                          <div className="p-3 sm:p-4 md:p-6 bg-gradient-to-br from-gray-50 to-white dark:from-gray-800 dark:to-gray-900">
+                            <div className="prose dark:prose-invert max-w-none prose-sm sm:prose-base md:prose-lg prose-table:text-xs sm:prose-table:text-sm">
                               <ReactMarkdown 
                                 remarkPlugins={[remarkGfm]}
                                 rehypePlugins={[rehypeRaw]}
                                 components={{
                                   // Custom bullet points to match mobile
                                   ul: ({children}) => (
-                                    <ul className="space-y-2 my-4">
+                                    <ul className="space-y-1.5 sm:space-y-2 my-3 sm:my-4">
                                       {children}
                                     </ul>
                                   ),
                                   li: ({children}) => (
-                                    <li className="flex items-start" style={{marginBottom: '8px', lineHeight: '1.4'}}>
-                                      <div className="flex-shrink-0 mr-3 mt-1" style={{color: '#3b82f6', fontSize: '0.875rem', fontWeight: 'bold'}}>
+                                    <li className="flex items-start" style={{marginBottom: '6px', lineHeight: '1.5'}}>
+                                      <div className="flex-shrink-0 mr-2 sm:mr-3 mt-0.5 sm:mt-1" style={{color: '#3b82f6', fontSize: '0.75rem', fontWeight: 'bold'}}>
                                         ▶
                                       </div>
-                                      <div className="flex-1 text-gray-800 dark:text-gray-200" style={{lineHeight: '1.4', fontSize: '1.125rem'}}>
+                                      <div className="flex-1 text-gray-800 dark:text-gray-200 text-sm sm:text-base" style={{lineHeight: '1.5'}}>
                                         {children}
                                       </div>
                                     </li>
                                   ),
                                   // Enhanced table styling
                                   table: ({children}) => (
-                                    <div className="overflow-x-auto my-4">
-                                      <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg">
-                                        {children}
-                                      </table>
+                                    <div className="overflow-x-auto my-3 sm:my-4 -mx-3 sm:mx-0">
+                                      <div className="min-w-full inline-block align-middle">
+                                        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg">
+                                          {children}
+                                        </table>
+                                      </div>
                                     </div>
                                   ),
                                   thead: ({children}) => (
@@ -752,13 +768,13 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                                     </tbody>
                                   ),
                                   th: ({children}) => (
-                                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider border-r border-gray-200 dark:border-gray-600 last:border-r-0">
+                                    <th className="px-2 sm:px-3 md:px-4 py-2 sm:py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider border-r border-gray-200 dark:border-gray-600 last:border-r-0 whitespace-nowrap">
                                       {children}
                                     </th>
                                   ),
                                   td: ({children}) => (
-                                    <td className="px-4 py-3 text-sm text-gray-900 dark:text-gray-100 border-r border-gray-200 dark:border-gray-600 last:border-r-0">
-                                      {children}
+                                    <td className="px-2 sm:px-3 md:px-4 py-2 sm:py-3 text-xs sm:text-sm text-gray-900 dark:text-gray-100 border-r border-gray-200 dark:border-gray-600 last:border-r-0">
+                                      <div className="break-words">{children}</div>
                                     </td>
                                   ),
                                   // Enhanced text formatting
@@ -773,7 +789,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
                                     </em>
                                   ),
                                   p: ({children}) => (
-                                    <p className="mb-4 text-gray-700 dark:text-gray-300 leading-relaxed">
+                                    <p className="mb-3 sm:mb-4 text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed break-words">
                                       {children}
                                     </p>
                                   ),
@@ -809,28 +825,28 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
               })()}
             </div>
             
-            {/* Response Footer */}
-            <div className="px-6 pb-4">
-              <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+            {/* Response Footer - Mobile Optimized */}
+            <div className="px-3 sm:px-4 md:px-6 pb-3 sm:pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 text-xs text-gray-500 dark:text-gray-400">
                 <div className="flex items-center space-x-2">
-                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                  <span>Response generated at {new Date().toLocaleTimeString()}</span>
+                  <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0"></div>
+                  <span className="truncate">Response generated at {new Date().toLocaleTimeString()}</span>
                 </div>
-                <div className="flex items-center space-x-4">
-                  <span>{aiResponse.length} characters</span>
-                  <span>{aiResponse.split('\n').length} lines</span>
+                <div className="flex items-center space-x-3 sm:space-x-4 text-xs">
+                  <span className="whitespace-nowrap">{aiResponse.length} chars</span>
+                  <span className="whitespace-nowrap">{aiResponse.split('\n').length} lines</span>
                 </div>
               </div>
             </div>
           </div>
         ) : !currentApiKey ? (
-          <div className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl p-8 border border-amber-200 dark:border-gray-700 shadow-lg">
+          <div className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-gray-800 dark:to-gray-900 rounded-xl sm:rounded-2xl p-4 sm:p-6 md:p-8 border border-amber-200 dark:border-gray-700 shadow-lg">
             <div className="text-center">
-              <div className="w-16 h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-2xl mx-auto mb-4 flex items-center justify-center shadow-lg">
-                <Key className="w-8 h-8 text-white" />
+              <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-xl sm:rounded-2xl mx-auto mb-3 sm:mb-4 flex items-center justify-center shadow-lg">
+                <Key className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
               </div>
-              <h4 className="text-xl font-bold text-amber-800 dark:text-amber-200 mb-2">API Key Required</h4>
-              <p className="text-amber-700 dark:text-amber-300 text-sm max-w-sm mx-auto leading-relaxed">
+              <h4 className="text-lg sm:text-xl font-bold text-amber-800 dark:text-amber-200 mb-2">API Key Required</h4>
+              <p className="text-amber-700 dark:text-amber-300 text-sm max-w-sm mx-auto leading-relaxed px-2">
                 Configure your AI provider API key above to unlock the power of Qi Response functionality.
               </p>
               <button
@@ -842,12 +858,12 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
             </div>
           </div>
         ) : (
-          <div className="bg-gradient-to-br from-violet-50 to-purple-50 dark:from-gray-800 dark:to-gray-900 rounded-2xl p-12 border border-violet-200 dark:border-gray-700 shadow-lg">
+          <div className="bg-gradient-to-br from-violet-50 to-purple-50 dark:from-gray-800 dark:to-gray-900 rounded-xl sm:rounded-2xl p-6 sm:p-8 md:p-12 border border-violet-200 dark:border-gray-700 shadow-lg">
             <div className="text-center">
-              <div className="w-24 h-24 bg-gradient-to-br from-violet-400 via-purple-500 to-pink-500 rounded-3xl mx-auto mb-6 flex items-center justify-center shadow-xl">
-                <Sparkles className="w-12 h-12 text-white animate-pulse" />
+              <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 bg-gradient-to-br from-violet-400 via-purple-500 to-pink-500 rounded-2xl sm:rounded-3xl mx-auto mb-4 sm:mb-6 flex items-center justify-center shadow-xl">
+                <Sparkles className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 text-white animate-pulse" />
               </div>
-              <h3 className="text-2xl font-bold text-gray-800 dark:text-white mb-3">Ready for AI Magic</h3>
+              <h3 className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white mb-3">Ready for AI Magic</h3>
               <p className="text-gray-600 dark:text-gray-300 text-sm max-w-md mx-auto leading-relaxed mb-6">
                 Your network is ready for analysis. Click the "Send to LLM" button to unlock insights with {aiProviders[selectedProvider]?.name}.
               </p>
