@@ -108,7 +108,7 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState, mag
   const relevantLayers = Object.keys(nodesByLayer).filter(layerKey => {
     // Check against known layer IDs first (most reliable)
     if (layerKey === HIDDEN_LAYER_2_ID || layerKey === OUTPUT_LAYER_ID || layerKey === LAYER_4_ID) {
-      console.log(`Layer ${layerKey} matches a known layer ID for Hidden Layer 2 or deeper`);
+      // Layer matches known layer ID for Hidden Layer 2 or deeper
       return true;
     }
     
@@ -116,7 +116,7 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState, mag
     if (!isNaN(Number(layerKey))) {
       const layerNum = Number(layerKey);
       const isRelevant = layerNum >= 2;
-      console.log(`Layer ${layerKey} is numeric with value ${layerNum}, isRelevant: ${isRelevant}`);
+      // Numeric layer processing
       return isRelevant;
     }
     
@@ -138,7 +138,7 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState, mag
       // Check if it's exactly "2" as a string
       layerKey === '2';
     
-    console.log(`Layer ${layerKey} is string with name ${layerName}, isHiddenLayer2: ${isHiddenLayer2}`);
+    // String layer processing
     return isHiddenLayer2;
   });
   
@@ -146,7 +146,7 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState, mag
   const layersToInclude = relevantLayers;
   
   // Debug: Log relevant layers
-  console.log('Relevant layers (Hidden Layer 2+):', relevantLayers);
+  // Processing relevant layers (Hidden Layer 2+)
   
   // Collect all keywords from relevant layers
   const allKeywords = new Set<string>();
@@ -154,7 +154,7 @@ export const generateLLMPrompt = (query: string, networkState: NetworkState, mag
   // Process each relevant layer
   layersToInclude.forEach(layerKey => {
     const layerNodes = nodesByLayer[layerKey];
-    console.log(`Processing layer ${layerKey} with ${layerNodes.length} nodes`);
+    // Processing layer nodes
     
     // Add all keywords from this layer's nodes to our set
     layerNodes.forEach(node => {

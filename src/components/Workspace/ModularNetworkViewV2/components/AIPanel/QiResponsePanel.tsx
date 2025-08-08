@@ -99,7 +99,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
       if (aiResponse && !isLoading && !podcastSaved) {
         try {
           const companyName = currentProject?.name || 'Unknown Project';
-          console.log('🎙️ Generating natural podcast script with LLM...');
+          // Generating natural podcast script with LLM
           
           const podcastScript = await PodcastTextProcessor.createPodcastScript(aiResponse, companyName);
           
@@ -110,7 +110,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
           );
           
           setPodcastSaved(true);
-          console.log('✅ Podcast auto-saved successfully with natural speech optimization');
+          // Podcast auto-saved successfully with natural speech optimization
         } catch (error) {
           console.error('❌ Failed to auto-save podcast:', error);
           // Still set as saved to prevent retry loops
@@ -151,7 +151,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
     if (!aiResponse) return;
 
     try {
-      console.log('🔄 Starting PDF export by capturing QI Panel layout...');
+      // Starting PDF export by capturing QI Panel layout
       
       // Find the response content container in the current QI Panel
       const responseContainer = document.querySelector('[data-qi-response-content]');
@@ -304,7 +304,7 @@ export const QiResponsePanel: React.FC<QiResponsePanelProps> = ({
         }, 1000);
       };
       
-      console.log('✅ PDF export initiated with preserved QI Panel layout');
+      // PDF export initiated with preserved QI Panel layout
       
     } catch (error) {
       console.error('❌ PDF generation failed:', error);

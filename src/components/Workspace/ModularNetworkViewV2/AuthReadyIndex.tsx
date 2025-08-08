@@ -97,9 +97,9 @@ const AuthReadyModularNetworkView: React.FC = () => {
       setShowResponseStructurePanel(false);
       setShowEnhancedPromptPanel(false);
       setShowRefinePanel(false);
-      console.log('📵 NoSalt mode activated - collapsing all Magic Tools panels');
+      // NoSalt mode activated - collapsing all Magic Tools panels
     } else {
-      console.log('🧂 Salt mode activated - Magic Tools panels can be opened');
+      // Salt mode activated - Magic Tools panels can be opened
     }
   }, []);
   
@@ -125,10 +125,10 @@ const AuthReadyModularNetworkView: React.FC = () => {
         
         // Use default values since AIConfigurationService is not available
         setTakeawaysCount(5);
-        console.log('📊 Using default takeaways count: 5');
+        // Using default takeaways count: 5
         
         // Default structure items are already set in ResponseStructurePanel
-        console.log('📋 Using default structure items from ResponseStructurePanel');
+        // Using default structure items from ResponseStructurePanel
         
       } catch (error) {
         console.error('❌ Failed to load AI configuration from database:', error);
@@ -164,12 +164,7 @@ const AuthReadyModularNetworkView: React.FC = () => {
   const [showRefinePanel, setShowRefinePanel] = useState(false);
   
   // Debug: Log panel state changes
-  console.log('🔍 Panel States:', {
-    showAIEnhancementsPanel,
-    showResponseStructurePanel,
-    showEnhancedPromptPanel,
-    showRefinePanel
-  });
+  // Panel state management
   
   // Main AI Response Panel state (Qi Response Panel)
   const [showAIPanel, setShowAIPanel] = useState(false);
@@ -178,14 +173,14 @@ const AuthReadyModularNetworkView: React.FC = () => {
   const handleNodeClick = React.useCallback((node: NetworkState['nodes'][0]) => {
     // The original component might have had a setSelectedNode action
     // For now, we'll just log the node click
-    console.log('Node clicked:', node);
+    // Node clicked
   }, []);
 
   // Handle network reset
   const handleReset = React.useCallback(() => {
     // Call the actual network reset function
     if (resetNetwork) {
-      console.log('🔄 Resetting network...');
+      // Resetting network
       resetNetwork();
     }
     
@@ -199,7 +194,7 @@ const AuthReadyModularNetworkView: React.FC = () => {
     setShowResponseStructurePanel(false);
     setShowEnhancedPromptPanel(true); // Default to true like original
     
-    console.log('✅ Network reset completed');
+    // Network reset completed
   }, [resetNetwork]);
   
   // Zoom handlers
@@ -220,10 +215,7 @@ const AuthReadyModularNetworkView: React.FC = () => {
     if (networkState) {
       const activatedNodes = networkState.nodes.filter(node => node.activated);
       
-      console.log('🔍 Debug - Network state:', networkState);
-      console.log('🔍 Debug - Total nodes:', networkState.nodes.length);
-      console.log('🔍 Debug - Activated nodes:', activatedNodes.length);
-      console.log('🔍 Debug - Keyword:', keyword);
+      // Processing network state for AI generation
       
       // Set a default keyword if none exists and we have activated nodes
       if (activatedNodes.length > 0 && (!keyword || keyword.trim() === '')) {
@@ -263,7 +255,7 @@ const AuthReadyModularNetworkView: React.FC = () => {
     
     // Auto-redirect to mobile view on mobile devices for better UI
     if (isMobile) {
-      console.log('📱 Mobile device detected - redirecting to /mobile for better UI');
+      // Mobile device detected - redirecting to /mobile for better UI
       
       // Preserve query and context when redirecting to mobile
       const queryParams = new URLSearchParams();

@@ -60,15 +60,7 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   isMobileView = false,
   magicToolsInputs
 }: NetworkControlsProps) => {
-  console.log('🔍 NetworkControls component loaded with trigram search functionality');
-  console.log('🔧 NetworkControls received props:', {
-    onToggleAIEnhancements: !!onToggleAIEnhancements,
-    onToggleResponseStructure: !!onToggleResponseStructure,
-    onToggleEnhancedPrompt: !!onToggleEnhancedPrompt,
-    showAIEnhancementsPanel,
-    showResponseStructurePanel,
-    showEnhancedPromptPanel
-  });
+  // NetworkControls component initialized with trigram search functionality
 
   const { activateByKeyword } = useNetworkState();
   const [keyword, setKeyword] = useState('');
@@ -92,19 +84,19 @@ const NetworkControls: React.FC<NetworkControlsProps> = ({
   useEffect(() => {
     const loadQuickKeywords = async () => {
       if (!currentProject?.id) {
-        console.log('🚨 No current project available for quickKeywords');
+        // No current project available for quickKeywords
         setQuickKeywords([]);
         return;
       }
       
       try {
-        console.log('📊 [DATABASE] Loading quick keywords from database...');
+        // Loading quick keywords from database
         
         // Use the new database-driven service method
         const lookupService = DatabaseDrivenCompanyLookupService.getInstance();
         const keywords = await lookupService.getQuickKeywords();
         
-        console.log(`✅ [DATABASE] Loaded ${keywords.length} quick keywords from database:`, keywords);
+        // Loaded quick keywords from database
         
         // Filter keywords with more than 3 characters, then limit to 5 for cleaner UI
         const filteredKeywords = keywords.filter(keyword => keyword.length > 3);
